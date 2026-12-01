@@ -120,6 +120,20 @@ jobs:
       - name: Verify Arabic and Kurdish manual invoices on mobile
         run: node scripts/verify-manual-invoice-phone.mjs
         timeout-minutes: 5
+      - name: Verify order payment invoices on mobile, desktop and print
+        id: payment_invoice
+        run: node scripts/verify-order-payment-invoice.mjs
+        env:
+          AQUAVO_VERIFICATION_OUTPUT: ${{ runner.temp }}/payment-invoice-verification
+        timeout-minutes: 3
+      - name: Upload payment invoice verification evidence
+        if: ${{ !cancelled() && (steps.payment_invoice.outcome == 'success' || steps.payment_invoice.outcome == 'failure') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: payment-invoice-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/payment-invoice-verification/
+          retention-days: 3
+          if-no-files-found: ignore
       - name: Verify journey phone layout and keyboard controls
         id: journey_phone
         run: node scripts/verify-journey-phone.mjs
