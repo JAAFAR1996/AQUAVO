@@ -842,7 +842,62 @@ export function OrdersManagement() {
 
       {/* Order Detail Dialog */}
       <Dialog open={isDetailOpen} onOpenChange={setIsDetailOpen}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" dir="rtl">
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" dir="rtl" data-admin-invoice-print>
+          {/* Mounted only with this portal: printing another page is unaffected. */}
+          <style>{`
+            @media print {
+              @page aquavoOrderInvoice { size: A4; margin: 12mm; }
+              html:has([data-admin-invoice-print]),
+              body:has([data-admin-invoice-print]) {
+                height: auto !important;
+                overflow: visible !important;
+                margin: 0 !important;
+                background: white !important;
+              }
+              body:has([data-admin-invoice-print]) > :not([data-admin-invoice-print]):not(:has([data-admin-invoice-print])) {
+                display: none !important;
+              }
+              [data-admin-invoice-print] {
+                page: aquavoOrderInvoice;
+                position: static !important;
+                inset: auto !important;
+                transform: none !important;
+                translate: none !important;
+                display: block !important;
+                width: 100% !important;
+                max-width: none !important;
+                height: auto !important;
+                max-height: none !important;
+                overflow: visible !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                border: 0 !important;
+                border-radius: 0 !important;
+                box-shadow: none !important;
+                animation: none !important;
+              }
+              [data-admin-invoice-print], [data-admin-invoice-print] * {
+                color: #111 !important;
+                background-color: transparent !important;
+                box-shadow: none !important;
+              }
+              [data-admin-invoice-print] button,
+              [data-admin-invoice-print] [data-admin-invoice-screen-only] {
+                display: none !important;
+              }
+              [data-admin-invoice-print] [data-admin-invoice-items],
+              [data-admin-invoice-print] [data-admin-invoice-items] > div {
+                overflow: visible !important;
+              }
+              [data-admin-invoice-print] table { width: 100% !important; }
+              [data-admin-invoice-print] thead { display: table-header-group; }
+              [data-admin-invoice-print] tr,
+              [data-admin-invoice-print] [data-testid="admin-order-payment-summary"],
+              [data-admin-invoice-print] [data-testid="admin-order-invoice-footer"] {
+                break-inside: avoid;
+              }
+            }
+          `}</style>
           <DialogHeader className="border-b pb-4">
             <div className="flex justify-between items-start">
               <div>
@@ -904,7 +959,7 @@ export function OrdersManagement() {
                 <h3 className="font-semibold mb-3 flex items-center gap-2">
                   <Package className="h-5 w-5" /> المنتجات
                 </h3>
-                <div className="border rounded-lg overflow-hidden">
+                <div className="border rounded-lg overflow-hidden" data-admin-invoice-items>
                   <Table>
                     <TableHeader className="bg-muted/50">
                       <TableRow>
@@ -1110,17 +1165,19 @@ export function OrdersManagement() {
                 </div>
               )}
 
-              {PAYMENT_LOCKED_STATUSES.has(selectedOrder.status) ? (
-                <div className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
-                  {selectedOrder.status === "pending_payment"
-                    ? "التجهيز متوقف إلى أن تؤكد Wayl نجاح الدفع. بعد التأكيد ينتقل الطلب تلقائياً إلى قيد الانتظار ويظهر زر بدء التجهيز."
-                    : "الدفع مؤكد، لكن تنفيذ الطلب متوقف بسبب مراجعة مخزون مطلوبة. لا تبدأ التجهيز قبل حل المراجعة."}
-                </div>
-              ) : (
-                <OrderFulfillmentPanel orderId={selectedOrder.id} />
-              )}
+              <div data-admin-invoice-screen-only>
+                {PAYMENT_LOCKED_STATUSES.has(selectedOrder.status) ? (
+                  <div className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
+                    {selectedOrder.status === "pending_payment"
+                      ? "التجهيز متوقف إلى أن تؤكد Wayl نجاح الدفع. بعد التأكيد ينتقل الطلب تلقائياً إلى قيد الانتظار ويظهر زر بدء التجهيز."
+                      : "الدفع مؤكد، لكن تنفيذ الطلب متوقف بسبب مراجعة مخزون مطلوبة. لا تبدأ التجهيز قبل حل المراجعة."}
+                  </div>
+                ) : (
+                  <OrderFulfillmentPanel orderId={selectedOrder.id} />
+                )}
+              </div>
 
-              <div className="text-center text-xs text-muted-foreground border-t pt-4">
+              <div className="text-center text-xs text-muted-foreground border-t pt-4" data-testid="admin-order-invoice-footer">
                 <p>شكراً لتسوقكم من AQUAVO</p>
                 <p>📞 +964 774 788 0673</p>
               </div>

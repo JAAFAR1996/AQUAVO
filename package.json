@@ -207,6 +207,7 @@
   "homepage": "https://github.com/JAAFAR1996/FIST-LIVE#readme",
   "pnpm": {
     "overrides": {
+      "@modelcontextprotocol/sdk@1.32.0>cross-spawn": "7.1.0",
       "express@4.22.1>path-to-regexp": "0.1.13",
       "express@4.22.1>proxy-addr": "2.0.8",
       "express@4.22.1>qs": "6.16.1",

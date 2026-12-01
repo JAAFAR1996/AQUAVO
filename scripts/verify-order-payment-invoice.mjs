@@ -61,6 +61,16 @@ const cases = [
     patch: { status: "delivered", paymentStatus: "paid", paymentMethod: "cod", paymentRecordStatus: "completed", codReceived: true },
     forbidden: ["التحصيل النقدي غير موثق", "الدفع الإلكتروني مؤكد", "المبلغ المدفوع نقداً"],
   },
+  {
+    name: "wayl-pending-long", method: "دفع إلكتروني عبر Wayl", label: "بانتظار تأكيد الدفع الإلكتروني",
+    patch: { status: "pending_payment", paymentStatus: "pending", paymentMethod: "wayl", paymentRecordStatus: "pending",
+      items: Array.from({ length: 12 }, (_, index) => ({
+        productId: `fixture-item-${index + 1}`, productName: `منتج اختبار الطباعة ${index + 1}`,
+        quantity: 1, price: 4625, priceAtPurchase: "4625",
+      })),
+    },
+    forbidden: ["الدفع الإلكتروني مؤكد", "المبلغ المدفوع نقداً"],
+  },
 ];
 
 async function assertSummaryFits(summary, viewportWidth, description) {
@@ -84,6 +94,40 @@ async function assertSummaryFits(summary, viewportWidth, description) {
     assert.ok(text.left >= metrics.left - 1 && text.right <= metrics.right + 1,
       `${description}: payment text is clipped horizontally`);
   }
+}
+
+async function assertPrintIsolation(page, dialog, description) {
+  const layout = await dialog.evaluate(element => {
+    const style = getComputedStyle(element);
+    const rect = element.getBoundingClientRect();
+    const footer = element.querySelector('[data-testid="admin-order-invoice-footer"]');
+    const footerRect = footer?.getBoundingClientRect();
+    return {
+      position: style.position, maxHeight: style.maxHeight, overflowY: style.overflowY,
+      transform: style.transform, translate: style.translate,
+      height: rect.height, clientHeight: element.clientHeight, scrollHeight: element.scrollHeight,
+      top: rect.top, bottom: rect.bottom, footerTop: footerRect?.top, footerBottom: footerRect?.bottom,
+      visibleButtons: [...element.querySelectorAll("button")].filter(button => button.getClientRects().length > 0).length,
+      outsideVisible: [...document.body.children].filter(sibling => sibling !== element && !sibling.contains(element)
+        && sibling.getClientRects().length > 0).map(sibling => ({ tag: sibling.tagName, id: sibling.id })),
+      bodyBackground: getComputedStyle(document.body).backgroundColor,
+    };
+  });
+  assert.equal(layout.position, "static", `${description}: invoice must flow across printed pages`);
+  assert.equal(layout.maxHeight, "none", `${description}: no viewport-height clipping`);
+  assert.equal(layout.overflowY, "visible", `${description}: no scroll container in print`);
+  assert.equal(layout.transform, "none", `${description}: no modal transform in print`);
+  assert.ok(layout.translate === "none" || layout.translate === "0px", `${description}: no modal translation in print`);
+  assert.ok(layout.scrollHeight <= layout.clientHeight + 1, `${description}: all invoice content must fit its print box`);
+  assert.ok(layout.footerTop >= layout.top && layout.footerBottom <= layout.bottom + 1,
+    `${description}: complete footer must be inside the unclipped invoice`);
+  assert.equal(layout.visibleButtons, 0, `${description}: no close/action buttons in print`);
+  assert.deepEqual(layout.outsideVisible, [], `${description}: dashboard and backdrop must not print`);
+  assert.equal(layout.bodyBackground, "rgb(255, 255, 255)", `${description}: paper background must be white`);
+  await expect(page.locator("#root")).toBeHidden();
+  await expect(dialog.locator("[data-admin-invoice-screen-only]")).toBeHidden();
+  await expect(dialog.getByTestId("admin-order-invoice-footer")).toBeVisible();
+  return layout;
 }
 
 let browser;
@@ -121,6 +165,15 @@ try {
           else if (pathname.endsWith("/purge-eligibility")) data = { canPurge: false };
           else if (pathname === "/api/admin/customer-messaging/jobs") data = { jobs: [] };
           else if (pathname.endsWith("/events") && pathname.startsWith("/api/admin/fulfillment/")) data = { events: [] };
+          // Shapes mirror useOrderDraft/useOrderProfitability/useCartons/useOrderReturnLoss.
+          // These local empty states keep unrelated fulfillment fixtures readable;
+          // no real draft mutation or financial data is requested.
+          else if (pathname === "/api/admin/fulfillment/orders/fixture-order/draft") data = { draft: null };
+          else if (pathname === "/api/admin/fulfillment/orders/fixture-order/profitability") data = { breakdown: null };
+          else if (pathname === "/api/admin/fulfillment/materials") data = { materials: [] };
+          else if (pathname === "/api/admin/fulfillment/reference") data = { manualCategories: [], eventTypes: [] };
+          else if (pathname === "/api/admin/packaging/cartons") data = { items: [] };
+          else if (pathname === "/api/admin/packaging/orders/fixture-order/return-loss") data = { rows: [], orderTotal: null };
           else if (pathname === "/api/products" || pathname === "/api/products/smart-search") data = { products: [] };
           else return route.fulfill({ status: 404, json: { error: "FIXTURE_NOT_CONFIGURED" } });
           return route.fulfill({ json: data });
@@ -133,31 +186,47 @@ try {
         await expect(dialog.getByRole("heading", { name: "فاتورة الطلب", exact: true })).toBeVisible();
         const summary = dialog.getByTestId("admin-order-payment-summary");
         await expect(summary).toBeVisible();
-        await summary.scrollIntoViewIfNeeded();
+        // Center the complete summary inside the mobile scroll viewport.
+        await summary.evaluate(element => element.scrollIntoView({ block: "center" }));
         for (const text of ["إجمالي الطلب:", "60,500", "طريقة الدفع:", "حالة الدفع:", scenario.method, scenario.label]) {
           await expect(summary).toContainText(text);
         }
         for (const text of scenario.forbidden) await expect(summary).not.toContainText(text);
         await assertSummaryFits(summary, viewport.width, name + " screen");
+        const screenSummaryBox = await summary.boundingBox();
+        const screenDialogBox = await dialog.boundingBox();
+        assert.ok(screenSummaryBox.y >= screenDialogBox.y && screenSummaryBox.y + screenSummaryBox.height <= screenDialogBox.y + screenDialogBox.height,
+          name + ": complete summary must be inside the screen scroll viewport");
         await page.screenshot({ path: resolve(output, name + "-screen.png") });
 
         const printButton = dialog.getByRole("button", { name: /طباعة/ });
-        await expect(printButton).toBeVisible();
+        await expect(printButton).toHaveCount(1);
+        await dialog.evaluate(element => { element.scrollTop = 0; });
         await page.emulateMedia({ media: "print" });
         await expect(printButton).toBeHidden();
         await expect(summary).toBeVisible();
-        await summary.scrollIntoViewIfNeeded();
+        await page.evaluate(() => window.scrollTo(0, 0));
         await expect(summary).toContainText(scenario.label);
         for (const text of scenario.forbidden) await expect(summary).not.toContainText(text);
         await assertSummaryFits(summary, viewport.width, name + " print");
-        await page.screenshot({ path: resolve(output, name + "-print.png") });
-        if (viewport.width === 1440 && scenario.name === "wayl-pending") {
-          await page.pdf({ path: resolve(output, "wayl-pending-print.pdf"), format: "A4", printBackground: true });
+        const printLayout = await assertPrintIsolation(page, dialog, name);
+        await expect(dialog.locator("tbody tr")).toHaveCount(order.items.length);
+        await expect(dialog.locator("tbody tr").last()).toContainText(order.items.at(-1).productName);
+        await page.screenshot({ path: resolve(output, name + "-print.png"), fullPage: true });
+        if (viewport.width === 1440 && scenario.name.startsWith("wayl-pending")) {
+          await page.pdf({ path: resolve(output, scenario.name + "-print.pdf"), format: "A4", preferCSSPageSize: true, printBackground: true });
         }
+        // The style lives in this portal. Closing it must restore unrelated page printing.
+        await page.emulateMedia({ media: "screen" });
+        await dialog.getByRole("button", { name: "إغلاق", exact: true }).click();
+        await expect(dialog).toBeHidden();
+        await page.emulateMedia({ media: "print" });
+        await expect(page.locator("#root")).toBeVisible();
         assert.deepEqual(errors, [], name + ": no browser JavaScript exceptions");
         results.push({ name, paymentLabel: scenario.label, amount: 60500, screen: "passed", print: "passed",
+          printIsolation: "passed", completeInvoice: "passed", printStyleCleanup: "passed", printLayout,
           horizontalOverflow: false, pageErrors: errors, blockedExternalRequests: externalRequests.length });
-        console.log(`${name}: payment labels, total, screen, print and horizontal layout passed`);
+        console.log(`${name}: payment labels, complete isolated print, print cleanup and mobile layout passed`);
       } finally { await context.close(); }
     }
   }
