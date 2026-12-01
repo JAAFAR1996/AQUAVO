@@ -11,6 +11,21 @@ import { installChunkLoadRecovery, recoverFromDynamicImportError } from "./lib/c
 import { installListingNavigation } from "./lib/listing-navigation";
 import { waitForStorefrontStyles } from "./lib/storefront-style-ready";
 import { startFirstDiveIntro } from "./components/effects/first-dive-intro";
+import { isPasswordResetPath, takePasswordResetToken } from "./lib/password-reset-token";
+
+if (isPasswordResetPath(window.location.pathname)) {
+  // Strip both legacy query and new fragment tokens synchronously. The isolated
+  // page does not load AppShell or initialize analytics, presence or Sentry.
+  const token = takePasswordResetToken();
+  void import("./i18n")
+    .then(({ bootstrapI18n }) => bootstrapI18n(splitLocaleFromPath(window.location.pathname).locale))
+    .then(() => import("./password-reset-root"))
+    .then(({ mountPasswordReset }) => mountPasswordReset(document.getElementById("root")!, token))
+    .catch(() => {
+      const root = document.getElementById("root");
+      if (root) root.textContent = "تعذر تحميل الصفحة. افتح رابط إعادة تعيين كلمة المرور من بريدك مرة ثانية.";
+    });
+} else {
 
 // Recover automatically when an already-open tab references a hashed chunk removed by a newer deploy.
 installChunkLoadRecovery();
@@ -156,4 +171,5 @@ if (typeof navigator !== "undefined" && "modelContext" in navigator) {
   } catch {
     // WebMCP not supported — silently ignore
   }
+}
 }

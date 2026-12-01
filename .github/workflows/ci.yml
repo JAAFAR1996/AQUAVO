@@ -179,15 +179,11 @@ jobs:
       - name: 🏗️ Build (generate SSR template)
         run: pnpm run build
         timeout-minutes: 10
-      - name: 🧪 Run unit tests (Vitest)
-        run: pnpm run test --run
+      - name: 🧪 Run unit tests with coverage (Vitest)
+        run: pnpm run test:coverage
         env:
           NODE_ENV: test
-        timeout-minutes: 10
-      - name: 📊 Generate coverage report
-        run: pnpm run test:coverage
-        continue-on-error: true
-        timeout-minutes: 10
+        timeout-minutes: 15
       - name: 📤 Upload coverage to Codecov
         uses: codecov/codecov-action@v3
         if: always()

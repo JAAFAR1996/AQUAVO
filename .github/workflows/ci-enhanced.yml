@@ -113,15 +113,11 @@ jobs:
         run: pnpm run build
         timeout-minutes: 10
 
-      - name: 🧪 Run unit tests
-        run: pnpm run test --run
+      - name: 🧪 Run unit tests with coverage
+        run: pnpm run test:coverage
         env:
           NODE_ENV: test
         timeout-minutes: 15
-
-      - name: 📊 Generate coverage report
-        run: pnpm run test:coverage || true
-        timeout-minutes: 10
 
       - name: 📤 Upload coverage to Codecov
         uses: codecov/codecov-action@v4

@@ -77,6 +77,7 @@ import { categoryFaqSchema, categorySearch } from "../shared/category-search.js"
 import { applyLocaleToHtml, SHELL_META } from "./_locale-meta.js";
 import { getStaticSearchMeta } from "./_static-search-meta.js";
 import { getLocalizedStaticMeta } from "./_static-meta-i18n.js";
+import { passwordRecoveryLocale } from "../server/utils/password-recovery-page.js";
 
 neonConfig.webSocketConstructor = ws;
 
@@ -1170,6 +1171,10 @@ function semanticCacheControl(production: boolean, pathname: string): string {
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
+  if (passwordRecoveryLocale(req.url || "/")) {
+    await Promise.resolve(originalSsrHandler(req, res));
+    return;
+  }
   const production = isProductionRequest(req);
   const requestUrl = new URL(req.url || "/", AQUAVO_BASE_URL);
   const requestPath = requestUrl.pathname.replace(/\/+$/, "") || "/";

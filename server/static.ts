@@ -10,6 +10,7 @@ import {
 } from "../api/_guides-content.js";
 import { getSeoMetaOverride } from "../api/_seo-content.js";
 import { isKnownSitePath } from "../shared/site-routes.js";
+import { PASSWORD_RECOVERY_HEADERS, passwordRecoveryLocale, renderPasswordRecoveryHtml } from "./utils/password-recovery-page.js";
 
 const PRECOMPRESSED_EXTENSIONS = new Set([
   ".css",
@@ -118,6 +119,8 @@ function getPageMeta(requestPath: string): PageMeta {
 
 
 export function renderLocalFallbackHtml(template: string, requestPath: string) {
+  const recoveryLocale = passwordRecoveryLocale(requestPath);
+  if (recoveryLocale) return renderPasswordRecoveryHtml(template, recoveryLocale);
   const cleanPath = requestPath.replace(/\/+$/, "") || "/";
   const defaultImage = `${BASE_SITE}/brand/aquavo-v2-horizontal.png`;
   if (cleanPath === "/guides") {
@@ -266,16 +269,26 @@ export function serveStatic(app: Express) {
   });
 
   app.use("*", (req, res) => {
-    res.setHeader("Cache-Control", "no-cache");
+    const requestPath = (req.originalUrl || req.url || req.path).split("?")[0] || "/";
+    const recoveryLocale = passwordRecoveryLocale(requestPath);
+    if (recoveryLocale) {
+      for (const [key, value] of Object.entries(PASSWORD_RECOVERY_HEADERS)) res.setHeader(key, value);
+      res.setHeader("Content-Language", recoveryLocale);
+    } else {
+      res.setHeader("Cache-Control", "no-cache");
+    }
     fs.readFile(indexPath, "utf8", (error, template) => {
       if (error) {
         res.status(500).send("Unable to load application shell.");
         return;
       }
 
-      const requestPath = (req.originalUrl || req.url || req.path).split("?")[0] || "/";
-      const status = isKnownSitePath(requestPath, Object.keys(GUIDE_CONTENT_PAGES)) ? 200 : 404;
-      res.status(status).type("html").send(renderLocalFallbackHtml(template, requestPath));
+      const status = recoveryLocale || isKnownSitePath(requestPath, Object.keys(GUIDE_CONTENT_PAGES)) ? 200 : 404;
+      try {
+        res.status(status).type("html").send(renderLocalFallbackHtml(template, requestPath));
+      } catch {
+        res.status(503).type("text").send("Unable to load application shell.");
+      }
     });
   });
 }

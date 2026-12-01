@@ -5,6 +5,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
+import copy from '../../locales/ar/account.json';
 
 vi.mock('wouter', () => ({
     useLocation: () => ['/forgot-password', vi.fn()],
@@ -82,6 +83,40 @@ describe('Forgot Password Page', () => {
             await user.type(emailInput, 'test@example.com');
 
             expect(emailInput).toHaveValue('test@example.com');
+        });
+
+        it('keeps the same generic accepted state for a known or unknown email', async () => {
+            vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify({ message: 'If account exists, email sent' }), { status: 200 }));
+            const user = userEvent.setup();
+            render(<ForgotPassword />);
+            await user.type(screen.getByLabelText('البريد الإلكتروني'), 'unknown@example.com');
+            await user.click(screen.getByRole('button', { name: copy['forgot-password'].s14 }));
+            await screen.findByText(copy['forgot-password'].s6);
+            expect(screen.getByText(copy['forgot-password'].s8)).toBeInTheDocument();
+            expect(screen.queryByLabelText('البريد الإلكتروني')).not.toBeInTheDocument();
+        });
+
+        it.each([429, 503])('does not present a sent email after HTTP %s', async (status) => {
+            vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify({ message: 'Private server details' }), { status }));
+            const user = userEvent.setup();
+            render(<ForgotPassword />);
+            await user.type(screen.getByLabelText('البريد الإلكتروني'), 'unknown@example.com');
+            await user.click(screen.getByRole('button', { name: copy['forgot-password'].s14 }));
+            await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(status === 429 ? copy['forgot-password'].rateLimit : copy['forgot-password'].failure));
+            expect(screen.getByLabelText('البريد الإلكتروني')).toHaveValue('unknown@example.com');
+            expect(screen.queryByText(copy['forgot-password'].s6)).not.toBeInTheDocument();
+            expect(document.body).not.toHaveTextContent('Private server details');
+        });
+
+        it('keeps the email form retryable after a network failure', async () => {
+            vi.mocked(fetch).mockRejectedValue(new Error('Network unavailable'));
+            const user = userEvent.setup();
+            render(<ForgotPassword />);
+            await user.type(screen.getByLabelText('البريد الإلكتروني'), 'unknown@example.com');
+            await user.click(screen.getByRole('button', { name: copy['forgot-password'].s14 }));
+            await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(copy['forgot-password'].failure));
+            expect(screen.getByRole('button', { name: copy['forgot-password'].s14 })).toBeEnabled();
+            expect(screen.queryByText(copy['forgot-password'].s6)).not.toBeInTheDocument();
         });
     });
 

@@ -161,6 +161,11 @@ export function initMetaPixel() {
   // Before init, so even the very first CAPI call already carries the pair.
   seedFbCookies();
 
+  // Commerce events below already supply their own normalized ad values and
+  // deduplication IDs. Automatic setup also scrapes the storefront's IQD
+  // metadata, which must not replace or supplement those explicit events.
+  // Meta requires this opt-out before init, including in the deferred queue.
+  window.fbq("set", "autoConfig", false, PIXEL_ID);
   window.fbq("init", PIXEL_ID);
   // PageView is handled by useMetaPageView hook on every route change (including mount).
   // Do not fire here — would cause a double PageView on first load.

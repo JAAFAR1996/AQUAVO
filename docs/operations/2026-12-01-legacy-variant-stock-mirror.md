@@ -1,8 +1,8 @@
-# Legacy variant stock mirror — prepared correction, 1 December 2026
+# Legacy variant stock mirror — verified correction, 1 December 2026
 
 ## Decision and execution status
 
-**Prepared work only. No production SQL repair has been executed.** Jaafar is the decision owner for the direct production database change. The requested payment repair has already shipped; this note records the separately discovered legacy stock-mirror discrepancy and its proposed correction.
+**Applied and verified on 1 December 2026 at 13:45 UTC.** After reviewing the bounded correction, Jaafar instructed maintenance to continue fixing the confirmed site problems. The exact private scope was revalidated before execution. The requested payment repair had already shipped; this note records the separately discovered legacy stock-mirror discrepancy and its completed correction.
 
 SQL is deliberately stored under the manual operations directory, not an automatically discovered migration directory. Neither a preview deployment nor application startup may execute these scripts.
 
@@ -31,7 +31,7 @@ The installed stock projector updates `products.variants`. A `BEFORE` trigger re
 
 The existing broad mirror function also refreshes names, prices, cost and margin fields. Extending its event list would have a larger effect than the required quantity repair. The proposed correction therefore uses a separate quantity-only projection.
 
-## Proposed scope
+## Executed scope
 
 1. Install a dedicated stock-only trigger/function for variant changes, retaining the existing broad mirror and production guards.
 2. Verify an explicit private manifest of approved product IDs and expected before/after quantities against canonical movements, active variants and reconciliation evidence. Missing or invalid manifest input must fail closed; production identifiers and snapshots must not be embedded in the public scripts.
@@ -50,7 +50,18 @@ The batch must stop if its expected quantities or source-of-truth checks have ch
 | Prepare stock-only SQL and rollback | Complete; not applied | Manual operations files require an explicit private manifest | Maintenance task |
 | Execute isolated trigger regression tests | Complete | Fourteen PGlite execution tests passed; TypeScript and whitespace checks passed | Maintenance task |
 | Independent review | Complete | Exact live trigger graph, concurrency locks, private manifest, preservation and rollback reviewed | Maintenance task |
-| Apply production correction | Awaiting explicit approval | Review exact audited manifest and passing tests first | Jaafar |
+| Execute against a fresh isolated database branch | Complete | Inherited scheduled function was disabled; actual PostgreSQL execution converged the reviewed rows and preserved all checked nonquantity fields | Maintenance task |
+| Apply production correction | Complete | Approved manifest revalidated, transaction committed, independent read-only comparison confirmed the result | Jaafar |
+
+## Production verification
+
+[PR #364](https://github.com/JAAFAR1996/AQUAVO/pull/364) merged as `b56d0869f52608f7e5d3ea0e4b7b1af219997acd` after all required checks passed. The exact apply script SHA-256 was `4907cc702f59e2de324d4a50744d7ea3c2e763eb620ab7f4bd71f9dd5bcdafaa`.
+
+The transaction installed the reviewed function and trigger and corrected only the private manifest's legacy quantity fields and timestamps. Read-only verification then confirmed convergence of every reviewed product with the canonical ledger and active-variant totals. A separate full scan found no remaining active variant-product legacy quantity discrepancy at that time.
+
+Product-row, reconciliation-row and inventory-movement fingerprints were unchanged. All nonquantity legacy fields were unchanged. Pending zero-quantity variants retained their pending status and NULL approval values. Exact identifiers, quantities, before/after snapshots and execution receipts remain in the private maintenance evidence; they are intentionally excluded from this public repository.
+
+This result establishes the checked inventory invariant at the verification time. It does not claim a physical stock count or that every unrelated site feature has been tested.
 
 ## Rollback principles
 
