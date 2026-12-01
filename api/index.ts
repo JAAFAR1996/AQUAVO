@@ -9,6 +9,7 @@ import { registerRoutes } from "../server/routes.js";
 import { buildSessionSecret, createSessionStore } from "../server/session-config.js";
 import { corsConfig, sanitizeBody, securityHeaders } from "../server/middleware/security.js";
 import { localeMiddleware } from "../server/middleware/locale.js";
+import { waylWebhookBodyParser } from "../server/middleware/wayl-webhook-body.js";
 import sitemapIndexHandler from "./sitemap-index.js";
 import sitemapPagesHandler from "./sitemap-pages.js";
 import sitemapProductsHandler from "./sitemap-products.js";
@@ -152,6 +153,8 @@ async function buildApp() {
 
   app.use(securityHeaders);
   app.use(corsConfig);
+
+  app.use(waylWebhookBodyParser);
 
   app.use(
     express.json({

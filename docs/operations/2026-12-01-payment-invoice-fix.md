@@ -1,8 +1,8 @@
-# Payment presentation and reservation housekeeping — 1 December 2026
+# Wayl confirmation, payment presentation and reservation housekeeping — 1 December 2026
 
 ## Objective
 
-Make admin and customer invoices report the recorded payment evidence accurately, including print output, and refresh expired reservation bookkeeping through the existing five minute worker.
+Restore verified Wayl payment finalization, accept Wayl's documented webhook content type without weakening authentication, make invoices report payment evidence accurately, and refresh expired reservation bookkeeping through the existing five minute worker.
 
 Decision owner: Jaafar. Implementation and verification owner: the AQUAVO maintenance task.
 
@@ -14,19 +14,27 @@ Decision owner: Jaafar. Implementation and verification owner: the AQUAVO mainte
 - Expired reservations already stop reducing available inventory: application availability and the production inventory guard both require `expires_at > now()`.
 - Reservation status cleanup runs through nightly maintenance, while the existing five minute worker only reconciles pending Wayl transactions.
 - A provider state of `Created` is pending. Reservation expiration is not evidence of failed or successful payment.
+- The customer reported paying. A previously saved `Created` response is a historical snapshot, not evidence that the payment is currently unpaid. The active order's recovery attempt timestamp advanced while the stored provider snapshot and financial event count did not. The earlier order was separately cancelled by an administrator; do not infer payment identity from matching totals.
+- PostgreSQL rejects the capture statement's untyped bound parameters inside variadic `jsonb_build_object` with SQLSTATE `42P18`. The diagnostic statement contains the same defect, hiding the subsequent error. This was reproduced using a read-only prepared SELECT and isolated PostgreSQL execution of the actual Drizzle service. It proves a finalization failure mechanism, not the current provider state of the customer's link.
+- [Wayl's official guide](https://wayl.io/docs) and its [webhook request example](https://wayl.io/images/docs/link-webhook-example.png) show JSON sent with `Content-Type: text/plain`. The previous generic JSON parser did not preserve a raw body for that request, causing rejection before signature verification.
+- The active primary recovery scheduler is an enabled Neon Function trigger running every five minutes. Its invocation logs completed promptly; a successful HTTP invocation alone does not establish successful payment reconciliation.
 - The public domain serves Vercel. The older Render recovery branch is not the release target. The Vercel connector lacks visibility of the live project; release verification must also use the GitHub deployment status and actual public assets.
 
 ## Work and evidence
 
 | Work | Status | Evidence / next step |
 | --- | --- | --- |
-| Trace production state and invoice paths | Complete | Current source, targeted read-only database inspection, and public HTTP response |
+| Trace production state and invoice paths | Complete | Current source, read-only order/payment projections, safe SQL type reproduction, scheduler metadata/logs, and public HTTP response |
+| Repair verified payment capture and failure diagnostics | Implemented and focused tests passed | Explicit text/numeric bind casts; eight tests execute the real service against isolated PostgreSQL, including capture, idempotency, context mismatch, rollback and durable diagnostics |
+| Accept Wayl webhook content types safely | Implemented and focused tests passed | Shared parser before both entrypoint parsers, exact webhook routing, exact signed bytes, 256 KB limit and no compressed input; 98 tests across three webhook/provider suites passed |
 | Add bounded five minute reservation cleanup | Implemented | Existing idempotent cleanup function, limit 100, independent error handling |
+| Expose recovery failures | Implemented and focused tests passed | Both returned recovery errors and thrown failures produce `success: false` and a monitor warning; HTTP 200 still acknowledges independently completed messaging work; six worker tests passed |
 | Fix admin/customer invoice presentation and print | Implemented | Shared payment classifier, method/status projection, neutral order total; customer callers preserve payment record evidence |
-| Verify payment states, failure isolation, types and build | Local checks and initial complete CI suite passed; final CI pending | 162 targeted tests passed across 14 suites; initial full CI passed 4,688 tests in 447 files; TypeScript, existing server gate and complete build passed |
-| Verify browser rendering and print layout | Payment labels passed; paper layout correction implemented, final CI pending | Scoped invoice print rules isolate the invoice and remove scroll clipping. Ten browser cases include a long invoice, print-style cleanup and complete footer checks. Inspect replacement PDFs before release |
+| Verify payment states, failure isolation, types and build | Combined local types/build and focused tests passed; final CI pending | TypeScript, the existing server owned-file gate and complete build passed. Initial full CI passed 4,688 tests in 447 files; finalization/ledger follow-up passed 69 tests across seven suites. Fresh required CI must cover the combined final head |
+| Verify browser rendering and print layout | All ten local compiled-browser cases and PDF inspection passed; final CI pending | 390/1440 px cases include a twelve-line, two-page invoice. Strict scroll and text bounds pass; the heading/footer fit, table header repeats, and no dashboard or blank trailing page appears |
 | Resolve production dependency audit blocker | Patched and local production audit passed; final CI pending | Narrow SDK dependency override to `cross-spawn` 7.1.0; frozen install and production audit passed without weakening the audit gate |
-| Release and verify public assets and scheduled cleanup | Pending | Protected pull request, required `✨ Pipeline Status`, real Vercel completion and post-release reads |
+| Keep secure dependencies stable | Implemented and independently reviewed | Restore the reviewed lockfile; skip dependency mutation when the initial production audit is clean. All final allowlist/type/build/test/audit requirements remain mandatory |
+| Release and verify payment reconciliation | Pending | [PR #363](https://github.com/JAAFAR1996/AQUAVO/pull/363), required `✨ Pipeline Status`, real Vercel completion/public assets and the next normal scheduled provider verification. Record final deployment and live-payment evidence on the PR |
 
 ## Scope and invariants
 
@@ -35,6 +43,9 @@ Decision owner: Jaafar. Implementation and verification owner: the AQUAVO mainte
 - Payment metadata projections must not expose provider responses, payment links, transaction identifiers, or credentials.
 - Reservation cleanup changes expired reservation status only. It must not change stock quantities, financial events, or order/payment status.
 - The existing verified capture, late-payment inventory check, double-charge protections and idempotency behavior remain in force.
+- Webhook authentication still verifies the exact raw bytes. An authenticated webhook only initiates the existing authoritative provider check; it cannot independently mark an order paid. Amount, currency and reference must match.
+- Explicit SQL casts change parameter typing only. Capture and order/payment updates remain in the same transaction, and a later write failure rolls everything back.
+- Pending admin wording is now "awaiting payment confirmation" and does not accuse the customer of not paying.
 - Do not trigger the customer-messaging endpoint manually for verification: it can send real queued messages. Observe the next existing scheduled run.
 - No schema migration or financial backfill is needed.
 
@@ -44,7 +55,9 @@ Revert only the application fix through a pull request and the same required che
 
 ## Local verification notes
 
-Dependencies were installed from the frozen lockfile with the repository's pinned pnpm 10.0.0. The standard build command could not create its local `tsx` IPC pipe in this executor, so the identical `script/build.ts` entry was executed successfully using `node --import tsx`. No build code or checks were weakened. The existing server gate reports legacy strict errors outside its owned files and passes its owned-file checks. Browser coverage is required in CI because the local Chromium binary is absent and its download mirrors are unavailable in this executor.
+Dependencies were installed from the frozen lockfile with the repository's pinned pnpm 10.0.0. The standard build command could not create its local `tsx` IPC pipe in this executor, so the identical `script/build.ts` entry is executed using `node --import tsx`. No build code or checks were weakened. The existing server gate reports legacy strict errors outside its owned files and evaluates its owned-file checks separately. An isolated compatible Chromium binary was restored outside the repository; local compiled-browser verification now passes, and the same required CI gate remains mandatory.
+
+The earlier print failure was real text ink extending outside Cairo line boxes. Print-only vertical padding contains that text. The strict geometry assertion was retained and strengthened with text-range bounds; screenshots, PDFs and layout evidence are saved before assertions to make future failures diagnosable.
 
 ## Initial CI evidence and existing content issue
 

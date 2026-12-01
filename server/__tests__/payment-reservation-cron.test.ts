@@ -83,6 +83,7 @@ describe("scheduled payment reservation cleanup", () => {
       releasedReservations: 1,
       reservationCleanupFailed: false,
       waylRecovery: pendingRecovery,
+      waylRecoveryFailed: false,
     });
     expect(mocks.log).toHaveBeenCalledWith(expect.objectContaining({
       details: expect.objectContaining({ releasedReservations: 1, reservationCleanupFailed: false }),
@@ -116,6 +117,7 @@ describe("scheduled payment reservation cleanup", () => {
     expect(mocks.deliveryCare).toHaveBeenCalledExactlyOnceWith(5);
     expect(mocks.reconcileWayl).toHaveBeenCalledExactlyOnceWith(1);
     expect(response.body).toMatchObject({
+      success: false,
       releasedReservations: 0,
       reservationCleanupFailed: true,
       waylRecovery: pendingRecovery,
@@ -133,9 +135,34 @@ describe("scheduled payment reservation cleanup", () => {
     expect(response.status).toBe(200);
     expect(mocks.releaseReservations).toHaveBeenCalledExactlyOnceWith(100);
     expect(response.body).toMatchObject({
+      success: false,
       releasedReservations: 1,
       reservationCleanupFailed: false,
       waylRecovery: null,
+      waylRecoveryFailed: true,
     });
+    expect(mocks.log).toHaveBeenCalledWith(expect.objectContaining({ success: false, level: "warning" }));
+  });
+
+  it("reports a failed payment attempt even when the recovery helper returns normally", async () => {
+    const failedRecovery = { checked: 1, paid: 0, review: 0, pending: 0, errors: 1 };
+    mocks.reconcileWayl.mockResolvedValueOnce(failedRecovery);
+
+    const response = await request(app).get(endpoint).set("Authorization", `Bearer ${token}`);
+
+    expect(response.status).toBe(200);
+    expect(mocks.deliveryCare).toHaveBeenCalledExactlyOnceWith(5);
+    expect(response.body).toMatchObject({
+      success: false,
+      releasedReservations: 1,
+      reservationCleanupFailed: false,
+      waylRecovery: failedRecovery,
+      waylRecoveryFailed: true,
+    });
+    expect(mocks.log).toHaveBeenCalledWith(expect.objectContaining({
+      success: false,
+      level: "warning",
+      details: expect.objectContaining({ status: "payment_maintenance_failed", waylRecoveryFailed: true }),
+    }));
   });
 });

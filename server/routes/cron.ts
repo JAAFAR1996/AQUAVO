@@ -338,21 +338,27 @@ router.get("/customer-messaging", async (_req: Request, res: Response) => {
     // Five-minute Neon scheduler is the recovery backstop for missed Wayl webhooks.
     // One bounded candidate per run; a provider failure never blocks messaging.
     let waylRecovery: Awaited<ReturnType<typeof reconcilePendingWaylPayments>> | null = null;
+    let waylRecoveryFailed = false;
     try {
       waylRecovery = await reconcilePendingWaylPayments(1);
+      waylRecoveryFailed = waylRecovery.errors > 0;
     } catch (error) {
+      waylRecoveryFailed = true;
       console.error('[Cron] Wayl payment reconciliation failed:', error);
     }
 
+    // Keep successful messaging work acknowledged, but expose a failed payment
+    // recovery/cleanup in the response and monitoring instead of a false green.
+    const success = !reservationCleanupFailed && !waylRecoveryFailed;
     const duration = Date.now() - startTime;
     aiMonitor.log({
       event: "cron_job",
-      level: "info",
-      success: true,
+      level: success ? "info" : "warning",
+      success,
       responseTimeMs: duration,
       details: {
         job: "customer_messaging_delivery_care",
-        status: "completed",
+        status: success ? "completed" : "payment_maintenance_failed",
         source: schedulerSource,
         ...result,
         lifecycle,
@@ -366,12 +372,13 @@ router.get("/customer-messaging", async (_req: Request, res: Response) => {
         buttonInboxEventsCleaned,
         lifecycleInboxEventsCleaned,
         waylRecovery,
+        waylRecoveryFailed,
         releasedReservations,
         reservationCleanupFailed,
       },
     });
     return res.status(200).json({
-      success: true,
+      success,
       duration,
       ...result,
       lifecycle,
@@ -385,6 +392,7 @@ router.get("/customer-messaging", async (_req: Request, res: Response) => {
       buttonInboxEventsCleaned,
       lifecycleInboxEventsCleaned,
       waylRecovery,
+      waylRecoveryFailed,
       releasedReservations,
       reservationCleanupFailed,
     });

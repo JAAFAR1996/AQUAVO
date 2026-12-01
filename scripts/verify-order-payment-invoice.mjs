@@ -102,6 +102,19 @@ async function assertPrintIsolation(page, dialog, description) {
     const rect = element.getBoundingClientRect();
     const footer = element.querySelector('[data-testid="admin-order-invoice-footer"]');
     const footerRect = footer?.getBoundingClientRect();
+    const overflowingText = [];
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (!node.textContent?.trim() || node.parentElement?.tagName === "STYLE") continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      for (const part of range.getClientRects()) {
+        if (part.width === 0 || part.height === 0) continue;
+        if (part.top < rect.top - 1 || part.bottom > rect.bottom + 1) {
+          overflowingText.push({ text: node.textContent.trim().slice(0, 100), top: part.top, bottom: part.bottom });
+        }
+      }
+    }
     return {
       position: style.position, maxHeight: style.maxHeight, overflowY: style.overflowY,
       transform: style.transform, translate: style.translate,
@@ -111,14 +124,19 @@ async function assertPrintIsolation(page, dialog, description) {
       outsideVisible: [...document.body.children].filter(sibling => sibling !== element && !sibling.contains(element)
         && sibling.getClientRects().length > 0).map(sibling => ({ tag: sibling.tagName, id: sibling.id })),
       bodyBackground: getComputedStyle(document.body).backgroundColor,
+      overflowingText,
     };
   });
+  // Keep the measurements even when an invariant fails, so a failed gate is reviewable.
+  await writeFile(resolve(output, description + "-print-layout.json"), JSON.stringify(layout, null, 2));
+  console.log(`${description} print layout: ${JSON.stringify(layout)}`);
   assert.equal(layout.position, "static", `${description}: invoice must flow across printed pages`);
   assert.equal(layout.maxHeight, "none", `${description}: no viewport-height clipping`);
   assert.equal(layout.overflowY, "visible", `${description}: no scroll container in print`);
   assert.equal(layout.transform, "none", `${description}: no modal transform in print`);
   assert.ok(layout.translate === "none" || layout.translate === "0px", `${description}: no modal translation in print`);
   assert.ok(layout.scrollHeight <= layout.clientHeight + 1, `${description}: all invoice content must fit its print box`);
+  assert.deepEqual(layout.overflowingText, [], `${description}: printed text bounds must fit the invoice`);
   assert.ok(layout.footerTop >= layout.top && layout.footerBottom <= layout.bottom + 1,
     `${description}: complete footer must be inside the unclipped invoice`);
   assert.equal(layout.visibleButtons, 0, `${description}: no close/action buttons in print`);
@@ -181,6 +199,11 @@ try {
         await page.goto(origin + "/admin?section=orders");
         const row = page.getByRole("row").filter({ hasText: baseOrder.orderNumber });
         await expect(row).toBeVisible({ timeout: 25000 });
+        if (order.status === "pending_payment") {
+          await expect(row).toContainText("بانتظار تأكيد الدفع الإلكتروني");
+          await expect(row.getByText("بانتظار تأكيد الدفع", { exact: true })).toBeVisible();
+          await expect(row).not.toContainText("بانتظار دفع الزبون");
+        }
         await row.getByRole("button").first().click();
         const dialog = page.getByRole("dialog");
         await expect(dialog.getByRole("heading", { name: "فاتورة الطلب", exact: true })).toBeVisible();
@@ -208,14 +231,15 @@ try {
         await page.evaluate(() => window.scrollTo(0, 0));
         await expect(summary).toContainText(scenario.label);
         for (const text of scenario.forbidden) await expect(summary).not.toContainText(text);
-        await assertSummaryFits(summary, viewport.width, name + " print");
+        // Capture the complete print result before checking geometry, including failures.
+        await page.screenshot({ path: resolve(output, name + "-print.png"), fullPage: true });
+        if (scenario.name.startsWith("wayl-pending")) {
+          await page.pdf({ path: resolve(output, name + "-print.pdf"), format: "A4", preferCSSPageSize: true, printBackground: true });
+        }
         const printLayout = await assertPrintIsolation(page, dialog, name);
+        await assertSummaryFits(summary, viewport.width, name + " print");
         await expect(dialog.locator("tbody tr")).toHaveCount(order.items.length);
         await expect(dialog.locator("tbody tr").last()).toContainText(order.items.at(-1).productName);
-        await page.screenshot({ path: resolve(output, name + "-print.png"), fullPage: true });
-        if (viewport.width === 1440 && scenario.name.startsWith("wayl-pending")) {
-          await page.pdf({ path: resolve(output, scenario.name + "-print.pdf"), format: "A4", preferCSSPageSize: true, printBackground: true });
-        }
         // The style lives in this portal. Closing it must restore unrelated page printing.
         await page.emulateMedia({ media: "screen" });
         await dialog.getByRole("button", { name: "إغلاق", exact: true }).click();

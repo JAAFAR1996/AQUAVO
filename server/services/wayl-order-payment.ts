@@ -785,6 +785,7 @@ async function recordVerifiedWaylCapture(
   }
 
   const eventKey = `delivery:${order.id}:wayl_capture`;
+  // PostgreSQL cannot infer bind types inside variadic jsonb_build_object.
   await tx.execute(sql`
     INSERT INTO public.payment_events(
       order_id,event_type,status,amount,currency,method,provider,
@@ -794,12 +795,12 @@ async function recordVerifiedWaylCapture(
       ${referenceId},${eventKey},now(),
       jsonb_build_object(
         'source','verified_wayl_api',
-        'payment_record_id',${payment.id},
-        'reference_id',${referenceId},
-        'provider_status',${context.status},
+        'payment_record_id',${payment.id}::text,
+        'reference_id',${referenceId}::text,
+        'provider_status',${context.status}::text,
         'verified_at',now()
       ),
-      jsonb_build_object('gross_collected',${gross},'currency','IQD','payment_method','wayl'),
+      jsonb_build_object('gross_collected',${gross}::numeric,'currency','IQD','payment_method','wayl'),
       'wayl_payment_finalizer'
     ) ON CONFLICT(idempotency_key) DO NOTHING
   `);
@@ -1193,13 +1194,14 @@ export async function recordWaylVerificationDiagnostic(
   // raw webhook body or complete exception objects.
   const message = (error instanceof Error ? error.message : String(error))
     .slice(0, 320).replace(/(sk[_-][A-Za-z0-9_-]{8,}|Bearer\s+[^\s]+)/g, "[redacted]");
+  // Keep diagnostics writable even when the failed operation was a SQL error.
   await db.execute(sql`
     UPDATE payments
        SET provider_response=jsonb_set(
          COALESCE(provider_response,'{}'::jsonb),
          '{lastVerificationFailure}',
          jsonb_build_object(
-           'stage',${stage},'kind',${kind},'message',${message},
+           'stage',${stage}::text,'kind',${kind}::text,'message',${message}::text,
            'occurredAt',now()
          ),true)
      WHERE order_id=${orderId} AND method='wayl'

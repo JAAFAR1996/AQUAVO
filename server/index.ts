@@ -75,6 +75,7 @@ import { serveStatic } from "./static.js";
 import { createSessionStore, buildSessionSecret } from "./session-config.js";
 import { corsConfig, sanitizeBody, securityLogger, securityHeaders } from "./middleware/security.js";
 import { localeMiddleware } from "./middleware/locale.js";
+import { waylWebhookBodyParser } from "./middleware/wayl-webhook-body.js";
 import { errorHandler } from "./middleware/error-handler.js";
 import { verifyEmailConnection } from "./utils/email.js";
 import { getDb } from "./db.js";
@@ -160,6 +161,8 @@ const apiOnly = (fn: any) => (req: Request, res: Response, next: NextFunction) =
   if (!realRoute.startsWith("/api") || realRoute.startsWith("/oauth")) return next();
   return fn(req, res, next);
 };
+
+app.use(waylWebhookBodyParser);
 
 app.use(apiOnly(
   express.json({

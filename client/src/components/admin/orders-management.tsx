@@ -97,7 +97,7 @@ interface Order {
 }
 
 const ORDER_STATUSES = {
-  pending_payment: { label: "بانتظار الدفع الإلكتروني 💳", color: "bg-amber-500 hover:bg-amber-600 text-black" },
+  pending_payment: { label: "بانتظار تأكيد الدفع الإلكتروني", color: "bg-amber-500 hover:bg-amber-600 text-black" },
   payment_review: { label: "الدفع مؤكد — مراجعة المخزون ⚠️", color: "bg-fuchsia-600 hover:bg-fuchsia-700 text-white" },
   pending: { label: "قيد الانتظار", color: "bg-red-500 hover:bg-red-600" },
   confirmed: { label: "تم التأكيد", color: "bg-blue-500 hover:bg-blue-600" },
@@ -664,7 +664,7 @@ export function OrdersManagement() {
                                 className="text-amber-700 dark:text-amber-300 font-semibold px-3 py-1 border border-amber-300 dark:border-amber-700 rounded-md bg-amber-50 dark:bg-amber-950/30"
                                 title="لا يبدأ التجهيز قبل تأكيد الدفع من Wayl"
                               >
-                                بانتظار دفع الزبون 💳
+                                بانتظار تأكيد الدفع
                               </span>
                             )}
 
@@ -869,7 +869,8 @@ export function OrdersManagement() {
                 height: auto !important;
                 max-height: none !important;
                 overflow: visible !important;
-                padding: 0 !important;
+                /* Cairo glyphs extend beyond the first and last line boxes. */
+                padding: 0.5rem 0 !important;
                 margin: 0 !important;
                 border: 0 !important;
                 border-radius: 0 !important;
