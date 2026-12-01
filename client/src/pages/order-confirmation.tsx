@@ -20,6 +20,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import { InvoiceDialog } from "@/components/cart/invoice-dialog";
+import { getOrderPaymentPresentation } from "@shared/order-payment-presentation";
 import { OrderReceiptPrinter } from "@/components/cart/order-receipt-printer";
 import { formatIQD } from "@/lib/utils";
 import { readStashedOrder } from "@/lib/order-stash";
@@ -108,20 +109,8 @@ function getOrderStage(status?: string): number {
 }
 
 function getPaymentLabel(orderData: OrderData | null): string {
-    if (orderData?.paymentMethod !== "alqaseh" && orderData?.paymentMethod !== "wayl") return i18next.t("orders:order-confirmation.s13");
-
-    switch (orderData.paymentStatus) {
-        case "paid":
-            return i18next.t("orders:order-confirmation.s14");
-        case "failed":
-        case "cancelled":
-        case "expired":
-            return i18next.t("orders:order-confirmation.s15");
-        case "refunded":
-            return i18next.t("orders:order-confirmation.s11");
-        default:
-            return i18next.t("orders:order-confirmation.s16");
-    }
+    const payment = getOrderPaymentPresentation(orderData ?? {});
+    return `${i18next.t(`orders:payment-summary.method.${payment.method}`)} · ${i18next.t(`orders:payment-summary.state.${payment.state}`)}`;
 }
 
 export default function OrderConfirmation() {
@@ -320,6 +309,7 @@ function ConfirmationContent({ orderId, orderData }: { orderId: string; orderDat
         status: orderData?.status,
         paymentStatus: orderData?.paymentStatus,
         paymentMethod: orderData?.paymentMethod,
+        paymentRecordStatus: orderData?.paymentRecordStatus,
         orderNumber: orderData?.orderNumber || orderId,
         orderDate: createdAt,
     };

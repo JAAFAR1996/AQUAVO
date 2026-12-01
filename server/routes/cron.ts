@@ -10,7 +10,7 @@ import { cleanupWhatsAppProviderStatusEvents } from "../services/whatsapp-provid
 import { runPendingWhatsAppCustomerTextAlerts } from "../services/whatsapp-customer-text-replies.js";
 import { runResilientFinanceAudit } from "../services/groq-finance-audit-resilient.js";
 import { smartNotifications } from "../services/smart-notifications.js";
-import { runPaymentMaintenance } from "../services/payment-maintenance.js";
+import { releaseExpiredPaymentReservations, runPaymentMaintenance } from "../services/payment-maintenance.js";
 import { reconcilePendingWaylPayments } from "../services/wayl-order-payment.js";
 import { refreshBusinessSnapshot } from "../services/business-intelligence.js";
 import { refreshGrowthOs } from "../services/growth-operating-system.js";
@@ -269,6 +269,17 @@ router.get("/finance-audit", async (_req: Request, res: Response) => {
 router.get("/customer-messaging", async (_req: Request, res: Response) => {
   const startTime = Date.now();
   const schedulerSource=String(res.locals.cronAuthSource ?? "cron_auth");
+  let releasedReservations = 0;
+  let reservationCleanupFailed = false;
+  try {
+    // The inventory TTL expires independently of the chargeable Wayl link.
+    // Update stale reservation rows every five minutes without changing payment
+    // status, and before messaging so an unrelated provider failure cannot skip it.
+    releasedReservations = await releaseExpiredPaymentReservations(100);
+  } catch (error) {
+    reservationCleanupFailed = true;
+    console.error("[Cron] Payment reservation cleanup failed:", error);
+  }
   try {
     const result = await runDueDeliveryCareJobs(5);
 
@@ -355,6 +366,8 @@ router.get("/customer-messaging", async (_req: Request, res: Response) => {
         buttonInboxEventsCleaned,
         lifecycleInboxEventsCleaned,
         waylRecovery,
+        releasedReservations,
+        reservationCleanupFailed,
       },
     });
     return res.status(200).json({
@@ -372,6 +385,8 @@ router.get("/customer-messaging", async (_req: Request, res: Response) => {
       buttonInboxEventsCleaned,
       lifecycleInboxEventsCleaned,
       waylRecovery,
+      releasedReservations,
+      reservationCleanupFailed,
     });
   } catch (error) {
     const duration = Date.now() - startTime;
@@ -379,9 +394,15 @@ router.get("/customer-messaging", async (_req: Request, res: Response) => {
     aiMonitor.logError(`Customer messaging retry worker failed: ${message}`, {}, {
       event: "cron_job",
       responseTimeMs: duration,
-      details: { job: "customer_messaging_delivery_care", status: "failed", source: schedulerSource },
+      details: {
+        job: "customer_messaging_delivery_care", status: "failed", source: schedulerSource,
+        releasedReservations, reservationCleanupFailed,
+      },
     } as any);
-    return res.status(500).json({ success: false, error: "CUSTOMER_MESSAGING_WORKER_FAILED", duration });
+    return res.status(500).json({
+      success: false, error: "CUSTOMER_MESSAGING_WORKER_FAILED", duration,
+      releasedReservations, reservationCleanupFailed,
+    });
   }
 });
 

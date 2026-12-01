@@ -1,4 +1,31 @@
 {
+  "payment-summary": {
+    "total": "إجمالي الطلب",
+    "methodLabel": "طريقة الدفع",
+    "statusLabel": "حالة الدفع",
+    "method": {
+      "wayl": "دفع إلكتروني عبر Wayl",
+      "alqaseh": "دفع إلكتروني عبر Alqaseh",
+      "cod": "الدفع عند الاستلام",
+      "online": "دفع إلكتروني",
+      "unknown": "غير موثقة"
+    },
+    "state": {
+      "online_pending": "بانتظار تأكيد الدفع الإلكتروني",
+      "online_confirmed": "الدفع الإلكتروني مؤكد",
+      "cash_received": "التحصيل النقدي موثق",
+      "cash_unconfirmed": "التحصيل النقدي غير موثق",
+      "confirmed": "الدفع مؤكد",
+      "unconfirmed": "الدفع غير مؤكد",
+      "failed": "الدفع غير ناجح",
+      "expired": "انتهت مهلة الدفع",
+      "cancelled": "الدفع أو الطلب ملغي",
+      "refunded": "الدفعة مسترجعة",
+      "partially_refunded": "الدفعة مسترجعة جزئيا",
+      "disputed": "اعتراض على الدفع — يحتاج مراجعة",
+      "review": "بيانات الدفع تحتاج مراجعة"
+    }
+  },
   "order-confirmation": {
     "s1": "قيد الانتظار",
     "s2": "تم التأكيد",

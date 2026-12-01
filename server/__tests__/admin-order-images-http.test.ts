@@ -49,6 +49,7 @@ let archivedRows: Array<{ id: string; archived_at: string | null }>;
 let rejectImages: boolean;
 const execute = vi.fn(async (query: string, _params: unknown[]): Promise<{ rows: unknown[] }> => {
   if (query.includes("FROM public.orders")) return { rows: archivedRows };
+  if (query.startsWith('select "order_id", "method", "status" from "payments"')) return { rows: [] };
   if (query.startsWith('select "id", "images", "thumbnail", "variants" from "products"')) {
     if (rejectImages) throw new Error("Fixture image metadata unavailable");
     return { rows: imageRows.map((row) => [row.id, row.images, row.thumbnail, row.variants]) };
@@ -151,6 +152,10 @@ describe("admin order image reads", () => {
     const imageCalls = execute.mock.calls.filter(([query]) => query.startsWith('select "id", "images"'));
     expect(imageCalls).toHaveLength(1);
     expect(imageCalls[0][1]).toEqual([product.id, archivedProduct.id]);
+    const paymentCalls = execute.mock.calls.filter(([query]) => query.includes('from "payments"'));
+    expect(paymentCalls).toHaveLength(1);
+    expect(paymentCalls[0][0]).not.toMatch(/provider_response|transaction_id|\b(insert|update|delete)\b/i);
+    expect(paymentCalls[0][1]).toEqual(["visible", "archived"]);
     expect(JSON.stringify(orders)).toBe(before);
   });
 

@@ -41,6 +41,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { OrderReturnAdjustmentModal } from "@/components/admin/order-return-adjustment-modal";
 import { OrderShipCarrierDialog } from "@/components/admin/order-ship-carrier-dialog";
 import { OrderFulfillmentPanel } from "@/components/admin/fulfillment";
+import { useTranslation } from "react-i18next";
+import { getOrderPaymentPresentation } from "@shared/order-payment-presentation";
 
 interface OrderItem {
   productId: string;
@@ -71,6 +73,9 @@ interface Order {
   totalAmount?: number;
   roundedTotal?: number;
   status: string;
+  paymentStatus?: string | null;
+  paymentMethod?: string | null;
+  paymentRecordStatus?: string | null;
   shippingAddress?: string | ShippingAddress;
   trackingNumber?: string;
   orderNumber?: string;
@@ -144,11 +149,13 @@ const getDisplayTotal = (order: Order) => {
 };
 
 export function OrdersManagement() {
+  const { t } = useTranslation("orders");
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("active");
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+  const selectedPayment = selectedOrder ? getOrderPaymentPresentation(selectedOrder) : null;
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const { toast } = useToast();
 
@@ -1000,13 +1007,25 @@ export function OrdersManagement() {
                   </div>
                 )}
 
-                <div className="border-t pt-3 mt-2">
+                <div className="border-t pt-3 mt-2" data-testid="admin-order-payment-summary">
                   <div className="flex justify-between items-center">
-                    <span className="font-bold text-lg">💵 المبلغ المدفوع نقداً:</span>
+                    <span className="font-bold text-lg">{t("payment-summary.total")}:</span>
                     <span className="text-2xl font-bold text-primary">
                       {getDisplayTotal(selectedOrder).toLocaleString()} د.ع
                     </span>
                   </div>
+                  {selectedPayment && (
+                    <dl className="mt-3 space-y-2 text-sm">
+                      <div className="flex justify-between gap-3">
+                        <dt>{t("payment-summary.methodLabel")}:</dt>
+                        <dd className="font-medium">{t(`payment-summary.method.${selectedPayment.method}`)}</dd>
+                      </div>
+                      <div className="flex justify-between gap-3">
+                        <dt>{t("payment-summary.statusLabel")}:</dt>
+                        <dd className="font-medium">{t(`payment-summary.state.${selectedPayment.state}`)}</dd>
+                      </div>
+                    </dl>
+                  )}
                 </div>
 
                 {Number(selectedOrder.pointsEarned ?? 0) > 0 && (
