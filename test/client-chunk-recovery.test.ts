@@ -26,7 +26,9 @@ describe("client stale chunk recovery", () => {
   });
 
   it("installs stale-chunk recovery before the app bootstrap import", () => {
-    const main = read("client/src/main.tsx");
+    // Recovery has an isolated bootstrap that deliberately avoids global error
+    // listeners and telemetry. The storefront still installs its recovery first.
+    const main = read("client/src/main.tsx").split("} else {", 2)[1];
     expect(main).toContain("installChunkLoadRecovery();");
     for (const module of ["./i18n", "./storefront-root"]) {
       const importCall = `import("${module}")`;

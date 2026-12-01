@@ -69,7 +69,7 @@ describe("server-side verification contract", () => {
   it("keeps a verified paid order paid regardless of later provider statuses (monotonic)", () => {
     expect(service).toContain('const locallyPaid = order.paymentStatus === "paid" && payment.status === "completed";');
     expect(service).toContain("if (locallyPaid) {");
-    expect(service).toContain('paymentStatus: "paid",\n      providerStatus: context.status,');
+    expect(service).toMatch(/paymentStatus: "paid",\s+providerStatus: context\.status,/);
     expect(service.indexOf("if (locallyPaid) {")).toBeLessThan(service.indexOf('if (mappedStatus === "paid") {'));
   });
 

@@ -38,7 +38,7 @@
 
   function destinationFor(paymentStatus) {
     if (paymentStatus === "paid") return "success";
-    if (["failed", "cancelled", "expired"].includes(paymentStatus)) return "failed";
+    if (["failed", "cancelled", "expired", "refunded", "partially_refunded"].includes(paymentStatus)) return "failed";
     return "pending";
   }
 

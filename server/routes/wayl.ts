@@ -129,7 +129,7 @@ function paymentUrls(req: Request) {
 function resultPath(state: { paymentStatus: string; orderId: string; paymentId: string }): string {
   const page = state.paymentStatus === "paid"
     ? "success"
-    : ["failed", "cancelled", "expired"].includes(state.paymentStatus)
+    : ["failed", "cancelled", "expired", "refunded", "partially_refunded"].includes(state.paymentStatus)
       ? "failed"
       : "pending";
   const query = new URLSearchParams({ order_id: state.orderId, payment_id: state.paymentId });
@@ -274,7 +274,10 @@ export function createWaylRouter() {
         res.json(result);
         return;
       }
-      res.status(409).json({ message: "تم تأكيد الدفع بالفعل.", payment: result });
+      res.status(409).json({
+        message: ["refunded", "partially_refunded"].includes(result.paymentStatus) ? "يوجد استرجاع مالي لهذا الطلب؛ لا تعِد الدفع من الرابط القديم." : "تم تأكيد الدفع بالفعل.",
+        payment: result,
+      });
     } catch (error) {
       const status = errorStatus(error, 502);
       res.status(status).json({ message: publicErrorMessage(error, "تعذر إنشاء محاولة دفع جديدة حالياً.") });

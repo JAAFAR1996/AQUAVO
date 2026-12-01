@@ -13,6 +13,7 @@ import { eq } from "drizzle-orm";
 import { apiMessage } from "../i18n/messages.js";
 import crypto from "crypto";
 import { establishAuthenticatedSession } from "../services/authenticated-session.js";
+import { passwordRecoveryError } from "../utils/password-recovery-error.js";
 
 function sanitizeUser(user: Record<string, any>) {
     const { passwordHash, authVersion, verificationToken, verificationTokenExpiresAt, ...safe } = user;
@@ -283,7 +284,7 @@ export function createUserRouter(): RouterType {
             // Intentionally identical response for existing and non-existing accounts.
             res.json({ message: "If account exists, email sent" });
         } catch (err) {
-            next(err);
+            next(passwordRecoveryError(err));
         }
     });
 
@@ -308,8 +309,7 @@ export function createUserRouter(): RouterType {
             }
             res.json({ message: "Password reset successful" });
         } catch (err) {
-            console.error("Password reset error:", err);
-            next(err);
+            next(passwordRecoveryError(err));
         }
     });
 

@@ -1,5 +1,5 @@
 import { Router, type Request, type Response } from "express";
-import { getVerifiedPaymentState, type VerifiedOnlinePaymentState } from "../services/wayl-order-payment.js";
+import { getVerifiedPaymentState, isTerminalNonPaidWaylStatus, type VerifiedOnlinePaymentState } from "../services/wayl-order-payment.js";
 
 const validPages = new Set(["success", "failed", "pending"]);
 
@@ -18,7 +18,7 @@ function formatIQD(value: number): string {
 
 function canonicalPage(status: string): "success" | "failed" | "pending" {
   if (status === "paid") return "success";
-  if (["failed", "cancelled", "expired"].includes(status)) return "failed";
+  if (["failed", "cancelled", "expired", "refunded", "partially_refunded"].includes(status)) return "failed";
   return "pending";
 }
 
@@ -40,6 +40,7 @@ function friendlyProviderStatus(status: string): string {
     revoked: "أُلغيت عملية الدفع",
     cancelled: "أُلغيت عملية الدفع",
     canceled: "أُلغيت عملية الدفع",
+    rejected: "لم تُقبل عملية الدفع",
     unknown: "جارٍ تأكيد الحالة",
   };
   return labels[status.toLowerCase()] || "جارٍ تأكيد الحالة";
@@ -105,31 +106,47 @@ function successPage(state: VerifiedOnlinePaymentState): string {
 }
 
 function failedPage(state: VerifiedOnlinePaymentState): string {
-  const statusLabel = state.paymentStatus === "expired"
+  const refunded = state.paymentStatus === "refunded";
+  const partiallyRefunded = state.paymentStatus === "partially_refunded";
+  const orderCancelled = state.orderStatus === "cancelled";
+  const canRetry = !refunded && !partiallyRefunded && state.orderStatus === "pending_payment" && isTerminalNonPaidWaylStatus(state.providerStatus);
+  const statusLabel = refunded
+    ? "مبلغ الطلب مسترجع"
+    : partiallyRefunded ? "تم استرجاع جزء من المبلغ"
+    : orderCancelled ? "هذا الطلب ملغي"
+    : state.paymentStatus === "expired"
     ? "انتهت مهلة الدفع"
     : state.paymentStatus === "cancelled"
       ? "تم إلغاء عملية الدفع"
       : state.providerStatus === "declined"
         ? "لم تُقبل عملية الدفع"
         : "لم تكتمل عملية الدفع";
+  const lead = refunded
+    ? "حالة الدفع المسجلة لهذا الطلب هي مسترجع. لا تعِد الدفع من الرابط القديم؛ تواصل معنا إذا تحتاج تفاصيل الاسترجاع."
+    : partiallyRefunded
+      ? "سجل الطلب يوضح استرجاع جزء من المبلغ. لا تعِد الدفع من الرابط القديم؛ تواصل معنا لمعرفة تفاصيل الطلب والاسترجاع."
+    : orderCancelled
+      ? "هذا الطلب مغلق ولا يمكن إعادة الدفع عليه. تواصل معنا إذا تحتاج مساعدة أو تريد طلب جديد."
+      : canRetry
+        ? "لم نعتبر الطلب مدفوعاً. طلبك محفوظ ويمكنك إعادة المحاولة على نفس الطلب أو الرجوع واختيار الدفع عند الاستلام."
+        : "لم تكتمل عملية الدفع. تواصل معنا للتحقق من حالة الطلب قبل إنشاء محاولة دفع جديدة.";
   const content = `<section class="card" data-payment-page="failed" data-order-id="${h(state.orderId)}" data-payment-id="${h(state.paymentId)}">
     <div class="icon bad">!</div>
     <h1>${h(statusLabel)}</h1>
-    <p class="lead">لم نعتبر الطلب مدفوعاً. طلبك محفوظ ويمكنك إعادة المحاولة على نفس الطلب أو الرجوع واختيار الدفع عند الاستلام.</p>
+    <p class="lead">${h(lead)}</p>
     <div class="summary">
       <div class="row"><span>رقم الطلب</span><strong>${h(state.orderNumber)}</strong></div>
-      <div class="row"><span>المبلغ</span><strong>${h(formatIQD(state.amount))}</strong></div>
-      <div class="row"><span>الحالة</span><strong>${h(friendlyProviderStatus(state.providerStatus))}</strong></div>
+      <div class="row"><span>${refunded || partiallyRefunded ? "مبلغ العملية الأصلية" : "المبلغ"}</span><strong>${h(formatIQD(state.amount))}</strong></div>
+      <div class="row"><span>الحالة</span><strong>${h(refunded || partiallyRefunded || orderCancelled ? statusLabel : friendlyProviderStatus(state.providerStatus))}</strong></div>
     </div>
     <div id="retryError" class="notice warn" hidden></div>
     <div class="actions">
-      <button id="retry" class="btn primary" type="button">إعادة محاولة الدفع الآمن</button>
-      <a class="btn" href="/checkout">اختيار طريقة دفع أخرى</a>
+      ${canRetry ? '<button id="retry" class="btn primary" type="button">إعادة محاولة الدفع الآمن</button><a class="btn" href="/checkout">اختيار طريقة دفع أخرى</a>' : '<a class="btn primary" href="/contact">تواصل معنا بخصوص الطلب</a><a class="btn" href="/products">العودة للمنتجات</a>'}
       <a class="btn full" href="/contact">تحتاج مساعدة؟ تواصل معنا</a>
     </div>
     <p class="tiny">AQUAVO لا يعرض نجاحاً ولا يعتبر الطلب مدفوعاً إلا بعد تأكيد الحالة مباشرة من مزود الدفع.</p>
   </section>`;
-  return shell("لم تكتمل عملية الدفع", content);
+  return shell(statusLabel, content);
 }
 
 function pendingPage(state: VerifiedOnlinePaymentState): string {

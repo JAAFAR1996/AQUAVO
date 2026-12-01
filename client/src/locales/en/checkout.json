@@ -64,7 +64,7 @@
     "delivery": "Delivery across Iraq — the current fee is shown before confirmation",
     "whatsapp": "WhatsApp",
     "whatsappHelp": "Need help completing the order? WhatsApp",
-    "whatsappPrefill": "Hi AQUAVO, I need help completing my order. Cart contents:\\n{{items}}\\nSubtotal before delivery: {{total}}"
+    "whatsappPrefill": "Hi AQUAVO, I need help completing my order. Cart contents:\n{{items}}\nSubtotal before delivery: {{total}}"
   },
   "form": {
     "login": "Log in",

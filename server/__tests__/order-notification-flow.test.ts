@@ -277,7 +277,7 @@ describe("trigger-point contracts", () => {
     expect(verify).toBeGreaterThan(-1);
     expect(finalize).toBeGreaterThan(verify);
     expect(enqueue).toBeGreaterThan(-1);
-    expect(waylService).toMatch(/if \(order\.paymentStatus === "paid" && payment\.status === "completed"\) \{\r?\n\s+return \{\r?\n\s+order,\r?\n\s+loyaltyResult: null,\r?\n\s+newlyFinalized: false,/);
+    expect(waylService).toMatch(/if \(order\.paymentStatus === "paid" && payment\.status === "completed"\) \{\r?\n\s+return \{\r?\n\s+order,\r?\n\s+paymentStatus: "paid",\r?\n\s+loyaltyResult: null,\r?\n\s+newlyFinalized: false,/);
     expect(waylRoute).not.toContain("sendOrderNotification");
     expect(waylService).not.toContain("sendOrderNotification");
     expect(maintenance).toContain('eventTypes = ["analytics", "loyalty", "merchant_notification"]');

@@ -1,6 +1,7 @@
 import { type User, type InsertUser, type InsertUserAddress, type UserAddress, users, userAddresses, passwordResetTokens, newsletterSubscriptions, type NewsletterSubscription, type InsertNewsletterSubscription } from "../../shared/schema.js";
 import { eq, isNull, sql, and, or, ilike, desc } from "drizzle-orm";
 import { getDb } from "../db.js";
+import { passwordRecoveryError } from "../utils/password-recovery-error.js";
 
 export class UserStorage {
     private db = getDb();
@@ -189,9 +190,9 @@ export class UserStorage {
             // But usually rows.length > 0 if RETURNING is used
             return result.rows.length > 0;
         } catch (error) {
-            // Log error for debugging
-            console.error("processPasswordReset database error:", error);
-            return false; // Return false instead of throwing - safer UX
+            // A database failure does not invalidate the token. Report a
+            // retryable error without the credential-bearing Drizzle context.
+            throw passwordRecoveryError(error);
         }
     }
 }

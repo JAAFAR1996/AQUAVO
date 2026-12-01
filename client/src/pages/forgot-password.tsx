@@ -40,20 +40,22 @@ export default function ForgotPassword() {
                 body: JSON.stringify({ email }),
             });
 
-            const data = await response.json();
-
             if (!response.ok) {
-                throw new Error(data.message || t("forgot-password.s1"));
+                setError(t(response.status === 429 ? "forgot-password.rateLimit" : "forgot-password.failure"));
+                return;
             }
+
+            await response.json();
 
             setIsSubmitted(true);
             toast({
                 title: t("forgot-password.s2"),
                 description: t("forgot-password.s3"),
             });
-        } catch (err: unknown) {
-            // For security, always show success even if email doesn't exist
-            setIsSubmitted(true);
+        } catch {
+            // The API returns the same HTTP 200 for known and unknown emails.
+            // A network/server failure is not confirmation that it accepted this request.
+            setError(t("forgot-password.failure"));
         } finally {
             setIsLoading(false);
         }

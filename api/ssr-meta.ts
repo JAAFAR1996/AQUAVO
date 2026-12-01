@@ -47,6 +47,7 @@ import { applyLocaleToHtml, SHELL_META } from "./_locale-meta.js";
 import { getLocalizedStaticMeta } from "./_static-meta-i18n.js";
 import { getStaticSearchMeta } from "./_static-search-meta.js";
 import { isPageTranslated } from "./_page-i18n.js";
+import { PASSWORD_RECOVERY_HEADERS, passwordRecoveryLocale, renderPasswordRecoveryHtml, renderPasswordRecoveryMarkdown } from "../server/utils/password-recovery-page.js";
 
 // ─── DB Setup (lightweight, no Drizzle overhead) ────────────────────────────
 neonConfig.webSocketConstructor = ws;
@@ -1250,6 +1251,29 @@ function commerceCacheControl(pathname: string): string {
 
 // ─── Handler ────────────────────────────────────────────────────────────────
 export default async function handler(req: VercelRequest, res: VercelResponse) {
+  const recoveryLocale = passwordRecoveryLocale(req.url || "/");
+  if (recoveryLocale) {
+    for (const [key, value] of Object.entries(PASSWORD_RECOVERY_HEADERS)) res.setHeader(key, value);
+    res.setHeader("Content-Language", recoveryLocale);
+    try {
+      if ((req.headers.accept || "").toLowerCase().includes("text/markdown")) {
+        res.setHeader("Content-Type", "text/markdown; charset=utf-8");
+        return res.status(200).send(renderPasswordRecoveryMarkdown(recoveryLocale));
+      }
+      res.setHeader("Content-Type", "text/html; charset=utf-8");
+      return res.status(200).send(renderPasswordRecoveryHtml(getTemplate(), recoveryLocale));
+    } catch {
+      // A legacy reset URL can carry a secret. Never log the request or an
+      // arbitrary thrown error, and never fall back to the tracked storefront.
+      console.error("Password recovery page could not be rendered");
+      if (res.headersSent) {
+        if (!res.writableEnded) res.destroy();
+        return;
+      }
+      res.setHeader("Content-Type", "text/plain; charset=utf-8");
+      return res.status(503).send("Password recovery is temporarily unavailable. Please try again.");
+    }
+  }
   try {
     const rawUrl = req.url || "/";
     const requestPath = rawUrl.split("?")[0];

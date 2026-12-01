@@ -13,7 +13,7 @@
  * 'incomplete' — because that is the real production shape.
  */
 
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
@@ -83,8 +83,19 @@ const SEED = `
   UPDATE orders SET status = 'delivered' WHERE id = 'o-done';
 `;
 
+const openedDatabases = new Set<PGlite>();
+
+afterEach(async () => {
+  // Every test keeps its fresh database, but its WASM engine must be released
+  // before the next one starts. Unclosed instances retain gigabytes in a
+  // coverage worker and can terminate it before all financial guards run.
+  for (const pg of openedDatabases) await pg.close();
+  openedDatabases.clear();
+});
+
 async function db(): Promise<PGlite> {
   const pg = new PGlite();
+  openedDatabases.add(pg);
   await pg.exec(BASE);
   await pg.exec(salePriceSql);
   await pg.exec(migrationSql);
