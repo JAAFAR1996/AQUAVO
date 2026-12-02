@@ -1,4 +1,5 @@
 import { getProductPriceDisplay } from "../shared/public-price.js";
+import { buildProductSocialImage } from "../shared/social-image.js";
 import "../server/suppress.js";
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { Pool, neonConfig } from "@neondatabase/serverless";
@@ -992,16 +993,31 @@ function injectDocument(template: string, meta: Meta, shell: string, robots: str
   // them. A 404 stays bare on purpose: it describes no page and no business.
   const jsonLdItems = rawJsonLd.length > 0 ? withSiteEntities(rawJsonLd) : rawJsonLd;
   const jsonLd = jsonLdItems.map((item) => `<script type="application/ld+json">${safeJson(item)}</script>`).join("\n  ");
+  const sourceImage = meta.image || AQUAVO_ENTITY.logoUrl;
+  const socialImage: ReturnType<typeof buildProductSocialImage> = meta.ogType === "product"
+    ? buildProductSocialImage(sourceImage)
+    : { url: sourceImage };
 
   let html = template
     .replace(/__META_TITLE__/g, escapeHtml(meta.title))
     .replace(/__META_DESCRIPTION__/g, escapeHtml(meta.description))
     .replace(/__META_KEYWORDS__/g, DEFAULT_KEYWORDS)
     .replace(/__META_URL__/g, escapeHtml(canonical || AQUAVO_BASE_URL))
-    .replace(/__META_IMAGE__/g, escapeHtml(meta.image || AQUAVO_ENTITY.logoUrl))
+    .replace(/__META_IMAGE__/g, escapeHtml(socialImage.url))
     .replace(/__META_OG_TYPE__/g, meta.ogType || "website")
     .replace(/<!--__JSON_LD__-->/g, jsonLd)
     .replace(/__JSON_LD__/g, jsonLd);
+
+  if (meta.ogType === "product") {
+    html = html.replace(/\s*<meta\b[^>]*\bproperty=["']og:image:(?:secure_url|type|width|height)["'][^>]*>/gi, "");
+    if (socialImage.type && socialImage.width && socialImage.height) {
+      html = html.replace(/<meta\b[^>]*\bproperty=["']og:image["'][^>]*>/i, (tag) => `${tag}
+  <meta property="og:image:secure_url" content="${escapeHtml(socialImage.url)}">
+  <meta property="og:image:type" content="${socialImage.type}">
+  <meta property="og:image:width" content="${socialImage.width}">
+  <meta property="og:image:height" content="${socialImage.height}">`);
+    }
+  }
 
   if (/<meta\b[^>]*\bname=["']robots["'][^>]*>/i.test(html)) {
     html = html.replace(/<meta\b[^>]*\bname=["']robots["'][^>]*>/i, `<meta name="robots" content="${robots}">`);

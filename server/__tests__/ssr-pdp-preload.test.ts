@@ -90,10 +90,16 @@ describe("PDP SSR preload targets the rendered Cloudinary asset", () => {
     expect(preloads).toHaveLength(1);
   });
 
-  it("leaves the Open Graph product image untouched (raw absolute URL, not the preload transform)", () => {
+  it("uses a small JPEG for the social card while preserving the actual PDP preload", () => {
     const html = renderProduct(RAW);
     const ogImageMatch = html.match(/<meta property="og:image" content="([^"]*)">/);
-    expect(ogImageMatch?.[1]).toBe(RAW);
+    expect(ogImageMatch?.[1]).toBe(
+      "https://res.cloudinary.com/aquavo/image/upload/c_pad,w_1200,h_630,b_white/f_jpg,q_80/v123/products/yee-filter.jpg",
+    );
+    expect(preloadHref(html)).toBe(TRANSFORMED);
+    expect(html).toContain('property="og:image:type" content="image/jpeg"');
+    expect(html).toContain('property="og:image:width" content="1200"');
+    expect(html).toContain('property="og:image:height" content="630"');
   });
 });
 
