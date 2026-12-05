@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { CheckCircle2, LoaderCircle, RotateCcw } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { LOCALES, type Locale } from "@shared/i18n/locales";
+import { formatLocalizedPrice } from "@/i18n/format";
 import { formatIQD } from "@/lib/utils";
 import { PRINTER_FEED_DURATION, PRINTER_FEED_TIMES, playReceiptPrinterSound } from "@/lib/receipt-printer-audio";
 
@@ -20,8 +22,10 @@ interface OrderReceiptPrinterProps {
   deliveryFee: number;
   discount: number;
   total: number;
-  paymentLabel: string;
+  paymentLabel?: string;
   dateLabel?: string;
+  locale?: Locale;
+  roundingAdjustment?: number;
 }
 
 type PrinterStage = "idle" | "processing" | "printing" | "complete";
@@ -69,10 +73,12 @@ const paperCut = "polygon(0 0,100% 0,100% calc(100% - 4px)," + toothPoints + ")"
  */
 export function OrderReceiptPrinter({
   orderNumber, items, subtotal, deliveryFee, discount, total, paymentLabel, dateLabel,
+  locale, roundingAdjustment = 0,
 }: OrderReceiptPrinterProps) {
-  const { i18n } = useTranslation();
-  const language = (i18n.resolvedLanguage ?? i18n.language ?? "ar").split("-")[0];
+  const { t, i18n } = useTranslation("orders", { lng: locale });
+  const language = locale ?? (i18n.resolvedLanguage ?? i18n.language ?? "ar").split("-")[0];
   const s = strings[language as keyof typeof strings] ?? strings.ar;
+  const formatPrice = (amount: number) => locale ? formatLocalizedPrice(amount, locale) : formatIQD(amount);
   const reduced = useReducedMotion();
   const machineRef = useRef<HTMLDivElement>(null);
   // Keep the paper inside the machine until the user can actually see it.
@@ -191,7 +197,7 @@ export function OrderReceiptPrinter({
             </div>
             <div className="min-w-0 shrink-0 text-end">
               <p className="text-xs text-white/65">{s.total}</p>
-              <p dir="ltr" className="mt-0.5 text-base font-bold tabular-nums">{formatIQD(total)}</p>
+              <p dir="ltr" className="mt-0.5 text-base font-bold tabular-nums">{formatPrice(total)}</p>
             </div>
           </div>
           <div className="mt-4 flex items-center gap-2 text-xs text-white/70" role="status" aria-live="polite">
@@ -253,7 +259,7 @@ export function OrderReceiptPrinter({
           className="relative drop-shadow-[0_12px_14px_rgba(11,30,40,.16)]"
         >
           <article
-            dir={i18n.dir()}
+            dir={locale ? LOCALES[locale].dir : i18n.dir()}
             className="relative min-h-[380px] bg-[#FFFEFB] px-6 pb-9 pt-7 text-[#0B1E28] shadow-[0_8px_25px_rgba(11,30,40,.18)]"
             style={{ clipPath: paperCut }}
             aria-label={s.receipt}
@@ -275,25 +281,26 @@ export function OrderReceiptPrinter({
                       {item.variantLabel && <p className="text-[#0B1E28]/65">{item.variantLabel}</p>}
                       <p className="text-[#0B1E28]/60">× {item.quantity}</p>
                     </div>
-                    <span dir="ltr" className="shrink-0 text-[10px] font-bold tabular-nums">{formatIQD(Number(item.priceAtPurchase || 0) * item.quantity)}</span>
+                    <span dir="ltr" className="shrink-0 text-[10px] font-bold tabular-nums">{formatPrice(Number(item.priceAtPurchase || 0) * item.quantity)}</span>
                   </div>
                 ))}
               </div>
             </div>
 
             <div className="space-y-2 border-b border-dashed border-[#0B1E28]/25 py-4 text-[11px]">
-              <div className="flex justify-between gap-2"><span>{s.subtotal}</span><bdi dir="ltr">{formatIQD(subtotal)}</bdi></div>
-              <div className="flex justify-between gap-2"><span>{s.delivery}</span><bdi dir="ltr">{formatIQD(deliveryFee)}</bdi></div>
-              {discount > 0 && <div className="flex justify-between gap-2"><span>{s.discount}</span><bdi dir="ltr">-{formatIQD(discount)}</bdi></div>}
+              <div className="flex justify-between gap-2"><span>{s.subtotal}</span><bdi dir="ltr">{formatPrice(subtotal)}</bdi></div>
+              <div className="flex justify-between gap-2"><span>{s.delivery}</span><bdi dir="ltr">{formatPrice(deliveryFee)}</bdi></div>
+              {discount > 0 && <div className="flex justify-between gap-2"><span>{s.discount}</span><bdi dir="ltr">-{formatPrice(discount)}</bdi></div>}
+              {roundingAdjustment > 0 && <div className="flex justify-between gap-2"><span>{t("invoice-view.s21")}</span><bdi dir="ltr">{formatPrice(roundingAdjustment)}</bdi></div>}
             </div>
 
             <div className="flex items-center justify-between gap-2 py-4 text-sm font-extrabold">
-              <span>{s.total}</span><bdi dir="ltr">{formatIQD(total)}</bdi>
+              <span>{s.total}</span><bdi dir="ltr">{formatPrice(total)}</bdi>
             </div>
-            <div className="border-b border-dashed border-[#0B1E28]/25 pb-4 text-[10px]">
+            {paymentLabel && <div className="border-b border-dashed border-[#0B1E28]/25 pb-4 text-[10px]">
               <strong className="block">{s.payment}</strong>
               <p className="mt-1 leading-5">{paymentLabel}</p>
-            </div>
+            </div>}
             <p className="mt-4 text-center text-[10px] text-[#0B1E28]/65">{s.thanks}</p>
 
             <div aria-hidden="true" className="mx-auto mt-4 h-8 w-36 max-w-full" style={{
