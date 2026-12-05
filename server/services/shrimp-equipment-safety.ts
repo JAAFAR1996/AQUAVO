@@ -1,6 +1,7 @@
 import type { Locale } from "../../shared/i18n/locales.js";
 import { shrimpCareSources } from "../../shared/shrimp-care-sources.js";
 import type { ReviewedCare } from "./shrimp-care.js";
+import { reviewedShoppingCareAdvice, type ShoppingCareTopic } from "./shrimp-shopping-care-advice.js";
 
 const equipment = {
     support: {
@@ -47,7 +48,8 @@ const equipment = {
     },
 };
 
-export type EquipmentSafetyTopic = keyof typeof equipment;
+type GeneralEquipmentTopic = keyof typeof equipment;
+export type EquipmentSafetyTopic = GeneralEquipmentTopic | ShoppingCareTopic;
 const tank = /حوض|اكواريوم|\b(?:tank|aquarium)\b|حەوز/u;
 const stand = /طاول|ستاند|منضد|stand|desk|table|shelf|مێز/u;
 const projection = /بارز|يبرز|بروز|يطلع بره|طالع.{0,10}بره|overhang|(?:hang|stick|extend|project)(?:s|ing)? (?:past|off|out|over)|لە کەنارەکە دەردە/u;
@@ -72,7 +74,7 @@ function normalize(text: string): string {
 
 // Only inherit the subject of an immediate equipment follow-up. Maintenance of
 // aquarium glass, a light, or a pump is not maintenance of the biological sponge.
-function topicFor(q: string, previous: string): EquipmentSafetyTopic | undefined {
+function topicFor(q: string, previous: string): GeneralEquipmentTopic | undefined {
     if (projection.test(q) && (stand.test(q) || tank.test(q) || stand.test(previous)) &&
         !/غطا|اضاء|انار|فلتر|\b(?:filter|lid|light|lamp)\b/u.test(q)) return "support";
     const aboutSponge = sponge.test(q) || (sponge.test(previous) && /^(?:اغسلها|انظفها|ابدلها|shall i (?:rinse|wash|replace) it|can i (?:rinse|wash) it)/u.test(q));
@@ -90,7 +92,7 @@ function topicFor(q: string, previous: string): EquipmentSafetyTopic | undefined
 
 // For these narrow physical safety decisions a contradictory instruction should
 // not be streamed even when the answer also contains sound general advice.
-function supportsDecision(topic: EquipmentSafetyTopic, reply: string): boolean {
+function supportsDecision(topic: GeneralEquipmentTopic, reply: string): boolean {
     const a = normalize(reply);
     if (topic === "support") {
         const unsupported = /(?:اقصى|ممكن|تقدر|تكدر|يصير|مسموح).{0,24}(?:بارز|يبرز|بروز|يطلع بره)|(?:overhang|hang over|sticking out).{0,22}(?:fine|acceptable|safe|okay)|(?:allow|permit).{0,24}overhang/u;
@@ -124,9 +126,9 @@ function supportsDecision(topic: EquipmentSafetyTopic, reply: string): boolean {
         /انتظر|اجل|تاجل|يعتمد|يتوقف|حدد|تختار|\b(?:wait|choose|depends|species first)\b|دوا بخە|هەڵبژێر/u.test(a);
 }
 
-export function reviewEquipment(message: string, previous: string, language: Locale): ReviewedCare | undefined {
+export function reviewEquipment(message: string, previous: string, language: Locale, history: readonly { role: string; content: string }[] = []): ReviewedCare | undefined {
     const topic = topicFor(normalize(message), normalize(previous));
-    if (!topic) return;
+    if (!topic) return reviewedShoppingCareAdvice(message, history, language);
     const rule = equipment[topic];
     return {
         equipmentSafety: topic,

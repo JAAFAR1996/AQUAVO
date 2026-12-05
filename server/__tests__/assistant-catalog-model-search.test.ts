@@ -208,3 +208,17 @@ it("identifies the liquid for preparing tap water in beginner language without o
     expect(getCatalogIntent("أريد قطرات فحص مي الحنفية قبل التبديل")).not.toMatchObject({ request: { query: "مزيل كلور" } });
     expect(getCatalogIntent("أريد أشتري فلتر لمي الحنفية قبل أضيف السائل للحوض")).toMatchObject({ request: { query: "فلتر" } });
 });
+
+it("resolves complete public titles even when category classification suggests a different accessory", async () => {
+    const name = "غراء أكواسكيب لتثبيت الموس | 5 غرام";
+    await pg.query("INSERT INTO products (id,name,slug,currency,price,stock,has_variants) VALUES ($1,$2,$3,'IQD',1250,2,false)", ["glue",name,"glue"]);
+    await pg.query("INSERT INTO products (id,name,slug,currency,price,stock,has_variants) VALUES ('old',$1,'old','IQD',1000,0,false),('pending',$2,'pending','IQD',0,2,false)", [name+" قديم",name+" جديد"]);
+    const executor = new AIToolsExecutor();
+    const live = await executor.searchProducts({ query: "حوض", publishedTitle: name });
+    expect(live.exactTitle).toMatchObject({ name, soldOut: false });
+    expect(live.data?.map(v => v.id)).toEqual(["glue"]);
+    const sold = await executor.searchProducts({ query: "حوض", publishedTitle: name+" قديم" });
+    expect(sold).toMatchObject({ data: [], exactTitle: { soldOut: true } });
+    const unknown = await executor.searchProducts({ query: "حوض", publishedTitle: name+" جديد" });
+    expect(unknown).toMatchObject({ data: [], exactTitle: { soldOut: false } });
+});

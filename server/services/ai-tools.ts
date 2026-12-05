@@ -128,9 +128,23 @@ const catalogFields = {
 export class AIToolsExecutor {
     private db = getDb();
 
-    async searchProducts(params: CatalogRequest & { category?: string; brand?: string; limit?: number }) {
+    async searchProducts(params: CatalogRequest & { category?: string; brand?: string; limit?: number; publishedTitle?: string }) {
         try {
             if (!this.db) return { success: false, error: "Database not available" };
+            if (params.publishedTitle) {
+                const rows = await this.db.select(catalogFields).from(schema.products).where(and(
+                    isNull(schema.products.deletedAt), eq(schema.products.name, params.publishedTitle),
+                )).limit(2);
+                // Do not silently select between different listings with an identical public title.
+                if (rows.length === 1 && rows[0].currency === "IQD" && rows[0].slug) {
+                    const row = rows[0];
+                    const offer = toAssistantOffer(row, { query: row.name });
+                    const options = row.hasVariants ? (row.variants ?? []).filter(v => v && !v.isArchived) : [row];
+                    const soldOut = options.length > 0 && options.every(option => option.stock === 0);
+                    return { success: true, data: offer ? [offer] : [], count: offer ? 1 : 0,
+                        exactTitle: { name: row.name, soldOut } };
+                }
+            }
             const limit = Math.min(12, Math.max(1, params.limit ?? 6));
             const pattern = (term: string) => "%" + term.replace(/[\\%_]/g, "\\$&") + "%";
             const where = and(

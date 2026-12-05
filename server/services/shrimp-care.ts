@@ -3,8 +3,10 @@ import { shrimpCareSources } from "../../shared/shrimp-care-sources.js";
 import { filterMediaDefinition, filterMediaGuidance, shrimpQuestionLanguage } from "./shrimp-replies.js";
 import type { ChatMessage } from "./gemini-ai.js";
 
+import { reviewedFeeding, type FeedingTopic } from "./shrimp-feeding.js";
 import { measuredNitrite } from "./shrimp-nitrite.js";
 import { reviewEquipment, type EquipmentSafetyTopic } from "./shrimp-equipment-safety.js";
+import { reviewEquipmentFit, type EquipmentFitTopic } from "./shrimp-equipment-fit.js";
 import { goldfishCareFor } from "./shrimp-goldfish.js";
 
 const { waterQuality, environmentalHazards, powerOutages, waterClarity } = shrimpCareSources;
@@ -97,7 +99,7 @@ const hazeOutsideWater = /(?:عين|عيون|عدس|كزاز|زجاج|عدسة|�
 export interface ReviewedCare {
     guidance: string;
     sources: string[];
-    equipmentSafety?: EquipmentSafetyTopic;
+    equipmentSafety?: EquipmentSafetyTopic | EquipmentFitTopic | FeedingTopic;
     urgent: boolean;
     canFallback: boolean;
     fallbackGuidance?: string;
@@ -117,9 +119,10 @@ export function reviewedCareFor(message: string, history: ChatMessage[], locale:
     const definition = filterMediaDefinition(message, responseLanguage);
     const ceramic = /سيراميك|سیرامیک|ceramic rings/u.test(text);
     const mediaTopic = ceramic && (aquariumContext || /اسفنج|ئیسفەنج|سفەنج|sponge|filter foam|حلقات السيراميك/u.test(text));
+    const feeding = reviewedFeeding(message, lastQuestion, responseLanguage);
     const nitrite = measuredNitrite(message, lastQuestion, responseLanguage);
-    const equipment = reviewEquipment(message, lastQuestion, responseLanguage);
-    if (!aquariumContext && !definition && !mediaTopic && !equipment && !nitrite) return;
+    const equipment = reviewEquipmentFit(message, lastQuestion, responseLanguage) ?? reviewEquipment(message, lastQuestion, responseLanguage, history);
+    if (!aquariumContext && !definition && !mediaTopic && !equipment && !nitrite && !feeding) return;
 
     // Arabic word boundaries differ from ASCII; spaces or end of input delimit these follow-ups.
     const outageFollowup = previousOutage && /^(?:(?:اي|نعم|yes)[ ،,]+)?(?:الفلتر (?:هو )?سامب|(?:الميديا|ميديا الفلتر) مغمور[ةه]|the media (?:is|was) submerged)(?:\s|$|[.,،؟?])/u.test(text);
@@ -138,6 +141,7 @@ export function reviewedCareFor(message: string, history: ChatMessage[], locale:
         : !floatingPosition.test(text) && (filterNotRunning.test(text) || (offOrFloating.test(text) && operatingContext.test(text))) ? "stoppedFilter"
         : cloudy.test(text) && !deniesCloudiness.test(text) && !hazeOutsideWater.test(text) && !unusualHazard.test(text) ? "cloudy" : undefined;
     if (!topic) {
+        if (feeding) return feeding;
         if (equipment) return equipment;
         if (!definition && !mediaTopic) return speciesCare;
         return {
