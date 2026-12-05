@@ -5,7 +5,7 @@ import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { localeMiddleware } from "../middleware/locale.js";
 import chatRouter from "../routes/ai.js";
-import { sendMessage, type ChatMessage } from "../services/gemini-ai.js";
+import { sendMessage, sendMessageStream, type ChatMessage } from "../services/gemini-ai.js";
 import { routineCleaningReply } from "../services/shrimp-replies.js";
 
 const deps = vi.hoisted(() => ({
@@ -32,6 +32,16 @@ beforeEach(() => {
 });
 
 describe("شريمب على مساري المحادثة", () => {
+    it("returns the guide's front-view perspective explanation through the public API", async () => {
+        deps.provider.mockReturnValue(true);
+        const result = await request(app).post("/api/ai/chat").send({
+            message: "عندي بحوضي صخرتين، وحدة كبيرة ووحدة صغيرة. وين أحط كل وحدة حتى منظر الحوض يبين أعمق من قدّام؟",
+        }).expect(200);
+        expect(result.body.data.response).toContain("الكبيرة أقرب");
+        expect(result.body.data.sources[0]).toContain("aquasabi.de");
+        expect(result.body.data.products).toEqual([]);
+        expect(deps.chat).not.toHaveBeenCalled();
+    });
     it("does not report working inference from having a configured key", async () => {
         deps.provider.mockReturnValue(true);
         const configured = await request(app).get("/api/ai/health").expect(200);
@@ -107,15 +117,39 @@ describe("شريمب على مساري المحادثة", () => {
         expect(JSON.parse(turns.at(-1).content)).toEqual({ question: "شلون أنظف الحوض؟", appData: {} });
         expect(deps.search).not.toHaveBeenCalled();
     });
-    it("يبث جواب سؤال تعليمي بجملتين بدون أي بحث منتجات", async () => {
+    it.each([
+        ["شنو وظيفة إسفنجة الفلتر وشنو وظيفة حلقات السيراميك بالحوض؟ اشرحلي الفرق بجملتين.", "المسامية", "fluval-aquarium-care-guide"],
+        ["ليش المي بالحوض الجديد يصير عكر بعد يومين؟", "الأمونيا والنتريت", "rspca.org.au"],
+        ["My fish are gasping at the surface", "increase aeration", "merckvetmanual.com"],
+        ["What is the difference between filter sponge and ceramic rings?", "Porous ceramic rings", "fluval-aquarium-care-guide"],
+        ["جیاوازی نێوان ئیسفەنج و بازنە سیرامیکییەکان چییە؟", "کوندارەکان", "fluval-aquarium-care-guide"],
+    ])("uses reviewed evidence for the complete standalone question across both transports: %s", async (message, expected, source) => {
         deps.provider.mockReturnValue(true);
-        deps.stream.mockImplementation(async function* () { yield "جواب تعليمي"; });
-        const message = "شنو وظيفة إسفنجة الفلتر وشنو وظيفة حلقات السيراميك بالحوض؟ اشرحلي الفرق بجملتين.";
-        const res = await request(app).post("/api/ai/chat/stream").send({ message }).expect(200);
+        deps.chat.mockResolvedValue({ choices: [{ message: { content: "MAX SPEED: all ceramic rings trap debris" } }] });
+        deps.stream.mockImplementation(async function* () { yield "MAX SPEED: all ceramic rings trap debris"; });
+        const plain = await sendMessage(message);
+        expect(plain.text).toContain(expected);
+        expect(plain.text).not.toContain("MAX SPEED");
+        expect(plain.sources?.some(url => url.includes(source))).toBe(true);
+        const events = [];
+        for await (const event of sendMessageStream(message)) events.push(event);
+        expect(events).toEqual([{ type: "chunk", text: plain.text }, { type: "done", products: [], sources: plain.sources }]);
+        expect(deps.chat).not.toHaveBeenCalled();
+        expect(deps.stream).not.toHaveBeenCalled();
         expect(deps.search).not.toHaveBeenCalled();
-        expect(deps.stream).toHaveBeenCalledOnce();
-        expect(res.text).toContain("جواب تعليمي");
-        expect(res.text).toContain('"products":[]');
+    });
+
+    it.each([
+        ["ليش المي بالحوض الجديد يصير عكر بعد يومين؟", [{ role: "user" as const, content: "حوضي بحري والمضخة متوقفة" }], "الأمونيا"],
+        ["Why are the fish gasping at the surface despite 7 mg/L oxygen?", [], "increase aeration"],
+        ["Should I replace ceramic rings and filter sponge after a medication?", [], "Porous ceramic rings"],
+        ["شنو الفرق بين حلقات السيراميك والإسفنج؟", [{ role: "user" as const, content: "فلتري داخلي ومعالج الحوض بدواء" }], "المسامية"],
+    ])("provides reviewed evidence without replacing contextual advice: %s", async (message, history, guidance) => {
+        deps.provider.mockReturnValue(true);
+        expect((await sendMessage(message, history)).text).toBe("رد من النموذج");
+        const turn = JSON.parse(deps.chat.mock.calls[0][0].at(-1).content);
+        expect(turn.appData.reviewedCare.guidance).toContain(guidance);
+        expect(turn.appData.reviewedCare.sources.length).toBeGreaterThan(0);
     });
     it("يوصل الكتالوج للنموذج بصورة مستقلة عن نص الزبون", async () => {
         deps.provider.mockReturnValue(true);
@@ -158,7 +192,7 @@ describe("شريمب على مساري المحادثة", () => {
 
     it("supplies source-linked evidence without replacing a working model on a specific question", async () => {
         deps.provider.mockReturnValue(true);
-        const message = "Why are the fish gasping at the surface of my aquarium?";
+        const message = "Why are the fish gasping after replacing the pump in my aquarium?";
         expect((await sendMessage(message)).text).toEqual("رد من النموذج");
         const current = JSON.parse(deps.chat.mock.calls[0][0].at(-1).content);
         expect(current.appData.reviewedCare.guidance).toContain("increase aeration");
@@ -183,14 +217,14 @@ describe("شريمب على مساري المحادثة", () => {
     });
 
     it("distinguishes missing configuration, failed catalog lookup and empty model responses", async () => {
-        await sendMessage("Why is the tank cloudy?");
+        await sendMessage("Why is the tank cloudy after starting medication?");
         expect(deps.monitor.mock.lastCall?.[0]).toMatchObject({ errorCode: "shrimp_configuration", details: undefined });
         deps.search.mockRejectedValue(Object.assign(new Error("private-db-message"), { status: 503 }));
         await sendMessage("بشكد فلتر YEE؟");
         expect(deps.monitor.mock.lastCall?.[0]).toMatchObject({ errorCode: "shrimp_catalog", details: undefined });
         deps.provider.mockReturnValue(true);
         deps.chat.mockResolvedValue({ choices: [{ message: { content: " " } }] });
-        await sendMessage("Why is the tank cloudy?");
+        await sendMessage("Why is the tank cloudy after starting medication?");
         expect(deps.monitor.mock.lastCall?.[0]).toMatchObject({ errorCode: "shrimp_empty_response", details: undefined });
     });
 
@@ -204,7 +238,7 @@ describe("شريمب على مساري المحادثة", () => {
     it("يميّز انقطاع البث عن نهاية الجواب الطبيعية", async () => {
         deps.provider.mockReturnValue(true);
         deps.stream.mockImplementation(async function* () { yield "جواب جزئي"; throw new Error("interrupted"); });
-        const res = await request(app).post("/api/ai/chat/stream").send({ message: "Why is my aquarium cloudy?" }).expect(200);
+        const res = await request(app).post("/api/ai/chat/stream").send({ message: "Why is my aquarium cloudy after adding medication?" }).expect(200);
         expect(res.text).toContain('"type":"error"');
         expect(res.text).not.toContain('"type":"done"');
     });
@@ -244,13 +278,13 @@ describe("شريمب على مساري المحادثة", () => {
         expect(plain.text).toContain("السيراميك");
         const stream = await request(app).post("/api/ai/chat/stream").send({ message: mediaQuestion }).expect(200);
         expect(stream.text).toContain(JSON.stringify({ type: "chunk", text: plain.text }));
-        expect(stream.text).toContain('{"type":"done","products":[]}');
+        expect(stream.text).toContain('{"type":"done","products":[]');
         expect(deps.search).not.toHaveBeenCalled();
     });
     it("لا يلحق الرد المحلي بجواب بثه النموذج جزئيا", async () => {
         deps.provider.mockReturnValue(true);
         deps.stream.mockImplementation(async function* () { yield "جزء من الجواب"; throw new Error("interrupted"); });
-        const res = await request(app).post("/api/ai/chat/stream").send({ message: mediaQuestion }).expect(200);
+        const res = await request(app).post("/api/ai/chat/stream").send({ message: mediaQuestion, history: [{ role: "user", content: "فلتري داخلي وعندي حوض بحري" }] }).expect(200);
         expect(res.text).toContain('"type":"error"');
         expect(res.text).not.toContain('"type":"done"');
     });

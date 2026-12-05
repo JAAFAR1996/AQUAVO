@@ -887,6 +887,9 @@
   },
   "ai-chat-bot": {
     "careSources": {
+      "filterMedia": "ئێسفەنج و جۆرەکانی بازنەی سیرامیک (ڕێبەری Fluval، PDF)",
+      "depthPerspective": "دروستکردنی هەستی قووڵایی لە حەوزدا (Aquasabi)",
+      "phoneCamera": "ڕێکخستنی دەستیی کامێرای مۆبایل (Samsung)",
       "heading": "سەرچاوەکانی چاودێری",
       "fishEmergencies": "دۆخە فریاکەوتنەکانی ماسی (ڕێبەری ڤێتەرنەری مێرک)",
       "waterQuality": "کوالێتیی ئاوی حەوز (RSPCA)",

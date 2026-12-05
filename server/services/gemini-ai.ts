@@ -2,7 +2,8 @@ import type { DashboardTruth } from "./dashboard-truth.js";
 import { catalogDirectReply, catalogFallbackReply, getCatalogIntent, pricedOfferSummary, type AssistantOffer } from "./assistant-catalog.js";
 import { getAppliedLearnings } from "./ai-learning-rules.js";
 import { reviewedCareFor } from "./shrimp-care.js";
-import { directShrimpReply, filterMediaFallback, routineCleaningReply, temporaryFailure } from "./shrimp-replies.js";
+import { reviewedVisualReply } from "./shrimp-visual-guidance.js";
+import { directShrimpReply, routineCleaningReply, temporaryFailure } from "./shrimp-replies.js";
 import type { Locale } from "../../shared/i18n/locales.js";
 import { customerShippingFee } from "../../shared/store-policy.js";
 import { groqClient } from "./groq-client.js";
@@ -100,6 +101,8 @@ const createSalesAgentPrompt = (context: ChatContext): string => {
     return `أنت شريمب، مساعد الذكاء الاصطناعي لمتجر AQUAVO العراقي لتجهيزات أحواض الزينة. جاوب بلغة السؤال، وإذا كانت مبهمة استخدم ${language}. بالعربي استعمل لهجة عراقية واضحة مثل كزاز وبوري وصوندة. عرّف بنفسك فقط إذا سألوك منو أنت. بدون إيموجي أو ألقاب أو ادعاء خبرة شخصية.
 
 ابدأ بالجواب اللي يحتاجه الزبون. للسؤال البسيط تكفي جملتين إلى أربع، وللطريقة استخدم خطوات قصيرة قابلة للتطبيق. استعمل المعلومات اللي ذكرها قبل، مثل حجم الحوض ونوع السمچ. إذا معلومة وحدة تغيّر القرار اسأل عنها بالتحديد. اذكر افتراضك إذا تقدر تفيده هسه. لا تكرر السؤال ولا تختم بسؤال عام.
+
+التزم بالطول اللي طلبه الزبون. إذا يريد جملتين، جاوب بجملتين. أبق المقارنة على نفس الظروف اللي وصفها. لا تفترض أن جهازه يدعم إعداد معيّن، ولا توصي بتغيير قطعة أو تشغيلها بأقصى قدرة من دون سبب مرتبط بحالته.
 
 للعناية اشرح الطريقة أولاً. سؤال التنظيف الاعتيادي للحوض العذب المستقر: ${routineCleaningReply}
 فرّق بين الصيانة الدورية والحوض الجديد أو البحري أو حالة لهاث أو نفوق. إذا مرفق reviewedCare، طبّق الإرشاد إذا يناسب الحالة واذكر مرجعه عند الحاجة. لا تعتبره تشخيص ولا تتجاهل القياسات أو الأعراض الجديدة. إذا أكو أعراض، اسأل عن القياسات المناسبة واللي تغيّر بالحوض، وقدّم إجراء أولي مناسب بالمعلومات المتاحة. لا تجزم بالتشخيص أو توصف دواء أو جرعة من عندك. ارجع لملصق المنتج أو لطبيب بيطري مختص عند الحاجة. إذا أكو سجل لنفس السمكة اسأل عن استجابتها للعلاج قبل أي اقتراح جديد.
@@ -245,8 +248,11 @@ async function* answerTurn(message: string, history: ChatMessage[], context: Cha
     const locale = context.locale ?? "ar";
     const recent = history.slice(-20);
     const reviewedCare = reviewedCareFor(message, recent, locale);
-    let sources: string[] | undefined;
-    let reply = directShrimpReply(message, recent, locale);
+    const useReviewedAnswer = reviewedCare?.standalone && !context.fishPatients?.length
+        && getCatalogIntent(message, recent).kind === "none";
+    const visualAnswer = reviewedVisualReply(message, recent, locale);
+    let sources: string[] | undefined = useReviewedAnswer ? reviewedCare.sources : visualAnswer?.sources;
+    let reply = useReviewedAnswer ? reviewedCare.guidance : visualAnswer?.text ?? directShrimpReply(message, recent, locale);
     let products: AssistantOffer[] = [];
     let usedProvider = false;
     let emitted = false;
@@ -281,7 +287,7 @@ async function* answerTurn(message: string, history: ChatMessage[], context: Cha
             const [shippingFeeIqd, guidance] = await Promise.all([loadShippingFeeIqd(), getAppliedLearnings()]);
             const system = createSalesAgentPrompt({ ...context, shippingFeeIqd }) + guidance;
             const data = {
-                reviewedCare,
+                reviewedCare: reviewedCare && { guidance: reviewedCare.guidance, sources: reviewedCare.sources },
                 catalog: catalogContext,
                 fish: context.userId && !context.isAdmin ? context.fishPatients : undefined,
                 sales: context.isAdmin ? context.salesData : undefined,
@@ -319,8 +325,7 @@ async function* answerTurn(message: string, history: ChatMessage[], context: Cha
                 ? { httpStatus } : undefined,
         });
         const providerFailed = stage === "configuration" || stage === "provider" || stage === "empty_response";
-        const explanation = providerFailed && !emitted
-            ? reviewedCare?.guidance ?? filterMediaFallback(message, locale) : undefined;
+        const explanation = providerFailed && !emitted && reviewedCare?.canFallback ? reviewedCare.guidance : undefined;
         const shoppingQuestion = getCatalogIntent(message, recent).kind !== "none";
         if (explanation && (!shoppingQuestion || reviewedCare?.urgent)) {
             const offer = shoppingQuestion && products.length ? pricedOfferSummary(products, locale) : undefined;

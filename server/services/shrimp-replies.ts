@@ -50,20 +50,52 @@ export function directShrimpReply(message: string, history: ChatMessage[], local
     }
 }
 
-// The store's Arabic filter guide (journey.flow.mechanical, biological and note)
-// describes both functions. Only a complete comparison question qualifies here.
-export function filterMediaFallback(message: string, locale: Locale): string | undefined {
-    if (locale !== "ar") return;
-    const question = normalizeQuestion(message.trim())
-        .replace(/[؟?!.،,]/gu, " ").replace(/\s+/gu, " ").trim()
-        .replace(/ (?:اشرحلي|وضحلي) الفرق (?:بجملتين|باختصار)$/u, "")
-        .replace(/ (?:بالحوض|بالفلتر)$/u, "")
-        .replace(/(?:ال)?اسفنج(?:ة|ه)?(?: الفلتر)?/gu, "اسفنج")
-        .replace(/(?:حلقات )?(?:ال)?سيراميك/gu, "سيراميك");
-    const pair = /^(?:(?:شنو|ما|ما هو) الفرق بين|(?:شنو|ما) (?:وظيف[ةه]|دور)) (اسفنج|سيراميك) و\s*(?:(?:شنو|ما) (?:وظيف[ةه]|دور) )?(اسفنج|سيراميك)$/u.exec(question);
-    if (pair && pair[1] !== pair[2]) {
-        return "إسفنجة الفلتر تمسك الوسخ العالق بالمي، وهم تعيش عليها بكتيريا نافعة. حلقات السيراميك شغلها الأساسي توفر سطح تنمو عليه هالبكتيريا، وهي تحوّل الأمونيا إلى نتريت وبعدين إلى نترات.";
+// Fluval's filtration guide distinguishes biological porous ceramic rings from
+// solid ceramic prefilter rings; both types are sold as "ceramic rings".
+const mediaRoles = {
+    ar: {
+        sponge: "إسفنجة الفلتر تمسك الوسخ العالق بالمي، وهم تعيش عليها بكتيريا نافعة.",
+        ceramic: "حلقات السيراميك المسامية توفّر سطح للبكتيريا اللي تحوّل الأمونيا إلى نتريت وبعدين إلى نترات، وأكو حلقات صلبة مخصصة لحجز الوسخ قبل باقي الفلتر، فشوف النوع المكتوب على العبوة.",
+    },
+    en: {
+        sponge: "Filter sponge traps suspended debris and can also host beneficial bacteria.",
+        ceramic: "Porous ceramic rings provide a surface for bacteria that convert ammonia to nitrite and then nitrate, while solid ceramic prefilter rings are designed to catch debris, so check the label for the type.",
+    },
+    ckb: {
+        sponge: "ئیسفەنجی فلتەر پاشماوە هەڵواسراوەکانی ئاو دەگرێت و بەکتریای بەسوودیش لەسەری دەژی.",
+        ceramic: "بازنە سیرامیکییە کوندارەکان شوێن بۆ ئەو بەکتریایانە دابین دەکەن کە ئەمۆنیا دەگۆڕن بۆ نیتریت و پاشان نیترات، بەڵام بازنە ڕەقەکانی پێش‌فلتەر بۆ گرتنی پاشماوەن، بۆیە جۆرەکە لەسەر پاکەتەکە بخوێنەوە.",
+    },
+} satisfies Record<Locale, { sponge: string; ceramic: string }>;
+
+export function filterMediaGuidance(locale: Locale): string {
+    return mediaRoles[locale].sponge + " " + mediaRoles[locale].ceramic;
+}
+
+// Match the whole requested definition. Product choice, cleaning and combination
+// questions still need an answer adapted to those circumstances.
+export function filterMediaDefinition(message: string, locale: Locale): string | undefined {
+    const text = normalizeQuestion(message.trim()).toLowerCase().replace(/[؟?!.،,]/gu, " ").replace(/\s+/gu, " ").trim();
+    let matches = false;
+    if (locale === "ar") {
+        const question = text.replace(/ (?:اشرحلي|وضحلي) الفرق (?:بجملتين|باختصار)$/u, "")
+            .replace(/ (?:بالحوض|بالفلتر)$/u, "")
+            .replace(/(?:ال)?اسفنج(?:ة|ه)?(?: الفلتر)?/gu, "اسفنج")
+            .replace(/(?:حلقات )?(?:ال)?سيراميك/gu, "سيراميك");
+        if (/(?:حلقات|فلتر|حوض)/u.test(text) && /^(?:شنو|ما) (?:وظيف[ةه]|دور|فايد[ةه]|فائد[ةه]) سيراميك$/u.test(question)) return mediaRoles.ar.ceramic;
+        const pair = /^(?:(?:شنو|ما|ما هو) الفرق بين|(?:شنو|ما) (?:وظيف[ةه]|دور|فايد[ةه]|فائد[ةه])) (اسفنج|سيراميك) و\s*(?:(?:شنو|ما) (?:وظيف[ةه]|دور|فايد[ةه]|فائد[ةه]) )?(اسفنج|سيراميك)$/u.exec(question);
+        matches = !!pair && pair[1] !== pair[2];
+    } else if (locale === "en") {
+        const question = text.replace(/ (?:in (?:my|the|an) (?:filter|aquarium)|in (?:two|2) sentences)$/u, "");
+        if (/^what (?:do ceramic rings do|are ceramic rings (?:for|used for))$/u.test(question)) return mediaRoles.en.ceramic;
+        const pair = /^(?:what(?:'s| is) the difference between|what do|what are the roles of|compare) (?:the )?(?:filter )?(sponge|foam|ceramic rings) and (?:the )?(?:filter )?(sponge|foam|ceramic rings)(?: do)?$/u.exec(question);
+        matches = !!pair && [pair[1], pair[2]].includes("ceramic rings") && pair[1] !== pair[2];
+    } else {
+        const question = text.replace(/(?:ئیسفەنج|ئیسپۆنج|سفەنج)(?:ی فلتەر)?/gu, "ئیسفەنج")
+            .replace(/(?:بازنە(?:کانی)? |ئەڵقە(?:کانی)? )?س[یێ]رامیک(?:ییەکان|ەکان|ی)?/gu, "سیرامیک");
+        const pair = /^(?:جیاوازی نێوان|جیاوازی) (ئیسفەنج|سیرامیک) و (ئیسفەنج|سیرامیک) چییە$/u.exec(question);
+        matches = !!pair && pair[1] !== pair[2];
     }
+    return matches ? filterMediaGuidance(locale) : undefined;
 }
 
 export const temporaryFailure: Record<Locale, string> = {

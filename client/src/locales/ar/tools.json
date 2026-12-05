@@ -978,6 +978,9 @@
   },
   "ai-chat-bot": {
     "careSources": {
+      "filterMedia": "الإسفنج وأنواع حلقات السيراميك (دليل فلوفال، PDF)",
+      "depthPerspective": "العمق البصري بتنسيق الحوض (Aquasabi)",
+      "phoneCamera": "التحكم بإعدادات كاميرا الموبايل (Samsung)",
       "heading": "مراجع العناية",
       "fishEmergencies": "طوارئ الأسماك (دليل ميرك البيطري)",
       "waterQuality": "جودة مي الحوض (RSPCA)",

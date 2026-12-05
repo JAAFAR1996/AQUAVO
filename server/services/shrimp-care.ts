@@ -1,5 +1,6 @@
 import type { Locale } from "../../shared/i18n/locales.js";
 import { shrimpCareSources } from "../../shared/shrimp-care-sources.js";
+import { filterMediaDefinition, filterMediaGuidance } from "./shrimp-replies.js";
 import type { ChatMessage } from "./gemini-ai.js";
 
 const { waterQuality, environmentalHazards, powerOutages, waterClarity } = shrimpCareSources;
@@ -57,6 +58,7 @@ const deniesOutage = /(?:ما |لم )(?:طفت|انقطع|تنقطع)|power (?:i
 const aquarium = /حوض|سم[كچ]|اسماك|اكواريوم|فلتر|سامب|ميديا|\b(?:tank|aquarium|fish|filter|sump|media)\b|حەوز|ماسی|فلتەر/u;
 const unusualHazard = /تسمم|نفق|نفوق|ميت[ةه]|يموت|مات|نزيف|صابون|مبيد|دواء|جرع[ةه]|\b(?:poison|soap|bleach|overdose|dying|died|dead|medicine|dose)\b|ژەهر|دەرمان|مردوو|دەمرن/u;
 const cloudy = /(?:عكر|متكدر|مغبش|غبش|مغوش|مثل الحليب|\b(?:cloudy|murky|milky|turbid)\b|لێڵ)/u;
+const deniesCloudiness = /(?:مو|مش|غير|بدون) (?:عكر|مغوش|غبش)|ما (?:صار|يصير) عكر|\b(?:isn['’]t|not|never) (?:cloudy|murky|milky)\b|لێڵ نییە/u;
 const surfaceBreathing = /(?:السطح|عالسطح|سطح المي).{0,32}(?:يفتح|تفتح).{0,10}(?:حلك|حلق|حلگ|فم).{0,10}(?:بسرع|باستمرار)/u;
 const mortality = /(?:سم[كچ](?:تي|ة|ه|ي)?|اسماك).{0,10}(?:ميت(?:[ةه])?(?:[؟?.,،\s]|$)|مات|دا يموت)|(?:مات(?:ت)?|دا يموت) (?:ال)?سم[كچ]|\bfish (?:are dying|died|have died)\b|ماسی.{0,10}(?:مردووە|دەمرن)/u;
 const deniesMortality = /(?:ماكو|بدون|ما في|ما عندي|ماكو عندي).{0,12}(?:سم[كچ].{0,6}ميت|نفوق)|\bno (?:dead fish|deaths)\b/u;
@@ -64,12 +66,36 @@ const spill = /(?:رشيت|رشيته|طاح|وكع|دخل|ضفت|انكب|سك�
 const deniesSpill = /(?:ما |ماكو |مو |بدون |لم )(?:رشيت|طاح|دخل|ضفت|انكب)|\b(?:not|never) (?:spilled|sprayed|added)\b/u;
 const hazeOutsideWater = /(?:عين|عيون|عدس|كزاز|زجاج|عدسة|غيوم|سماء|\b(?:eyes?|glass|lens|sky)\b|چاو|شووشە)/u;
 
+// Positive vocabulary deliberately describes only the basic symptom. Any extra
+// detail (measurements, species, additives or a second question) needs the model.
+const simpleCareWords = new Set((
+    "ليش ليشما شنو سبب ليه لماذا كيف شلون يصير صار صارت يكون يبدو دا هسه المي ماي الماي مي مية الماء مياه ميه حوض حوضي الحوض بحوضي بالحوض حوضنا الجديد جديدة جديد الجديدة مال من بعد يوم يومين ايام كم التعبية تشغيله شوي فجاة بيه " +
+    "عكر عكره عكرة متعكر معكر متكدر غبش مغبش مغوش اخضر خضراء اخضر فاتح ابيض مثل الحليب " +
+    "السمك السمچ سمك سمچ سمكي سمچي اسماكي الاسماك السمكة سمكتي سمچتي يلهث تلهث دا تتنفس يتنفس بسرعة دائما باستمرار بسطح سطح السطح عالسطح فوگ فوق يصعد تطلع يطلع ويفتح وتفتح حلكه حلگها فمها شسوي " +
+    "why how what causes makes is are do does did my the of a an tank aquarium water in new suddenly turn go looks look so cloudy murky milky green white after day days two fish at surface gasping gasp breathing fast repeatedly " +
+    "بۆچی چۆن ئاوی ئاوەکە حەوز حەوزی حەوزەکەم حەوزەکە نوێ نوێیەکەم لێڵ بووە دەبێت ماوەی چەند ڕۆژ ڕۆژێک ماسی ماسییەکان لە ڕووی ئاو بە زەحمەت هەناسە دەدەن"
+).split(/\s+/u));
+
+function hasPriorDetails(history: ChatMessage[]): boolean {
+    return history.some(turn => turn.role === "user"
+        && !/^(?:هلا|مرحبا|السلام عليكم|hi|hello|hey|سڵاو)[!؟?.،\s]*$/u.test(normalize(turn.content).trim()));
+}
+
+function simpleSymptom(text: string): boolean {
+    return text.replace(/[?!؟.,،]/gu, " ").trim().split(/\s+/u).every(word => simpleCareWords.has(word));
+}
+
 export function reviewedCareFor(message: string, history: ChatMessage[], locale: Locale) {
     const text = normalize(message);
     const previous = history.filter(turn => turn.role === "user").at(-1);
     const lastQuestion = normalize(previous?.content ?? "");
     const aquariumContext = aquarium.test(text) || (aquarium.test(lastQuestion) && /^(?:المي|الماء|السم[كچ]|the water|they |it |ئاوەکە|ماسییەکان)/u.test(text));
-    if (!aquariumContext) return;
+    const responseLanguage: Locale = /[ەێڕۆڵ]/u.test(message) ? "ckb"
+        : /[\u0621-\u064aچگ]/u.test(message) ? "ar" : /[a-z]{3}/u.test(text) ? "en" : locale;
+    const definition = filterMediaDefinition(message, responseLanguage);
+    const ceramic = /سيراميك|سیرامیک|ceramic rings/u.test(text);
+    const mediaTopic = ceramic && (aquariumContext || /اسفنج|ئیسفەنج|سفەنج|sponge|filter foam|حلقات السيراميك/u.test(text));
+    if (!aquariumContext && !definition && !mediaTopic) return;
 
     // Arabic word boundaries differ from ASCII; spaces or end of input delimit these follow-ups.
     const outageFollowup = outage.test(lastQuestion) && /^(?:(?:اي|نعم|yes)[ ،,]+)?(?:الفلتر (?:هو )?سامب|(?:الميديا|ميديا الفلتر) مغمور[ةه]|the media (?:is|was) submerged)(?:\s|$|[.,،؟?])/u.test(text);
@@ -77,14 +103,25 @@ export function reviewedCareFor(message: string, history: ChatMessage[], locale:
     const topic = immediateHazard ? "emergency"
         : (gasping.test(text) || surfaceBreathing.test(text)) && !deniesGasping.test(text) ? "gasping"
         : ((outage.test(text) && !deniesOutage.test(text)) || outageFollowup) ? "outage"
-        : cloudy.test(text) && !hazeOutsideWater.test(text) && !unusualHazard.test(text) ? "cloudy" : undefined;
-    if (!topic) return;
-    const responseLanguage: Locale = /[ەێڕۆڵ]/u.test(message) ? "ckb"
-        : /[\u0621-\u064aچگ]/u.test(message) ? "ar" : /[a-z]{3}/u.test(text) ? "en" : locale;
+        : cloudy.test(text) && !deniesCloudiness.test(text) && !hazeOutsideWater.test(text) && !unusualHazard.test(text) ? "cloudy" : undefined;
+    if (!topic) {
+        if (!definition && !mediaTopic) return;
+        return {
+            guidance: definition ?? filterMediaGuidance(responseLanguage),
+            sources: [waterQuality, shrimpCareSources.filterMedia],
+            urgent: false,
+            standalone: !!definition && !hasPriorDetails(history),
+            canFallback: !!definition,
+        };
+    }
     let guidance = care[topic][responseLanguage];
     if (topic === "cloudy") {
         const colour = /اخضر|خضرا|خضره|خضرة|\bgreen\b|سەوز/u.test(text) ? "green" : "general";
         guidance = cloudyAppearance[colour][responseLanguage] + " " + guidance;
     }
-    return { guidance, sources: care[topic].sources, urgent: topic === "emergency" || topic === "gasping" };
+    return {
+        guidance, sources: care[topic].sources, urgent: topic === "emergency" || topic === "gasping",
+        standalone: (topic === "cloudy" || topic === "gasping") && !hasPriorDetails(history) && simpleSymptom(text),
+        canFallback: true,
+    };
 }

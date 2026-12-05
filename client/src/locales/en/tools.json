@@ -978,6 +978,9 @@
   },
   "ai-chat-bot": {
     "careSources": {
+      "filterMedia": "Foam and ceramic filter media (Fluval care guide, PDF)",
+      "depthPerspective": "Creating depth in an aquascape (Aquasabi)",
+      "phoneCamera": "Manual phone camera settings (Samsung)",
       "heading": "Care references",
       "fishEmergencies": "Fish emergencies (Merck Veterinary Manual)",
       "waterQuality": "Aquarium water quality (RSPCA)",
