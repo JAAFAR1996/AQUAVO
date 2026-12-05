@@ -1,7 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams } from "wouter";
 import { CheckCircle2, XCircle, Clock, Package, MapPin, AlertTriangle, Loader2, Sparkles } from "lucide-react";
 import { addCsrfHeader } from "@/lib/csrf";
+import { OrderReceiptPrinter } from "@/components/cart/order-receipt-printer";
+import { primeReceiptPrinterAudio } from "@/lib/receipt-printer-audio";
 import { useTranslation } from "react-i18next";
 import { loadLocale } from "@/i18n";
 import { LOCALES, localizePath, splitLocaleFromPath } from "@shared/i18n/locales";
@@ -47,12 +49,17 @@ const STATUS_CONFIG: Record<string, { label: StatusLabel; color: string; icon: R
 };
 
 export default function InvoiceView() {
+  const { token } = useParams<{ token: string }>();
+  return <ManualInvoice key={token} token={token} />;
+}
+
+function ManualInvoice({ token }: { token: string }) {
   const pathLocale = splitLocaleFromPath(window.location.pathname).locale;
   const [receiptLocale, setReceiptLocale] = useState<ManualInvoiceLocale | null>(null);
   const locale = receiptLocale ?? pathLocale;
   const { t } = useTranslation("orders", { lng: locale });
-  const params = useParams<{ token: string }>();
-  const token = params.token;
+  const printerRef = useRef<HTMLDivElement>(null);
+  const confirmRequest = useRef<AbortController | null>(null);
 
   const [invoice, setInvoice] = useState<InvoiceData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -84,8 +91,18 @@ export default function InvoiceView() {
       }
     }
     void load();
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      confirmRequest.current?.abort();
+    };
   }, [token]);
+
+  useEffect(() => {
+    if (actionDone === "confirmed") {
+      printerRef.current?.focus({ preventScroll: true });
+      printerRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
+    }
+  }, [actionDone]);
 
   const actionError = (status: number, message: unknown) => {
     if (locale === "ar" && typeof message === "string") return message;
@@ -95,26 +112,32 @@ export default function InvoiceView() {
   };
 
   const handleConfirm = async () => {
-    if (!confirm(t("invoice-view.s7"))) return;
+    if (actionLoading || confirmRequest.current || invoice?.status !== "sent") return;
+    const controller = new AbortController();
+    confirmRequest.current = controller;
     setActionLoading(true);
+    primeReceiptPrinterAudio();
     try {
-      const r = await fetch(`/api/invoice/${token}/confirm`, {
+      const r = await fetch(`/api/invoice/${encodeURIComponent(token)}/confirm`, {
         method: "POST",
         headers: addCsrfHeader({ "Content-Type": "application/json" }),
         credentials: "include",
+        signal: controller.signal,
         body: JSON.stringify({ whatsappMarketingOptIn: true }),
       });
       const d = await r.json();
-      if (d.success) {
+      if (controller.signal.aborted) return;
+      if (r.ok && d.success) {
         setActionDone("confirmed");
         setInvoice(prev => prev ? { ...prev, status: "confirmed" } : prev);
       } else {
         alert(actionError(r.status, d.message));
       }
     } catch {
-      alert(t("invoice-view.s8"));
+      if (!controller.signal.aborted) alert(t("invoice-view.s8"));
     } finally {
-      setActionLoading(false);
+      confirmRequest.current = null;
+      if (!controller.signal.aborted) setActionLoading(false);
     }
   };
 
@@ -184,6 +207,7 @@ export default function InvoiceView() {
   if (!invoice) return null;
 
   const statusCfg = STATUS_CONFIG[invoice.status] ?? STATUS_CONFIG.sent;
+  const roundingAdjustment = invoice.total - Math.max(0, invoice.subtotal - invoice.discount + invoice.delivery);
 
   return (
     <div className="manual-invoice-receipt" lang={locale} dir="rtl" style={s.page}>
@@ -255,8 +279,8 @@ export default function InvoiceView() {
               { label: t("invoice-view.s18"), value: invoice.subtotal },
               ...(invoice.discount > 0 ? [{ label: t("invoice-view.s19"), value: -invoice.discount }] : []),
               ...(invoice.delivery > 0 ? [{ label: t("invoice-view.s20", { v0: invoice.customerCity || "..." }), value: invoice.delivery }] : []),
-              ...((invoice.total - (invoice.subtotal - invoice.discount + invoice.delivery)) > 0 
-                  ? [{ label: t("invoice-view.s21"), value: (invoice.total - (invoice.subtotal - invoice.discount + invoice.delivery)) }] 
+              ...(roundingAdjustment > 0
+                  ? [{ label: t("invoice-view.s21"), value: roundingAdjustment }]
                   : []),
             ].map((row, i) => (
               <div key={i} style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
@@ -305,6 +329,26 @@ export default function InvoiceView() {
           )}
 
           {/* حالة القبول */}
+          {actionDone === "confirmed" && (
+            <div ref={printerRef} tabIndex={-1} className="manual-invoice-screen-only mt-6 scroll-mt-3">
+              <OrderReceiptPrinter
+                orderNumber={invoice.invoiceNo}
+                locale={locale}
+                items={invoice.items.map(item => ({
+                  productId: item.productId,
+                  productName: item.name,
+                  variantLabel: item.variantLabel && !item.name.endsWith(` — ${item.variantLabel}`) ? item.variantLabel : undefined,
+                  quantity: item.quantity,
+                  priceAtPurchase: String(item.unitPrice),
+                }))}
+                subtotal={invoice.subtotal}
+                deliveryFee={invoice.delivery}
+                discount={invoice.discount}
+                roundingAdjustment={roundingAdjustment}
+                total={invoice.total}
+              />
+            </div>
+          )}
           {(actionDone === "confirmed" || invoice.status === "confirmed") && (
             <div style={s.success}>
               <CheckCircle2 size={56} color="#22c55e" style={{ margin: "0 auto 16px" }} />
