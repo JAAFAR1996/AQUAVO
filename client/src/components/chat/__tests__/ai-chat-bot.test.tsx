@@ -336,6 +336,74 @@ describe("AIChatBot Component — واجهة الجات بوت", () => {
         });
     });
 
+    it("يعرض مهلة المزوّد ويحفظ السؤال ويمنع الإرسال المكرر لحد ما تنتهي", async () => {
+        mockFetch.mockResolvedValueOnce(buildSSEStream([
+            { type: "error", code: "provider_rate_limited", retryAfterSeconds: 1, message: "raw provider text" },
+        ]));
+        const user = userEvent.setup();
+        render(<AIChatBot />);
+        await user.click(screen.getByRole("button", { name: /فتح مساعد AQUAVO الذكي/ }));
+        await user.click(screen.getByText("شلون أنظف الحوض؟"));
+        expect(await screen.findByText(/خدمة الذكاء الاصطناعي وصلت لحد الاستخدام/)).toBeInTheDocument();
+        const input = screen.getByPlaceholderText(/اكتب سؤالك/);
+        expect(input).toHaveValue("شلون أنظف الحوض؟");
+        const send = screen.getByRole("button", { name: /إرسال الرسالة/ });
+        expect(send).toBeDisabled();
+        await user.click(input);
+        await user.keyboard("{Enter}");
+        expect(mockFetch).toHaveBeenCalledTimes(1);
+        await waitFor(() => expect(send).toBeEnabled(), { timeout: 2500 });
+        expect(mockFetch).toHaveBeenCalledTimes(1);
+        expect(screen.queryByText("raw provider text")).toBeNull();
+    });
+
+    it("يسمح بسؤال متجر مختلف أثناء مهلة المزوّد ويحفظ مهلة السؤال الأول", async () => {
+        const question = "شلون أنظف الحوض؟";
+        mockFetch.mockResolvedValueOnce(buildSSEStream([{ type: "error", code: "provider_rate_limited", retryAfterSeconds: 600 }]))
+            .mockResolvedValueOnce(buildSSEStream([{ type: "chunk", text: "أجرة التوصيل بالموقع." }, { type: "done", products: [] }]));
+        const user = userEvent.setup();
+        render(<AIChatBot />);
+        await user.click(screen.getByRole("button", { name: /فتح مساعد AQUAVO الذكي/ }));
+        await user.click(screen.getByText(question));
+        await screen.findByText(/خدمة الذكاء الاصطناعي وصلت/);
+        const input = screen.getByPlaceholderText(/اكتب سؤالك/);
+        const send = screen.getByRole("button", { name: /إرسال الرسالة/ });
+        expect(send).toBeDisabled();
+        await user.clear(input);
+        await user.type(input, "شكد التوصيل؟");
+        expect(send).toBeEnabled();
+        await user.click(send);
+        await screen.findByText("أجرة التوصيل بالموقع.");
+        expect(JSON.parse(mockFetch.mock.calls[1][1].body).history).toEqual([]);
+        await user.type(input, question);
+        expect(send).toBeDisabled();
+        expect(mockFetch).toHaveBeenCalledTimes(2);
+    });
+
+    it("يبقي حد الطلبات المحلي ساري حتى إذا تغيّر السؤال", async () => {
+        mockFetch.mockResolvedValueOnce(Response.json({ code: "chat_rate_limited" }, { status: 429, headers: { "Retry-After": "30" } }));
+        const user = userEvent.setup();
+        render(<AIChatBot />);
+        await user.click(screen.getByRole("button", { name: /فتح مساعد AQUAVO الذكي/ }));
+        await user.click(screen.getByText("شلون أنظف الحوض؟"));
+        await screen.findByText(/أرسلت أسئلة هواية/);
+        const input = screen.getByPlaceholderText(/اكتب سؤالك/);
+        await user.clear(input);
+        await user.type(input, "شكد التوصيل؟{Enter}");
+        expect(screen.getByRole("button", { name: /إرسال الرسالة/ })).toBeDisabled();
+        expect(mockFetch).toHaveBeenCalledTimes(1);
+    });
+
+    it("يميز حد الزبون عن ضغط المزوّد حتى إذا ماكو موعد للمحاولة الجاية", async () => {
+        mockFetch.mockResolvedValueOnce(Response.json({ code: "chat_rate_limited" }, { status: 429 }));
+        const user = userEvent.setup();
+        render(<AIChatBot />);
+        await user.click(screen.getByRole("button", { name: /فتح مساعد AQUAVO الذكي/ }));
+        await user.click(screen.getByText("شلون أنظف الحوض؟"));
+        expect(await screen.findByText(/أرسلت أسئلة هواية.*ما تحدد وقت/)).toBeInTheDocument();
+        expect(mockFetch).toHaveBeenCalledTimes(1);
+    });
+
     it("يستعيد السؤال بعد انقطاع الشبكة ويستثني الرد الفاشل من السياق", async () => {
         mockFetch.mockRejectedValueOnce(new TypeError("Network failed"));
         const user = userEvent.setup();

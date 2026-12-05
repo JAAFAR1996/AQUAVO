@@ -978,6 +978,14 @@
   },
   "ai-chat-bot": {
     "careSources": {
+      "anubiasNana": "ضوء أنوبياس نانا ونموّها (Tropica)",
+      "rhizomePlanting": "تثبيت الساق والجذور (Aquarium Co-Op)",
+      "goldfishHousing": "حوض الگولد فش وجودة المي (RSPCA)",
+      "fancyGoldfish": "حرارة الگولد فش الفانسي (OATA)",
+      "goldfishHusbandry": "مساحة الحوض للگولد فش البالغ (OATA)",
+      "filterMedia": "الإسفنج وأنواع حلقات السيراميك (دليل فلوفال، PDF)",
+      "depthPerspective": "العمق البصري بتنسيق الحوض (Aquasabi)",
+      "phoneCamera": "التحكم بإعدادات كاميرا الموبايل (Samsung)",
       "heading": "مراجع العناية",
       "fishEmergencies": "طوارئ الأسماك (دليل ميرك البيطري)",
       "waterQuality": "جودة مي الحوض (RSPCA)",

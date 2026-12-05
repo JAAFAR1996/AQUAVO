@@ -14,7 +14,7 @@ const equipment = [
     ["اختبار", "فحص", "فحوصات", "تست", "test", "tests"],
     ["سيفون", "صوندة", "خرطوم", "siphon", "hose"],
     ["شبكة", "شبچة", "net"],
-    ["ميزان حرارة", "مقياس حرارة", "ثرمومتر", "thermometer"],
+    ["ميزان حرارة", "ميزان الحرارة", "موازين حرارة", "موازين الحرارة", "مقياس حرارة", "مقياس الحرارة", "مقاييس حرارة", "مقاييس الحرارة", "محرار", "ثرمومتر", "ترمومتر", "thermometer", "thermometers"],
     ["رمل", "تربة", "حصى", "substrate", "sand", "gravel"],
     ["فرشاة", "فرشة", "brush"],
     ["إسفنج", "اسفنجة", "سفنجة", "sponge"],
@@ -48,9 +48,22 @@ export function catalogAliases(query: string): string[] {
 
 interface HistoryTurn { role: "user" | "assistant"; content: string }
 
+const thermometerLabels = {
+    digital: ["رقمي", "رقمية", "ديجيتال", "digital"],
+    glass: ["زجاجي", "زجاجية", "كزاز", "glass"],
+    analog: ["تناظري", "تناظرية", "انالوك", "analog", "analogue"],
+};
+type ThermometerType = keyof typeof thermometerLabels;
+function thermometerTypes(text: string): ThermometerType[] {
+    const words = normalize(text).replace(/[-_/|]/g, " ");
+    return (Object.keys(thermometerLabels) as ThermometerType[])
+        .filter(type => thermometerLabels[type].some(label => hasWord(words, label)));
+}
+
 export interface CatalogRequest {
     query: string;
     qualifiers?: string[];
+    thermometerTypes?: ThermometerType[];
     litres?: number;
     dealsOnly?: boolean;
     cheapest?: boolean;
@@ -62,25 +75,54 @@ type CatalogIntent = { kind: "none" | "clarify" } | { kind: "search"; request: C
 
 // Match complete words after normalization: «بجم» asks a price, «بجملتين» requests two sentences.
 const dialectPriceWord = /^و?(?:بشكد|بكم|بجم)(?:ها|هم|هن|ه)?$/u;
-const hasDialectPriceQuestion = (text: string) => text.split(" ").some(word => dialectPriceWord.test(word));
+const unitAfterQuantity = /^(?:درج[هة]|لتر|مل|سم|واط|وات|ساع[هة]|يوم|مر[هة])$/;
+const hasDialectPriceQuestion = (text: string) => text.split(" ").some((word, index, words) =>
+    dialectPriceWord.test(word) && !unitAfterQuantity.test(words[index + 1] ?? ""));
 
 // Normalize Sorani ی the same way as the customer message. «موجود» can also
 // describe a leak; only an independent buying question overrides a care cue.
 const priceQuestion = /سعر|اسعار|نرخ|بە چەند|\b(?:price|cost)\b|\bhow much(?:$| (?:is|are|for)\b)/;
 const storeQuestion = /عدكم|عندكم|تبيع|اشتري|للبيع|بەردەست|\b(?:buy|sell|in stock|do you (?:have|carry)|have you got)\b/;
-const shopping = /متوفر|موجود|رشحلي|تنصحني ب|ارخص|عروض|تخفيض|منتجات|مستلزمات|هەرزانترين|داشکاندن|\b(?:show me|cheapest|recommend|available|stock|deals?|discounts?)\b/;
+const shopping = /ارخص|عروض|تخفيض|منتجات|مستلزمات|هەرزانترين|داشکاندن|\b(?:cheapest|deals?|discounts?)\b/;
 const want = /اريد|احتاج|محتاج|انسب|احسن|افضل|مناسب|تنصح|تقترح|گونجاو|پێشنيار|دەوێت|\b(?:want|need|best|suitable)\b/;
 const care = /شلون|كيف|ليش|ليه|شكد ابدل|انظف|اغسل|انضف|انصب|استعمل|استخدم|ينظف|يعيش|مريض|تلهث|ينقطع|عطلان|خربان|ما يشتغل|وظيفه|فائده|فايده|الفرق بين|اشرح|اريد (?:اعرف|افهم|اتعلم)|چۆن|بۆچي|پاک بکەم|\b(?:how|why|explain|understand|difference|purpose|learn|clean|broken|sick|gasping)\b/;
+// A preference must describe the item being requested. “Best temperature for my
+// tank” has a preference and an equipment noun, but the tank is already owned.
+const equipmentNames = equipment.flat().map(normalize).sort((a, b) => b.length - a.length).join("|");
+const equipmentMention = new RegExp(`(^|\\s)(?:و?ب?(?:ال)?|لل)(?:${equipmentNames})(?=\\s|$)`, "gu");
+const equipmentRequests = [
+    /(?:^|\s)و?(?:اريد|احتاج|محتاج|انسب|احسن|افضل|رشحلي|تعرضلي|اعرضلي|وريني|راويني|تقترح|تنصحني|اكو|متوفر|موجود) (?:لي |نوع |موديل |اشتري )?@/u,
+    /^(?:(?:شنو|اي|اي نوع) )?@ (?:مناسب|تنصح|تقترح|متوفر|موجود)/u,
+    /\b(?:want|need|best|suitable|recommend|show me) (?:me |an? |the |some |new )*@|(?:^| )@ (?:available|in stock)\b/u,
+    /@ (?:پێشنيار|گونجاو|دەوێت)/u,
+];
+function asksForEquipment(text: string): boolean {
+    const marked = text.replace(equipmentMention, "$1@");
+    return equipmentRequests.some(pattern => pattern.test(marked));
+}
+const purchaseDeclined = /(?:ما|مو|لا) (?:اريد|احتاج|محتاج|اشتري|تقترح|ترشح|تعرضلي|تراويني)|بدون (?:منتجات|شراء|تسويق)|\b(?:don['’]?t|do not|not looking to) (?:want|need|buy|recommend|sell)|\bno (?:products|shopping|sales pitch)\b/;
+const askingAboutNeed = /^(?:(?:هل|اني|اني لازم|لازم) (?:اشتري|احتاج)|do i (?:need|have) to buy|do i need|should i buy)\s/;
+// «أشتري دوا وأحطه لكل السمچ؟» asks for a care decision. A request
+// for a seller, availability or price remains an actual catalog question.
+function asksForCareDecision(text: string): boolean {
+    if (hasDialectPriceQuestion(text) || priceQuestion.test(text)
+        || /منين|من وين|عدكم|عندكم|متوفر|تبيع|\b(?:where|in stock|available|do you sell)\b/u.test(text)) return false;
+    const treatment = /(?:^|\s)(?:اشتري|اخذ|اجيب) (?:دوا(?:ء)?|علاج|مضاد)(?=\s|$)/u;
+    return askingAboutNeed.test(text) || (treatment.test(text) && !/اريد (?:اشتري|اخذ|اجيب)/u.test(text));
+}
+const tankVolume = /(?:^|\s)(\d{1,4})\s*(?:لتر|litres?|liters?|l)(?=\s|$)/;
+const sizeDependentFamily = (query: string) => ["فلتر", "سخان", "مضخة"].includes(query);
 const dealWords = /(?:عروض|تخفيض|خصومات|داشکاندن|\b(?:sale|deals?|discounts?)\b)/;
 const excludedTopics = /(?:التوصيل|سعر الشحن|سعر توصيل|طلباتي|طلبيتي|كوبون|\b(?:shipping|delivery|coupon|my order)\b)/;
 const liveAnimal = /(?:سمك|سمچ|اسماك|روبيان|شريمب|فايتر|بيتا|سلحفاه|نباتات حيه|نباتات طبيعيه|\b(?:live fish|live plants?|betta|guppies|shrimp)\b)/;
-const referenceWords = new Set("و هو هي اي شنو كم شكد سعره وسعره سعرها وسعرها سعر هذا هاي متوفر موجود الاول الثاني الثالث هسه how much is it the price of first second third one available".split(" "));
+const referenceWords = new Set("و هو هي اي شنو كم شكد سعره وسعره سعرها وسعرها سعر هذا هاي متوفر موجود اريد اختار الخيار مواصفات مواصفاته مواصفاتها الاول الثاني الثالث هسه i want choose option specs how much is it the price of first second third one available".split(" "));
+const ordinalWord = /(?:^|\s)(?:و?ال(?:اول|ثاني|ثالث)|first|second|third)(?=\s|$)/u;
 const itemReference = /(?:سعره|سعرها|الاول|الثاني|الثالث|متوفر|موجود|\b(?:how much|price|first|second|third|available)\b)/;
 const namedBrands: [RegExp, string][] = [[/سن سن|صن صن/, "sunsun"], [/هيجر|هايجر|هيغر/, "hygger"], [/(?:^|\s)يي(?=\s|$)/, "yee"]];
 // Price/stock questions may include an Arabic model, colour or material.
 // A named attribute must survive retrieval just like a Latin model number.
 const simpleCommerceWords = new Set("شنو كم شكد شو سعر اسعار السعر سعره سعرها ارخص عدكم عندكم متوفر متوفره موجود موجوده اكو هل اريد من ماركه نوع موديل مقاس حجم قياس سم ملم كغم كغ غرام حاليا هسه اليوم للحوض حوضي لحوضي واط وات لتر".split(" "));
-const latinStop = new Set("what which how much is are do you have sell price cost buy for the with of in stock available it its this that first second third model i a an want need best suitable my cheapest recommend me any show please deals deal or and liter liters litre litres l w watt watts carry got can could there your including cm mm kg g".split(" "));
+const latinStop = new Set("what which how much is are do you have sell price cost buy for the with of in stock available it its this that first second third model i a an want need best suitable my cheapest recommend me any show please deals deal or and liter liters litre litres l w watt watts carry got can could there your including only just new cm mm kg g".split(" "));
 
 // Option sizes are matched as whole measurements. 5–8 cm must not match
 // 3–5 cm, a parent range, or the last digit of a different option.
@@ -112,10 +154,12 @@ function catalogSubject(message: string): CatalogRequest | undefined {
     const groups = equipment.filter(group => group.some(term => hasWord(text, term)));
     // "فلتر لحوضي" asks for a filter. The tank is its application.
     const family = groups.find(group => group[0] !== "حوض") ?? groups[0];
+    const types = family?.[0] === "ميزان حرارة" ? thermometerTypes(text) : [];
+    const isTypeWord = (term: string) => types.some(type => thermometerLabels[type].some(alias => hasWord(term, alias)));
     const latin = (text.match(/[a-z]+[a-z0-9-]*/g) ?? []).filter(term =>
-        !latinStop.has(term) && !equipment.some(group => group.includes(term)));
+        !latinStop.has(term) && !isTypeWord(term) && !equipment.some(group => group.includes(term)));
     const watts = text.match(/(?:^|\s)(\d{1,4})\s*(?:واط|وات|watts?|w)(?=\s|$)/);
-    const volume = text.match(/(?:^|\s)(\d{1,4})\s*(?:لتر|litres?|liters?|l)(?=\s|$)/);
+    const volume = text.match(tankVolume);
     const dealsOnly = dealWords.test(text);
     const measurements = catalogMeasurements(message);
     const brandTokens = namedBrands.filter(([pattern]) => pattern.test(text)).map(([,brand]) => brand);
@@ -124,20 +168,22 @@ function catalogSubject(message: string): CatalogRequest | undefined {
         && !care.test(text) && !want.test(text) && !volume && !dealsOnly
         && !/(?:مناسب|(?:^|\s)و(?!اط(?:\s|$)|ات(?:\s|$)))/.test(text)
         && !/[ەێۆڕڵ]/.test(text);
+    const familyWords = groups.flatMap(group => group.filter(alias => hasWord(text, alias)).flatMap(alias => normalize(alias).split(" ")));
     const details = specificPriceQuestion ? words.filter(word =>
         /^[\u0621-\u064A]{2,}$/.test(word)
-        && !dialectPriceWord.test(word) && !simpleCommerceWords.has(word) && !equipment.some(group => group.some(alias => hasWord(word, alias)))
+        && !dialectPriceWord.test(word) && !isTypeWord(word) && !simpleCommerceWords.has(word) && !familyWords.some(alias => hasWord(word, alias))
         && !namedBrands.some(([pattern]) => pattern.test(text) && (pattern.test(word) || ["سن", "صن"].includes(word)))) : [];
     // Free-form Arabic names can be searched even when they are outside the equipment dictionary.
     const subject = dialectPriceWord.test(words[0]) ? words.slice(1).join(" ") : text;
-    const named = subject.replace(/^(?:(?:شنو|كم|شكد|سعر|عدكم|عندكم|متوفر|اريد|اشتري|عندي سوال عن)\s+)+/, "");
+    const named = subject.replace(/^(?:(?:شنو|كم|شكد|سعر|عدكم|عندكم|متوفر|اريد|اشتري|منين|من وين|عندي سوال عن)\s+)+/, "").replace(/\s+(?:منين|من وين)$/u, "");
     const browse = /^(?:شنو (?:عدكم|عندكم|تبيعون)|شتبيعون|منتجاتكم|(?:what do you sell|show me your products))$/.test(text);
     const query = browse ? "" : family?.[0] ?? latin[0] ?? (!dealsOnly && named !== text && named.length >= 3 ? named : "");
     if (!query && !dealsOnly && !browse) return;
     return {
         query,
+        ...(types.length ? { thermometerTypes: types } : {}),
         qualifiers: browse ? [] : [...new Set([...latin, ...brandTokens, ...details, ...(watts ? [watts[1] + "w"] : [])])],
-        litres: family && ["فلتر", "سخان", "مضخة"].includes(family[0]) && volume ? Number(volume[1]) : undefined,
+        litres: family && sizeDependentFamily(family[0]) && volume ? Number(volume[1]) : undefined,
         ...(budget ? { budget: budget.budget } : {}),
         ...(measurements.length ? { measurements } : {}),
         dealsOnly,
@@ -155,9 +201,61 @@ export function getCatalogIntent(message: string, history: readonly HistoryTurn[
         const itemQuestion = clauses.filter(clause => !excludedTopics.test(normalize(clause))).join(" ").trim();
         return itemQuestion ? getCatalogIntent(itemQuestion, history) : { kind: "none" };
     }
+    // When a customer describes their setup then asks for a different item,
+    // search only that request. Existing equipment is not the object of sale.
+    const clauses = message.split(/[؟?!،,;؛]|\.(?=\s|$)|\s+(?:بس|لكن|but)\s+|\s+و(?=(?:أريد|اريد|بشكد|بجم|بكم|كم سعر|شكد سعر|عدكم|عندكم|رشحلي|ما (?:أريد|اريد|أحتاج|احتاج)))|\s+and\s+(?=(?:I want|do you (?:have|sell)|what(?:'s| is) the price)\b)/iu);
+    const otherClauses = clauses.filter(clause => !asksForCareDecision(normalize(clause)));
+    if (otherClauses.length < clauses.length) return getCatalogIntent(otherClauses.join("، "), history);
+    if (purchaseDeclined.test(text)) {
+        const kept: string[] = [];
+        const refused = new Set<string>();
+        const refusedTypes = new Set<ThermometerType>();
+        for (const clause of clauses) {
+            const part = normalize(clause);
+            const decline = purchaseDeclined.exec(part);
+            if (!decline) {
+                kept.push(clause);
+                continue;
+            }
+            // “No products” is global. “No heater” only rejects that item.
+            const object = part.slice(decline.index + decline[0].length);
+            const family = equipment.find(group => group.some(term => hasWord(object, term)));
+            const types = thermometerTypes(object);
+            if ((!family || family[0] === "ميزان حرارة") && types.length) {
+                for (const type of types) refusedTypes.add(type);
+            } else if (family && !/منتجات|تسويق|no products|sales pitch/.test(decline[0])) {
+                refused.add(family[0]);
+            } else {
+                return { kind: "none" };
+            }
+        }
+        if (!refused.size && !refusedTypes.size) return { kind: "none" };
+        const keptIntent = getCatalogIntent(kept.join("، "), history);
+        if (keptIntent.kind !== "search" || !keptIntent.request.query || refused.has(keptIntent.request.query)) return { kind: "none" };
+        if (keptIntent.request.query === "ميزان حرارة" && refusedTypes.size) {
+            const types = keptIntent.request.thermometerTypes?.filter(type => !refusedTypes.has(type));
+            if (!types?.length) return { kind: "none" };
+            keptIntent.request.thermometerTypes = types;
+        }
+        return keptIntent;
+    }
+    const purchaseClause = clauses.slice(1).find(clause => {
+        const part = normalize(clause);
+        return hasDialectPriceQuestion(part) || storeQuestion.test(part) || priceQuestion.test(part) || asksForEquipment(part);
+    });
+    const introduction = normalize(clauses[0]);
+    const describesSetup = /عندي|حوضي|لدي|\bi have\b/.test(introduction) && !storeQuestion.test(introduction);
+    if (purchaseClause && describesSetup) {
+        const requested = getCatalogIntent(message.slice(message.indexOf(purchaseClause, clauses[0].length)), history);
+        const volume = /حوض|\btank\b|\baquarium\b/.test(introduction) && introduction.match(tankVolume);
+        if (volume && requested.kind === "search" && sizeDependentFamily(requested.request.query) && !requested.request.litres) {
+            requested.request.litres = Number(volume[1]);
+        }
+        return requested;
+    }
     const dialectPrice = hasDialectPriceQuestion(text);
     const explicitCommerce = dialectPrice || priceQuestion.test(text) || storeQuestion.test(text);
-    const sale = explicitCommerce || shopping.test(text) || /الاول|الثاني|الثالث/.test(text);
+    const sale = explicitCommerce || shopping.test(text);
     if (!explicitCommerce && care.test(text)) return { kind: "none" };
     const explicitEquipment = equipment.some(group => group.some(term => hasWord(text, term)));
     if (liveAnimal.test(text) && (!explicitEquipment || /(?:عدكم|عندكم|تبيعون|اشتري) (?:سمك|سمچ|اسماك|فايتر|روبيان|نباتات حي)|\b(?:have|buy|sell) live (?:fish|plants?)\b/.test(text))) {
@@ -168,27 +266,34 @@ export function getCatalogIntent(message: string, history: readonly HistoryTurn[
     const volumeAnswer = text.match(/^(?:حوضي |الحوض |حجمه |حجم الحوض )?(\d{1,4})\s*(?:لتر|litres?|liters?|l)$/);
     if (volumeAnswer && priorAssistant?.role === "assistant" && /حجم|لتر|lit(?:er|re)|volume|size/i.test(priorAssistant.content)
         && priorQuestion?.role === "user") {
-        const prior = catalogSubject(priorQuestion.content);
-        if (prior && ["فلتر", "سخان", "مضخة"].includes(prior.query)) {
-            return { kind: "search", request: { ...prior, litres: Number(volumeAnswer[1]) } };
+        const prior = getCatalogIntent(priorQuestion.content);
+        if (prior.kind === "search" && sizeDependentFamily(prior.request.query)) {
+            return { kind: "search", request: { ...prior.request, litres: Number(volumeAnswer[1]) } };
         }
     }
-    const request = text.split(" ").every(word => referenceWords.has(word) || dialectPriceWord.test(word)) ? undefined : catalogSubject(message);
+    const referenceOnly = text.split(" ").every(word => referenceWords.has(word) || dialectPriceWord.test(word));
+    const request = referenceOnly ? undefined : catalogSubject(message);
     const bareProduct = equipment.some(group => group.some(term => normalize(term) === text))
         || /^[a-z]{2,}(?:-?\d+)[a-z0-9-]*$/.test(text);
-    if (request && (sale || want.test(text) || bareProduct)) return { kind: "search", request };
-    if (dialectPrice || (sale && itemReference.test(text))) {
+    if (request && (sale || asksForEquipment(text) || bareProduct)) return { kind: "search", request };
+    if (dialectPrice || ((sale || referenceOnly) && itemReference.test(text))) {
+        const bareOrdinal = !sale && ordinalWord.test(text);
         const previous = history[history.length - 1];
         if (previous?.role === "assistant") {
+            // Emphasized care instructions are not previously verified offers.
+            if (priorQuestion?.role === "user" && getCatalogIntent(priorQuestion.content).kind === "none") {
+                return { kind: bareOrdinal ? "none" : "clarify" };
+            }
             const named = Array.from(previous.content.matchAll(/\*\*([^*\n]{3,150})\*\*/g), match => match[1].trim())
                 .filter(name => !/^[\d٠-٩]|[؟:]/.test(name));
             const index = /الثاني|\bsecond\b/.test(text) ? 1 : /الثالث|\bthird\b/.test(text) ? 2
                 : /الاول|\bfirst\b/.test(text) || named.length === 1 ? 0 : -1;
             if (index >= 0 && named[index]) return { kind: "search", request: { query: named[index] } };
+            if (bareOrdinal) return { kind: named.length ? "clarify" : "none" };
             const prior = priorQuestion?.role === "user" ? catalogSubject(priorQuestion.content) : undefined;
             if (named.length === 0 && prior?.qualifiers?.length) return { kind: "search", request: prior };
         }
-        return { kind: "clarify" };
+        return { kind: bareOrdinal ? "none" : "clarify" };
     }
     return { kind: "none" };
 }
@@ -206,6 +311,8 @@ export function toAssistantOffer(product: CatalogRow, request: CatalogRequest) {
     if (product.deletedAt || product.currency !== "IQD" || !product.slug) return null;
     const choices = product.hasVariants ? product.variants ?? [] : [product];
     const parentEvidence = classifySpecs(product.specifications);
+    const typedVariants = request.thermometerTypes?.length && product.hasVariants
+        && product.variants?.some(v => v && thermometerTypes(v.label).length > 0);
     const variantSizes = product.hasVariants && product.variants?.some(v => v && catalogMeasurements(v.label).length > 0);
     const modelMatchers = (request.qualifiers ?? []).filter(isCatalogModelCode)
         .map(term => {
@@ -220,6 +327,10 @@ export function toAssistantOffer(product: CatalogRow, request: CatalogRequest) {
         const variant = "label" in choice ? choice : null;
         if (product.hasVariants && (!variant?.id || !variant.label)) return [];
         const fields = [product.name, product.brand, product.slug, variant?.label, variant?.id, variant?.sku].filter(Boolean).join(" ");
+        if (request.thermometerTypes?.length) {
+            const types = thermometerTypes(typedVariants && variant ? variant.label : fields);
+            if (!request.thermometerTypes.some(type => types.includes(type))) return [];
+        }
         if (request.measurements?.length) {
             const sizes = catalogMeasurements(variantSizes && variant ? variant.label : [product.name, variant?.label].join(" "));
             if (!request.measurements.every(size => sizes.includes(size))) return [];

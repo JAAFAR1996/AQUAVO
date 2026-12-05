@@ -66,6 +66,57 @@ describe("شريمب grounds offers in the purchasable catalog", () => {
             .toMatchObject({ request: { query: "سخان YEE" } });
     });
 
+    it("uses ordinals as product references only in an offer conversation", () => {
+        const offerHistory = [
+            { role: "user" as const, content: "عدكم فلاتر؟" },
+            { role: "assistant" as const, content: "**فلتر A** أو **فلتر B**" },
+        ];
+        for (const query of ["الثاني", "أريد الثاني", "شنو مواصفات الثاني؟"]) {
+            expect(getCatalogIntent(query, offerHistory)).toMatchObject({ kind: "search", request: { query: "فلتر B" } });
+        }
+        const ownTanks = [
+            "عندي حوضين، الأول فلتره يشتغل والثاني فلتره طافي. شسوي؟",
+            "عدي حوضين، الأول ٤٠ لتر والثاني ٨٠ لتر. شنو رأيك بالتوزيع؟",
+            "الأول حوض سمچ، والثاني حوض روبيان",
+        ];
+        for (const query of ownTanks) {
+            expect(getCatalogIntent(query, offerHistory).kind).toBe("none");
+            expect(getCatalogIntent(query).kind).toBe("none");
+        }
+        expect(getCatalogIntent("الثاني").kind).toBe("none");
+        expect(getCatalogIntent("الثاني", [
+            { role: "user", content: ownTanks[0] }, { role: "assistant", content: "افحص **الحوض الأول** ثم **الحوض الثاني**." },
+        ]).kind).toBe("none");
+        expect(getCatalogIntent("الثالث", offerHistory).kind).toBe("clarify");
+    });
+
+    it("keeps treatment decisions with the care model and preserves independent buying questions", () => {
+        for (const question of [
+            "عندي مضخة هوا شغالة وما عندي فحص هسه. أشتري دوا وأحطه لكل السمچ؟",
+            "عندي مضخة هوا، هل أشتري علاج لكل الحوض؟",
+            "عندي مضخة هوا شغالة بهالحالة أشتري مضاد لكل السمچ؟",
+            "I already have a pump; should I buy medication for all my fish?",
+        ]) expect(getCatalogIntent(question).kind).toBe("none");
+        expect(getCatalogIntent("عندي مضخة هوا شغالة. أشتري فحص منين؟")).toMatchObject({ kind: "search", request: { query: "اختبار" } });
+        expect(getCatalogIntent("اشتري دوا منين؟")).toMatchObject({ kind: "search", request: { query: "دوا" } });
+        expect(getCatalogIntent("أشتري علاج لكل السمچ؟ عدكم فحص؟")).toMatchObject({ kind: "search", request: { query: "اختبار" } });
+    });
+
+    it("scopes a declined purchase to its item while preserving the requested one's constraints", () => {
+        for (const query of [
+            "أريد فلتر، بس ما أريد أشتري سخان. شنو عدكم؟",
+            "أريد فلتر وما أريد أشتري سخان",
+            "ما أريد أشتري سخان بس أريد فلتر",
+            "I want a filter but I do not want a heater",
+        ]) expect(getCatalogIntent(query)).toMatchObject({ kind: "search", request: { query: "فلتر", qualifiers: [] } });
+        expect(getCatalogIntent("أريد فلتر بميزانية ٢٠ ألف، ما أريد سخان")).toMatchObject({
+            kind: "search", request: { query: "فلتر", budget: { iqd: 20000 } },
+        });
+        for (const query of ["ما أريد فلتر، شنو عدكم؟", "أريد فلتر، بس ما أريد فلتر", "أريد فلتر، بس بدون منتجات"]) {
+            expect(getCatalogIntent(query).kind).toBe("none");
+        }
+    });
+
     it("keeps a tank-size answer linked to the previous equipment question", () => {
         expect(getCatalogIntent("حوضي ٦٠ لتر", [
             { role: "user", content: "شنو أنسب هيتر؟" },
@@ -92,6 +143,20 @@ describe("شريمب grounds offers in the purchasable catalog", () => {
         expect(toAssistantOffer(product, { query: "", dealsOnly: true })).toMatchObject({ stock: 2, originalPrice: 16000 });
         expect(toAssistantOffer(product, { query: "سخان", qualifiers: ["yee", "200w"] })?.price).toBe("21900");
         expect(toAssistantOffer({ ...product, name: "YEE 100W / 200W" }, { query: "سخان", qualifiers: ["100w"] })?.stock).toBe(2);
+    });
+
+    it("checks the requested thermometer type on the exact priced and stocked option", () => {
+        const both = { ...product, name: "ميزان حرارة زجاجي أو رقمي", slug: "tank-thermometer", variants: [
+            { id: "g", label: "زجاجي", price: 2000, stock: 9 },
+            { id: "d", label: "رقمي", price: 6985, stock: 0 },
+        ] };
+        const digital = getCatalogIntent("عدكم ميزان حرارة رقمي للأحواض؟ أريد أعرف سعر الرقمي وحده.");
+        if (digital.kind !== "search") throw new Error("Missing thermometer intent");
+        expect(toAssistantOffer(both, digital.request)).toBeNull();
+        const stocked = { ...both, variants: both.variants.map(v => ({ ...v, stock: 5 })) };
+        expect(toAssistantOffer(stocked, digital.request)).toMatchObject({
+            price: "6985", stock: 5, options: [{ label: "رقمي", price: 6985 }],
+        });
     });
 
     it("verifies an Arabic model or attribute instead of quoting a different heater", () => {
@@ -190,5 +255,51 @@ describe("catalog regressions from Iraqi, Sorani and English conversations", () 
         expect(reply).toContain("(100 واط) — 14,900 د.ع");
         expect(reply).toContain("ما كدرت أكمّل باقي الجواب");
         expect(catalogFallbackReply("كم سعر السخان؟", "ar", [])).toBeUndefined();
+    });
+});
+
+describe("care conversations do not become product requests", () => {
+    const priorCare = [
+        { role: "user" as const, content: "شلون أنظف الحوض؟" },
+        { role: "assistant" as const, content: "اسحب الوسخ بصوندة وبدّل جزء من المي." },
+    ];
+    it.each([
+        "عندي حوض 10 لتروبي 4 كولد فش شنو حرارة مناسبة الة",
+        "عندي حوض ١٠ لتر وبيه أربع گولد فش، شنو أنسب حرارة إلهم؟",
+        "أفضل حرارة لحوض گولد فش صغير؟",
+        "عندي فلتر وسخان، أريد درجة حرارة مناسبة للحوض",
+        "تنصحني بكم درجة للحوض؟",
+        "What is the best temperature for a tank with four goldfish?",
+        "Please recommend a temperature for my aquarium",
+        "Do I need a heater for goldfish?",
+        "ما أريد أشتري سخان، بس شنو الحرارة الزينة؟",
+        "هل أحتاج سخان لحوضي؟",
+        "لا تعرضلي موازين حرارة، بس جاوب على سؤالي",
+    ])("leaves %s to the model without offers", question => {
+        expect(getCatalogIntent(question, priorCare).kind).toBe("none");
+    });
+    it("asks what a price follow-up refers to when the last reply emphasized care instructions", () => {
+        expect(getCatalogIntent("بشكد؟", [
+            { role: "user", content: "شنو حرارة الحوض المناسبة؟" },
+            { role: "assistant", content: "أهم شي **راقب المي**." },
+        ]).kind).toBe("clarify");
+    });
+    it("continues a care discussion about a filter without converting the volume into a shopping request", () => {
+        expect(getCatalogIntent("حوضي ١٠ لتر", [
+            { role: "user", content: "ليش الفلتر يطلع فقاعات؟" },
+            { role: "assistant", content: "شكد حجم الحوض؟" },
+        ]).kind).toBe("none");
+    });
+    it.each(["زين أريد أشتري ميزان حرارة", "بشكد ميزان الحرارة؟", "عندي فلتر بحوضي، بشكد ميزان حرارة؟", "رشحلي ميزان حرارة", "ممكن تعرضلي موازين حرارة؟", "Recommend a thermometer"])("retains the requested device in %s", question => {
+        expect(getCatalogIntent(question, priorCare)).toMatchObject({ kind: "search", request: { query: "ميزان حرارة", qualifiers: [] } });
+    });
+    it("preserves tank size and budget when the customer describes a setup before asking to buy", () => {
+        expect(getCatalogIntent("عندي حوض ٦٠ لتر، أريد سخان، بميزانية ٢٠ ألف")).toMatchObject({
+            kind: "search", request: { query: "سخان", litres: 60, budget: { iqd: 20000 } },
+        });
+        expect(getCatalogIntent("ما أريد أشتري سخان، أريد فلتر")).toMatchObject({ kind: "search", request: { query: "فلتر" } });
+    });
+    it.each([["شنو أنسب هيتر؟", "سخان"], ["أريد حوض أكبر", "حوض"], ["I want a new filter", "فلتر"], ["فلتەرێکم دەوێت", "فلتر"]])("keeps deliberate product recommendations for %s", (question, query) => {
+        expect(getCatalogIntent(question, priorCare)).toMatchObject({ kind: "search", request: { query } });
     });
 });

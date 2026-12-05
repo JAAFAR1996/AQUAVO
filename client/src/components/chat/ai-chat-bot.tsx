@@ -32,6 +32,8 @@ import { formatPrice } from "@/lib/format";
 import { openWhatsApp } from "@/lib/whatsapp";
 import { useTranslation } from "react-i18next";
 import { i18next } from "@/i18n";
+import { parseLocale } from "@shared/i18n/locales";
+import { shrimpLimitMessage, shrimpRetryAfter, type ShrimpLimitCode } from "@shared/shrimp-rate-limit";
 import { shrimpCareSources, trustedShrimpCareSources, type ShrimpCareSource } from "@shared/shrimp-care-sources";
 
 interface Product {
@@ -238,13 +240,15 @@ const FeedbackButtons = memo(function FeedbackButtons({
 // ============================================================
 // Streaming API Call — كلمة بكلمة مثل Claude
 // ============================================================
+type ChatCooldown = { code: ShrimpLimitCode; seconds: number };
+
 async function streamChatMessage(
     message: string,
     history: ChatMessage[],
     signal: AbortSignal,
     onChunk: (text: string) => void,
     onDone: (products: Product[], normalizedText: string | undefined, sources: ShrimpCareSource[]) => void,
-    onError: (msg: string) => void,
+    onError: (msg: string, cooldown?: ChatCooldown) => void,
     onCartAction?: (productId: string, productName: string) => void
 ): Promise<void> {
     const response = await fetch("/api/ai/chat/stream", {
@@ -258,7 +262,19 @@ async function streamChatMessage(
         }),
     });
 
+    const reportLimit = (code: ShrimpLimitCode, seconds: number | undefined) =>
+        onError(shrimpLimitMessage(code, parseLocale(i18next.language) ?? "ar", seconds),
+            seconds ? { code, seconds } : undefined);
     if (!response.ok || !response.body) {
+        if (response.status === 429 || response.status === 503) {
+            const error = await response.json().catch(() => null);
+            const code = error?.code === "provider_rate_limited" ? "provider_rate_limited"
+                : response.status === 429 ? "chat_rate_limited" : undefined;
+            if (code) {
+                reportLimit(code, shrimpRetryAfter(response.headers.get("Retry-After")) ?? shrimpRetryAfter(error?.retryAfterSeconds));
+                return;
+            }
+        }
         onError(i18next.t("tools:ai-chat-bot.s7"));
         return;
     }
@@ -288,7 +304,8 @@ async function streamChatMessage(
                 onDone(event.products || [], event.normalizedText, trustedShrimpCareSources(event.sources));
                 return;
             } else if (event?.type === "error") {
-                onError(i18next.t("tools:ai-chat-bot.s8"));
+                if (event.code === "provider_rate_limited") reportLimit(event.code, shrimpRetryAfter(event.retryAfterSeconds));
+                else onError(i18next.t("tools:ai-chat-bot.s8"));
                 return;
             }
         }
@@ -363,6 +380,17 @@ function ChatSession({ openRequest = 0, mobileLauncher = true }: ChatEntryProps)
     const [messages, setMessages] = useState<ChatMessage[]>([]);
     const [input, setInput] = useState("");
     const [isStreaming, setIsStreaming] = useState(false);
+    const [cooldowns, setCooldowns] = useState<{ until: number; question?: string }[]>([]);
+    useEffect(() => {
+        if (!cooldowns.length) return;
+        const earliest = Math.min(...cooldowns.map(entry => entry.until));
+        const timer = window.setTimeout(() => {
+            setCooldowns(current => current.filter(entry => entry.until > Date.now()));
+        }, Math.max(0, earliest - Date.now()));
+        return () => window.clearTimeout(timer);
+    }, [cooldowns]);
+    const isCoolingDown = (question: string) => cooldowns.some(entry =>
+        entry.until > Date.now() && (entry.question === undefined || entry.question === question.trim()));
     const scrollRef = useRef<HTMLDivElement>(null);
     const activeStream = useRef<AbortController | null>(null);
     const session = useRef<AbortController | null>(null);
@@ -391,7 +419,7 @@ function ChatSession({ openRequest = 0, mobileLauncher = true }: ChatEntryProps)
 
     const handleSend = async (value: string) => {
         const question = value.trim();
-        if (!question || activeStream.current) return;
+        if (!question || activeStream.current || isCoolingDown(question)) return;
 
         const controller = new AbortController();
         activeStream.current = controller;
@@ -408,9 +436,18 @@ function ChatSession({ openRequest = 0, mobileLauncher = true }: ChatEntryProps)
                 setMessages(prev => prev.map((msg, i) => i === answerIndex ? { ...msg, ...changes } : msg));
             }
         };
-        const fail = (content: string) => {
+        const fail = (content: string, cooldown?: ChatCooldown) => {
+            if (controller.signal.aborted) return;
             updateAnswer({ content, failed: true });
-            if (!controller.signal.aborted) setInput(question);
+            setInput(question);
+            if (cooldown) {
+                // Only the per-client site limit blocks every question. A provider
+                // cooldown still permits a different question served by the store.
+                const scopedQuestion = cooldown.code === "provider_rate_limited" ? question : undefined;
+                const until = Date.now() + cooldown.seconds * 1000;
+                setCooldowns(current => [...current.filter(entry => entry.question !== scopedQuestion),
+                    { question: scopedQuestion, until }]);
+            }
         };
         // Only completed, real turns inform the next answer. UI copy and
         // transport errors are never examples of how the assistant should reply.
@@ -789,7 +826,7 @@ function ChatSession({ openRequest = 0, mobileLauncher = true }: ChatEntryProps)
                                             />
                                             <Button
                                                 onClick={() => void handleSend(input)}
-                                                disabled={!input.trim() || isStreaming}
+                                                disabled={!input.trim() || isStreaming || isCoolingDown(input)}
                                                 size="icon"
                                                 className="h-9 w-9"
                                                 aria-label={t("ai-chat-bot.s30")}

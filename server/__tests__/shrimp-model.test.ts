@@ -47,7 +47,7 @@ describe("Shrimp model transport", () => {
         http.mockResolvedValueOnce(success("رد الزبون"));
         expect(await collect()).toEqual({ text: "رد الزبون", stats: { model: "openai/gpt-oss-120b", tokenCount: 31 } });
         expect(bodies()).toEqual([expect.objectContaining({
-            model: "openai/gpt-oss-120b", reasoning_effort: "low", include_reasoning: false, max_completion_tokens: 1024,
+            model: "openai/gpt-oss-120b", reasoning_effort: "medium", include_reasoning: false, max_completion_tokens: 2048,
         })]);
     });
 
