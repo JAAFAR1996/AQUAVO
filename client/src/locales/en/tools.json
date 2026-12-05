@@ -977,6 +977,14 @@
     "s34": "Select at least two fish to check compatibility"
   },
   "ai-chat-bot": {
+    "careSources": {
+      "heading": "Care references",
+      "fishEmergencies": "Fish emergencies (Merck Veterinary Manual)",
+      "waterQuality": "Aquarium water quality (RSPCA)",
+      "environmentalHazards": "Environmental diseases in aquatic systems (Merck Veterinary Manual)",
+      "powerOutages": "Caring for fish during a power outage (University of Florida, PDF)",
+      "waterClarity": "Cloudy aquarium water (Aqueon)"
+    },
     "s1": "Price unavailable",
     "s2": "Add {{v0}} to cart",
     "s3": "Thanks for your feedback",

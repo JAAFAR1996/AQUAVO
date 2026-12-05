@@ -32,6 +32,7 @@ import { formatPrice } from "@/lib/format";
 import { openWhatsApp } from "@/lib/whatsapp";
 import { useTranslation } from "react-i18next";
 import { i18next } from "@/i18n";
+import { shrimpCareSources, trustedShrimpCareSources, type ShrimpCareSource } from "@shared/shrimp-care-sources";
 
 interface Product {
     id: string;
@@ -49,6 +50,7 @@ interface ChatMessage {
     content: string;
     timestamp: Date;
     products?: Product[];
+    sources?: ShrimpCareSource[];
     feedback?: "up" | "down" | null;
     feedbackPending?: boolean;
     failed?: boolean;
@@ -241,7 +243,7 @@ async function streamChatMessage(
     history: ChatMessage[],
     signal: AbortSignal,
     onChunk: (text: string) => void,
-    onDone: (products: Product[], normalizedText?: string) => void,
+    onDone: (products: Product[], normalizedText: string | undefined, sources: ShrimpCareSource[]) => void,
     onError: (msg: string) => void,
     onCartAction?: (productId: string, productName: string) => void
 ): Promise<void> {
@@ -283,7 +285,7 @@ async function streamChatMessage(
             } else if (event?.type === "cart_action") {
                 onCartAction?.(event.productId, event.productName);
             } else if (event?.type === "done") {
-                onDone(event.products || [], event.normalizedText);
+                onDone(event.products || [], event.normalizedText, trustedShrimpCareSources(event.sources));
                 return;
             } else if (event?.type === "error") {
                 onError(i18next.t("tools:ai-chat-bot.s8"));
@@ -422,10 +424,10 @@ function ChatSession({ openRequest = 0, mobileLauncher = true }: ChatEntryProps)
                     answer += chunk;
                     updateAnswer({ content: answer });
                 },
-                (products, normalizedText) => {
+                (products, normalizedText, sources) => {
                     const content = normalizedText || answer;
                     if (!content.trim()) return fail(t("ai-chat-bot.s8"));
-                    updateAnswer({ content, products });
+                    updateAnswer({ content, products, sources });
                 },
                 fail,
                 (_productId, productName) => {
@@ -674,7 +676,20 @@ function ChatSession({ openRequest = 0, mobileLauncher = true }: ChatEntryProps)
                                                             )}
                                                         </div>
 
-                                                        {/* Product Cards — 2026 Conversational Commerce */}
+                                                        {message.role === "assistant" && message.sources && message.sources.length > 0 && (
+                                                            <details className="mt-2 text-xs">
+                                                                <summary className="cursor-pointer py-1.5 text-muted-foreground">{t("ai-chat-bot.careSources.heading")}</summary>
+                                                                <ul className="mt-1 space-y-1">
+                                                                    {message.sources.map(source => (
+                                                                        <li key={source}>
+                                                                            <a href={shrimpCareSources[source]} target="_blank" rel="noopener noreferrer" className="block py-1 text-primary underline underline-offset-2">
+                                                                                {t(`ai-chat-bot.careSources.${source}`)}
+                                                                            </a>
+                                                                        </li>
+                                                                    ))}
+                                                                </ul>
+                                                            </details>
+                                                        )}
                                                         {message.role === "assistant" && message.products && message.products.length > 0 && (
                                                             <div className="mt-1.5 space-y-1">
                                                                 {message.products

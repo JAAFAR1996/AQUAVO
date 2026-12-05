@@ -14,13 +14,21 @@ function normalizeQuestion(text: string): string {
 }
 
 export function directShrimpReply(message: string, history: ChatMessage[], locale: Locale): string | undefined {
+    const question = normalizeQuestion(message.trim()).toLowerCase();
+    // Match the whole request so "food for live fish" and fish-care questions
+    // still reach the catalog or the care assistant, respectively.
+    if (/^(?:do you (?:have|sell|stock)|can i buy|are you selling) (?:any )?(?:live |living )?(?:fish|bettas?|shrimp|aquarium plants|live plants)(?: here| for sale)?$/u.test(question)) {
+        return "AQUAVO sells aquarium supplies. We don’t sell live fish, shrimp or plants.";
+    }
+    if (/^(?:(?:ئایا )?(?:ماسی|ماسیی|ڕووەک|ڕووەکی|شرێمپ|شریمپ)(?: زیندوو)?(?:تان هەیە| هەیە| دەفرۆشن)|(?:ئایا )?ماسی دەفرۆشیت)$/u.test(question)) {
+        return "AQUAVO پێداویستییەکانی ئەکواریۆم دەفرۆشێت. ماسی، شریمپ یان ڕووەکی زیندوو نافرۆشین.";
+    }
+    if (/^(?:تبيعون|عدكم|عندكم|اكو عندكم|هل تبيعون) (?:سمك|سمچ|اسماك|فايتر|روبيان|شريمب|نباتات حية|نباتات حيه|نباتات طبيعية)(?: زينة| زينه| حي| حيه| حية| للبيع)?$/u.test(question)) {
+        return "AQUAVO يبيع تجهيزات ولوازم الأحواض فقط. السمچ والروبيان والنبات الحي ما نبيعه.";
+    }
     if (locale !== "ar") return;
-    const question = normalizeQuestion(message);
     if (/^(?:شنو اسمك|منو انت|شسمك|انت منو)$/u.test(question)) {
         return "آني شريمب، مساعد AQUAVO الذكي. أساعدك بالعناية بحوضك واختيار التجهيز المناسب إله.";
-    }
-    if (/^(?:تبيعون|عدكم|عندكم|اكو عندكم) (?:سمك|سمچ|اسماك|فايتر|روبيان|شريمب)(?: حي| حيه| حية| للبيع)?$/u.test(question)) {
-        return "AQUAVO يبيع تجهيزات ولوازم الأحواض فقط. السمچ والروبيان الحي ما نبيعه.";
     }
     const firstQuestion = history.every(m => m.role !== "user" || /^(?:هلا|مرحبا|السلام عليكم)$/u.test(normalizeQuestion(m.content)));
     if (firstQuestion && question === "شلون اختار فلتر لحوضي") {

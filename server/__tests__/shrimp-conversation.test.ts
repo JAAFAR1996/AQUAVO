@@ -32,6 +32,42 @@ beforeEach(() => {
 });
 
 describe("شريمب على مساري المحادثة", () => {
+    it("does not report working inference from having a configured key", async () => {
+        deps.provider.mockReturnValue(true);
+        const configured = await request(app).get("/api/ai/health").expect(200);
+        expect(configured.body).toEqual({ success: true, status: "configured", inferenceVerified: false });
+        deps.provider.mockReturnValue(false);
+        const missing = await request(app).get("/api/ai/health").expect(503);
+        expect(missing.body).toMatchObject({ success: false, status: "no_keys", inferenceVerified: false });
+        expect(deps.chat).not.toHaveBeenCalled();
+    });
+    it("reports an unanswered JSON request as unavailable and retains its readable response", async () => {
+        const res = await request(app).post("/api/ai/chat")
+            .set("X-Locale", "en").send({ message: "How does the lens in an aquarium camera work?" }).expect(503);
+        expect(res.body.success).toBe(false);
+        expect(res.body.error).toBe(res.body.data.response);
+        expect(res.body.data.products).toEqual([]);
+    });
+    it.each([
+        ["شكد التوصيل؟", "إتمام الطلب"],
+        ["How much is shipping?", "Checkout"],
+        ["کرێی گەیاندن چەندە؟", "گەیاندن"],
+    ])("answers a delivery-fee question even when store settings cannot be loaded: %s", async (message, expected) => {
+        const result = await sendMessage(message);
+        expect(result.text).toContain(expected);
+        expect(result.text).not.toMatch(/\d/u);
+        expect(deps.chat).not.toHaveBeenCalled();
+    });
+    it.each([
+        ["Do you sell live fish?", "don’t sell"],
+        ["ماسیی زیندووتان هەیە؟", "نافرۆشین"],
+        ["عندكم نباتات حية؟", "ما نبيعه"],
+    ])("states store scope in the shopper’s language for %s", async (message, expected) => {
+        const res = await request(app).post("/api/ai/chat").send({ message }).expect(200);
+        expect(res.body.data.response).toContain(expected);
+        expect(deps.search).not.toHaveBeenCalled();
+        expect(deps.chat).not.toHaveBeenCalled();
+    });
     for (const path of ["/chat", "/chat/stream"]) {
         it(`يجيب سؤال التنظيف في ${path} بدون نموذج أو اقتراح شراء`, async () => {
             const res = await request(app).post("/api/ai" + path).send({ message: pair[0].content }).expect(200);
@@ -109,9 +145,29 @@ describe("شريمب على مساري المحادثة", () => {
         expect(messages[0].content).not.toContain(question);
     });
 
+    it("gives reviewed water-quality guidance in both transports when the provider fails", async () => {
+        const message = "ليش المي بالحوض الجديد يصير عكر بعد يومين؟";
+        const plain = await request(app).post("/api/ai/chat").send({ message }).expect(200);
+        expect(plain.body.data.products).toEqual([]);
+        expect(plain.body.data.response).toContain("الأمونيا والنتريت");
+        const stream = await request(app).post("/api/ai/chat/stream").send({ message }).expect(200);
+        expect(stream.text).toContain(JSON.stringify({ type: "chunk", text: plain.body.data.response }));
+        expect(stream.text).toContain('"type":"done","products":[]');
+        expect(deps.search).not.toHaveBeenCalled();
+    });
+
+    it("supplies source-linked evidence without replacing a working model on a specific question", async () => {
+        deps.provider.mockReturnValue(true);
+        const message = "Why are the fish gasping at the surface of my aquarium?";
+        expect((await sendMessage(message)).text).toEqual("رد من النموذج");
+        const current = JSON.parse(deps.chat.mock.calls[0][0].at(-1).content);
+        expect(current.appData.reviewedCare.guidance).toContain("increase aeration");
+        expect(current.appData.reviewedCare.sources[0]).toContain("merckvetmanual.com");
+    });
+
     it("records only failure stage and numeric HTTP status when streaming cannot start", async () => {
         deps.provider.mockReturnValue(true);
-        const question = "What makes an aquarium turn cloudy?";
+        const question = "What makes fish change colour?";
         deps.stream.mockImplementation(async function* () {
             throw Object.assign(new Error("private-provider-response"), { status: 429, headers: { authorization: "private-key" } });
         });
@@ -123,7 +179,7 @@ describe("شريمب على مساري المحادثة", () => {
         const event = deps.monitor.mock.calls[0][0];
         expect(event).toMatchObject({ errorCode: "shrimp_provider", details: { httpStatus: 429 }, fallbackUsed: true });
         expect(Object.keys(event.details)).toEqual(["httpStatus"]);
-        expect(JSON.stringify(event)).not.toMatch(/cloudy|private-provider-response|private-key/);
+        expect(JSON.stringify(event)).not.toMatch(/change colour|private-provider-response|private-key/);
     });
 
     it("distinguishes missing configuration, failed catalog lookup and empty model responses", async () => {
@@ -170,6 +226,17 @@ describe("شريمب على مساري المحادثة", () => {
         expect(res.cartAction).toMatchObject({ productId: "p1", added: true });
     });
     const mediaQuestion = "شنو وظيفة إسفنجة الفلتر وشنو وظيفة حلقات السيراميك بالحوض؟ اشرحلي الفرق بجملتين.";
+    it("puts care before a requested price when the fish are gasping and the provider is down", async () => {
+        deps.search.mockResolvedValue({ success: true, data: [product] });
+        const res = await request(app).post("/api/ai/chat")
+            .send({ message: "السمچ دا يلهث بسطح الحوض، بشكد فلتر YEE؟" }).expect(200);
+        const { response, products, sources } = res.body.data;
+        expect(response).toContain("زيد التهوية");
+        expect(response).toContain("54,900");
+        expect(response.indexOf("زيد التهوية")).toBeLessThan(response.indexOf("54,900"));
+        expect(products[0].slug).toBe("yee-filter");
+        expect(sources.some((url: string) => url.includes("merckvetmanual.com"))).toBe(true);
+    });
     it("يشرح وسط الفلترة من دليل المتجر عند تعذر النموذج", async () => {
         const plain = await sendMessage(mediaQuestion);
         expect(plain.products).toEqual([]);
