@@ -8,6 +8,7 @@
   const formatter = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
   let latestTruth = null;
   let refreshTimer = null;
+  let refreshRequest = null;
   let applyQueued = false;
 
   const normalizedText = (value) => String(value || "").replace(/\s+/g, " ").trim();
@@ -118,54 +119,56 @@
   }
 
   async function refreshTruth() {
-    if (!isAdminPage()) return;
+    if (!isAdminPage() || document.hidden || refreshRequest) return;
+    const request = new AbortController();
+    refreshRequest = request;
     try {
       const response = await fetch(API_PATH, {
         credentials: "include",
         cache: "no-store",
+        signal: request.signal,
         headers: { Accept: "application/json" },
       });
       const payload = await response.json();
+      if (request.signal.aborted) return;
       if (!response.ok || !payload.success || !payload.data) {
         throw new Error(payload.error || `HTTP ${response.status}`);
       }
       latestTruth = payload.data;
       queueApply();
     } catch (error) {
+      if (request.signal.aborted) return;
       console.error("[Admin Truth Cards] Verification failed:", error);
       latestTruth = null;
       markUnavailable();
+    } finally {
+      if (refreshRequest === request) refreshRequest = null;
     }
   }
 
   const observer = new MutationObserver(queueApply);
 
-  let started = false;
+  function stopRefreshing() {
+    if (refreshTimer !== null) {
+      window.clearInterval(refreshTimer);
+      refreshTimer = null;
+      observer.disconnect();
+    }
+    refreshRequest?.abort();
+    refreshRequest = null;
+    latestTruth = null;
+  }
 
-  /**
-   * Arm the dashboard machinery — on an admin page, and nowhere else.
-   *
-   * Every visitor used to run this. The fetch and the card writes were already
-   * guarded by isAdminPage(), but the observer was not: a
-   * `{childList, subtree, characterData}` observer on document.documentElement
-   * watched the whole tree on the homepage and on every product page, and each
-   * mutation queued a requestAnimationFrame that then did nothing. Hydration
-   * and gallery interaction are exactly the mutation-heavy moments where that
-   * is most expensive, and they are also when responsiveness is being
-   * measured. A 60-second interval and a visibilitychange listener were armed
-   * on those pages too.
-   *
-   * Nothing an admin sees changes; the work simply starts when it can matter.
-   */
-  function start() {
-    if (started || !isAdminPage()) return;
-    started = true;
-    observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+  function updateActivity() {
+    if (!isAdminPage() || document.hidden) {
+      stopRefreshing();
+      return;
+    }
+    if (refreshTimer === null) {
+      observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+      refreshTimer = window.setInterval(refreshTruth, 60_000);
+    }
     refreshTruth();
-    refreshTimer = window.setInterval(refreshTruth, 60_000);
-    document.addEventListener("visibilitychange", () => {
-      if (!document.hidden) refreshTruth();
-    });
   }
 
   /**
@@ -179,11 +182,12 @@
    * noticing that the page had changed.
    */
   function onNavigate() {
-    if (started) {
-      refreshTruth();
-      return;
+    if (isAdminPage()) {
+      document.addEventListener("visibilitychange", updateActivity);
+    } else {
+      document.removeEventListener("visibilitychange", updateActivity);
     }
-    start();
+    updateActivity();
   }
 
   window.addEventListener("popstate", onNavigate);
@@ -203,13 +207,13 @@
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", start, { once: true });
+    document.addEventListener("DOMContentLoaded", onNavigate, { once: true });
   } else {
-    start();
+    onNavigate();
   }
 
-  window.addEventListener("beforeunload", () => {
-    observer.disconnect();
-    if (refreshTimer) window.clearInterval(refreshTimer);
+  window.addEventListener("pagehide", stopRefreshing);
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) onNavigate();
   });
 })();
