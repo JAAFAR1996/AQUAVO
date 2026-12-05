@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { localeMiddleware } from "../middleware/locale.js";
 import chatRouter from "../routes/ai.js";
 import { sendMessage, sendMessageStream, type ChatMessage } from "../services/gemini-ai.js";
+import { shrimpRetryAfter } from "../../shared/shrimp-rate-limit.js";
 import { shrimpCareSources } from "../../shared/shrimp-care-sources.js";
 import { reviewedFallbackText, routineCleaningReply } from "../services/shrimp-replies.js";
 
@@ -33,6 +34,19 @@ beforeEach(() => {
 });
 
 describe("شريمب على مساري المحادثة", () => {
+    it("gives the model verified water-change arithmetic in Sorani and preserves it on provider failure", async () => {
+        const q = "حەوزەکەم ٨٠ لیتری ئاو دەگرێت. ئەگەر چارەکێکی بگۆڕم، چەند لیتر دەبێت؟";
+        deps.provider.mockReturnValue(true);
+        const generated = await sendMessage(q, [], { locale: "ckb" });
+        expect(generated.answerSource).toBe("model");
+        expect(JSON.parse(deps.chat.mock.calls[0][0].at(-1).content).appData.waterChange.changeLitres).toBe(20);
+
+        deps.chat.mockRejectedValueOnce(Object.assign(new Error("Capacity"), { status: 429 }));
+        const numeric = await sendMessage(q, [], { locale: "ckb" });
+        expect(numeric).toMatchObject({ answerSource: "calculation", products: [] });
+        expect(numeric.text).toContain("20 لیتر");
+    });
+
     it("gives the model the verified front-view geometry and returns its own answer through the public API", async () => {
         deps.provider.mockReturnValue(true);
         const result = await request(app).post("/api/ai/chat").send({
@@ -290,7 +304,8 @@ describe("شريمب على مساري المحادثة", () => {
             throw Object.assign(new Error("private-provider-response"), { status: 429, headers: { authorization: "private-key" } });
         });
         const res = await request(app).post("/api/ai/chat/stream").send({ message: question }).expect(200);
-        expect(res.text).toContain('"type":"error"');
+        expect(res.text).toContain('"code":"provider_rate_limited"');
+        expect(res.text).not.toContain('retryAfterSeconds');
         const [messages] = deps.stream.mock.calls[0];
         expect(messages.map((turn: ChatMessage) => turn.role)).toEqual(["system", "user"]);
         expect(JSON.parse(messages.at(-1).content).question).toEqual(question);
@@ -298,6 +313,49 @@ describe("شريمب على مساري المحادثة", () => {
         expect(event).toMatchObject({ errorCode: "shrimp_provider", details: { httpStatus: 429 }, fallbackUsed: true });
         expect(Object.keys(event.details)).toEqual(["httpStatus"]);
         expect(JSON.stringify(event)).not.toMatch(/change colour|private-provider-response|private-key/);
+    });
+
+    it("preserves a provider cooldown without treating it as the shopper’s own rate limit", async () => {
+        const ip = "192.0.2.210";
+        deps.provider.mockReturnValue(true);
+        const failure = Object.assign(new Error("private quota detail"), { status: 429, headers: new Headers({ "Retry-After": "17" }) });
+        deps.chat.mockRejectedValue(failure);
+        deps.stream.mockImplementation(async function* () { throw failure; });
+        const requestData = { message: "What makes fish change colour?" };
+        const json = await request(app).post("/api/ai/chat").set("X-Forwarded-For", ip).set("X-Locale", "en").send(requestData).expect(503);
+        expect(json.headers["retry-after"]).toBe("17");
+        expect(json.body).toMatchObject({ success: false, code: "provider_rate_limited", retryAfterSeconds: 17 });
+        expect(json.body.error).toMatch(/service.*rate-limited/);
+        const sse = await request(app).post("/api/ai/chat/stream").set("X-Forwarded-For", ip).send(requestData).expect(200);
+        expect(sse.text).toContain('"code":"provider_rate_limited"');
+        expect(sse.text).toContain('"retryAfterSeconds":17');
+        expect(sse.text).not.toMatch(/private quota detail|"type":"done"/);
+        expect(deps.chat).toHaveBeenCalledTimes(1);
+        expect(deps.stream).toHaveBeenCalledTimes(1);
+
+        const guide = await request(app).post("/api/ai/chat").set("X-Forwarded-For", ip).send({message: "شلون أنظف الحوض؟"}).expect(200);
+        expect(guide.body.data.answerSource).toBe("care_reference");
+        expect(guide.headers["retry-after"]).toBeUndefined();
+    });
+
+    it("reports the per-client cooldown from its current window before an SSE stream starts", async () => {
+        for (let i = 0; i < 20; i++) {
+            await request(app).post("/api/ai/chat/stream").set("X-Forwarded-For", "192.0.2.211").send({ message: "" }).expect(400);
+        }
+        const limit = await request(app).post("/api/ai/chat/stream").set("X-Forwarded-For", "192.0.2.211")
+            .set("X-Locale", "en").send({ message: "Hi" }).expect(429);
+        const seconds = Number(limit.headers["retry-after"]);
+        expect(seconds).toBeGreaterThan(0);
+        expect(limit.body).toMatchObject({ code: "chat_rate_limited", retryAfterSeconds: seconds, retryAfter: seconds });
+        expect(limit.body.error).toMatch(/too many chat requests/);
+        expect(deps.stream).not.toHaveBeenCalled();
+    });
+
+    it("accepts seconds and HTTP dates without inventing an expiry for invalid values", () => {
+        const now = Date.UTC(2026, 11, 5, 12, 0, 0);
+        expect(shrimpRetryAfter(new Date(now + 30_000).toUTCString(), now)).toBe(30);
+        expect(shrimpRetryAfter("0")).toBe(0);
+        for (const invalid of [undefined, "", "-1", "500ms", "huge", "99999999999"]) expect(shrimpRetryAfter(invalid)).toBeUndefined();
     });
 
     it("distinguishes missing configuration, failed catalog lookup and empty model responses", async () => {

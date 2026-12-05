@@ -102,6 +102,14 @@ function asksForEquipment(text: string): boolean {
 }
 const purchaseDeclined = /(?:ما|مو|لا) (?:اريد|احتاج|محتاج|اشتري|تقترح|ترشح|تعرضلي|تراويني)|بدون (?:منتجات|شراء|تسويق)|\b(?:don['’]?t|do not|not looking to) (?:want|need|buy|recommend|sell)|\bno (?:products|shopping|sales pitch)\b/;
 const askingAboutNeed = /^(?:(?:هل|اني|اني لازم|لازم) (?:اشتري|احتاج)|do i (?:need|have) to buy|do i need|should i buy)\s/;
+// «أشتري دوا وأحطه لكل السمچ؟» asks for a care decision. A request
+// for a seller, availability or price remains an actual catalog question.
+function asksForCareDecision(text: string): boolean {
+    if (hasDialectPriceQuestion(text) || priceQuestion.test(text)
+        || /منين|من وين|عدكم|عندكم|متوفر|تبيع|\b(?:where|in stock|available|do you sell)\b/u.test(text)) return false;
+    const treatment = /(?:^|\s)(?:اشتري|اخذ|اجيب) (?:دوا(?:ء)?|علاج|مضاد)(?=\s|$)/u;
+    return askingAboutNeed.test(text) || (treatment.test(text) && !/اريد (?:اشتري|اخذ|اجيب)/u.test(text));
+}
 const tankVolume = /(?:^|\s)(\d{1,4})\s*(?:لتر|litres?|liters?|l)(?=\s|$)/;
 const sizeDependentFamily = (query: string) => ["فلتر", "سخان", "مضخة"].includes(query);
 const dealWords = /(?:عروض|تخفيض|خصومات|داشکاندن|\b(?:sale|deals?|discounts?)\b)/;
@@ -167,7 +175,7 @@ function catalogSubject(message: string): CatalogRequest | undefined {
         && !namedBrands.some(([pattern]) => pattern.test(text) && (pattern.test(word) || ["سن", "صن"].includes(word)))) : [];
     // Free-form Arabic names can be searched even when they are outside the equipment dictionary.
     const subject = dialectPriceWord.test(words[0]) ? words.slice(1).join(" ") : text;
-    const named = subject.replace(/^(?:(?:شنو|كم|شكد|سعر|عدكم|عندكم|متوفر|اريد|اشتري|عندي سوال عن)\s+)+/, "");
+    const named = subject.replace(/^(?:(?:شنو|كم|شكد|سعر|عدكم|عندكم|متوفر|اريد|اشتري|منين|من وين|عندي سوال عن)\s+)+/, "").replace(/\s+(?:منين|من وين)$/u, "");
     const browse = /^(?:شنو (?:عدكم|عندكم|تبيعون)|شتبيعون|منتجاتكم|(?:what do you sell|show me your products))$/.test(text);
     const query = browse ? "" : family?.[0] ?? latin[0] ?? (!dealsOnly && named !== text && named.length >= 3 ? named : "");
     if (!query && !dealsOnly && !browse) return;
@@ -195,7 +203,9 @@ export function getCatalogIntent(message: string, history: readonly HistoryTurn[
     }
     // When a customer describes their setup then asks for a different item,
     // search only that request. Existing equipment is not the object of sale.
-    const clauses = message.split(/[؟?!،,;؛]|\s+(?:بس|لكن|but)\s+|\s+و(?=(?:أريد|اريد|بشكد|بجم|بكم|كم سعر|شكد سعر|عدكم|عندكم|رشحلي|ما (?:أريد|اريد|أحتاج|احتاج)))|\s+and\s+(?=(?:I want|do you (?:have|sell)|what(?:'s| is) the price)\b)/iu);
+    const clauses = message.split(/[؟?!،,;؛]|\.(?=\s|$)|\s+(?:بس|لكن|but)\s+|\s+و(?=(?:أريد|اريد|بشكد|بجم|بكم|كم سعر|شكد سعر|عدكم|عندكم|رشحلي|ما (?:أريد|اريد|أحتاج|احتاج)))|\s+and\s+(?=(?:I want|do you (?:have|sell)|what(?:'s| is) the price)\b)/iu);
+    const otherClauses = clauses.filter(clause => !asksForCareDecision(normalize(clause)));
+    if (otherClauses.length < clauses.length) return getCatalogIntent(otherClauses.join("، "), history);
     if (purchaseDeclined.test(text)) {
         const kept: string[] = [];
         const refused = new Set<string>();
@@ -244,9 +254,6 @@ export function getCatalogIntent(message: string, history: readonly HistoryTurn[
         return requested;
     }
     const dialectPrice = hasDialectPriceQuestion(text);
-    if (askingAboutNeed.test(text) && !priceQuestion.test(text) && !dialectPrice) {
-        return { kind: "none" };
-    }
     const explicitCommerce = dialectPrice || priceQuestion.test(text) || storeQuestion.test(text);
     const sale = explicitCommerce || shopping.test(text);
     if (!explicitCommerce && care.test(text)) return { kind: "none" };

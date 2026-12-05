@@ -92,4 +92,25 @@ describe("reviewed aquarium care", () => {
         expect(reviewedCareFor(question, [], "ar")).toBeUndefined();
     });
 
+    it.each([
+        ["عندي حوضين، الأول فلتره يشتغل والثاني فلتره طافي. شسوي للثاني هسه؟", "بالحوض اللي فلتره متوقف"],
+        ["الفلتر ما دا يشتغل. شنو أول شي أسوي؟", "بالحوض اللي فلتره متوقف"],
+        ["فلتەرەکە کار ناکات، چی بکەم؟", "فلتەرەکەی کار ناکات"],
+        ["My second tank's filter is off. What do I check?", "In the tank whose filter has stopped"],
+        ["My second tank's filter has stopped, but the other tank is running. What should I do?", "In the tank whose filter has stopped"],
+    ])("targets the tank with a stopped filter without assuming a power cut: %s", (question, expected) => {
+        const care = reviewedCareFor(question, [], "ar");
+        expect(care?.guidance).toContain(expected);
+        expect(care?.guidance).not.toMatch(/الكهرباء بعدها مقطوعة|during a power cut/u);
+    });
+
+    it.each([
+        "فلتر الحوض طافي فوق سطح الماء بس يشتغل، شلون أثبته؟",
+        "الفلتر يشتغل لكنه يطفو فوق المي",
+        "My aquarium filter is running but floating at the surface.",
+        "الفلتر طافي، شنو تقصد؟",
+    ])("does not treat a floating or ambiguous filter as an outage: %s", question => {
+        expect(reviewedCareFor(question, [], "ar")).toBeUndefined();
+    });
+
 });

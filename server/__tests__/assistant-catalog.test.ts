@@ -90,6 +90,18 @@ describe("شريمب grounds offers in the purchasable catalog", () => {
         expect(getCatalogIntent("الثالث", offerHistory).kind).toBe("clarify");
     });
 
+    it("keeps treatment decisions with the care model and preserves independent buying questions", () => {
+        for (const question of [
+            "عندي مضخة هوا شغالة وما عندي فحص هسه. أشتري دوا وأحطه لكل السمچ؟",
+            "عندي مضخة هوا، هل أشتري علاج لكل الحوض؟",
+            "عندي مضخة هوا شغالة بهالحالة أشتري مضاد لكل السمچ؟",
+            "I already have a pump; should I buy medication for all my fish?",
+        ]) expect(getCatalogIntent(question).kind).toBe("none");
+        expect(getCatalogIntent("عندي مضخة هوا شغالة. أشتري فحص منين؟")).toMatchObject({ kind: "search", request: { query: "اختبار" } });
+        expect(getCatalogIntent("اشتري دوا منين؟")).toMatchObject({ kind: "search", request: { query: "دوا" } });
+        expect(getCatalogIntent("أشتري علاج لكل السمچ؟ عدكم فحص؟")).toMatchObject({ kind: "search", request: { query: "اختبار" } });
+    });
+
     it("scopes a declined purchase to its item while preserving the requested one's constraints", () => {
         for (const query of [
             "أريد فلتر، بس ما أريد أشتري سخان. شنو عدكم؟",

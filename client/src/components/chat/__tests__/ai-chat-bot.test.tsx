@@ -336,6 +336,37 @@ describe("AIChatBot Component — واجهة الجات بوت", () => {
         });
     });
 
+    it("يعرض مهلة المزوّد ويحفظ السؤال ويمنع الإرسال المكرر لحد ما تنتهي", async () => {
+        mockFetch.mockResolvedValueOnce(buildSSEStream([
+            { type: "error", code: "provider_rate_limited", retryAfterSeconds: 1, message: "raw provider text" },
+        ]));
+        const user = userEvent.setup();
+        render(<AIChatBot />);
+        await user.click(screen.getByRole("button", { name: /فتح مساعد AQUAVO الذكي/ }));
+        await user.click(screen.getByText("شلون أنظف الحوض؟"));
+        expect(await screen.findByText(/خدمة الذكاء الاصطناعي وصلت لحد الاستخدام/)).toBeInTheDocument();
+        const input = screen.getByPlaceholderText(/اكتب سؤالك/);
+        expect(input).toHaveValue("شلون أنظف الحوض؟");
+        const send = screen.getByRole("button", { name: /إرسال الرسالة/ });
+        expect(send).toBeDisabled();
+        await user.click(input);
+        await user.keyboard("{Enter}");
+        expect(mockFetch).toHaveBeenCalledTimes(1);
+        await waitFor(() => expect(send).toBeEnabled(), { timeout: 2500 });
+        expect(mockFetch).toHaveBeenCalledTimes(1);
+        expect(screen.queryByText("raw provider text")).toBeNull();
+    });
+
+    it("يميز حد الزبون عن ضغط المزوّد حتى إذا ماكو موعد للمحاولة الجاية", async () => {
+        mockFetch.mockResolvedValueOnce(Response.json({ code: "chat_rate_limited" }, { status: 429 }));
+        const user = userEvent.setup();
+        render(<AIChatBot />);
+        await user.click(screen.getByRole("button", { name: /فتح مساعد AQUAVO الذكي/ }));
+        await user.click(screen.getByText("شلون أنظف الحوض؟"));
+        expect(await screen.findByText(/أرسلت أسئلة هواية.*ما تحدد وقت/)).toBeInTheDocument();
+        expect(mockFetch).toHaveBeenCalledTimes(1);
+    });
+
     it("يستعيد السؤال بعد انقطاع الشبكة ويستثني الرد الفاشل من السياق", async () => {
         mockFetch.mockRejectedValueOnce(new TypeError("Network failed"));
         const user = userEvent.setup();

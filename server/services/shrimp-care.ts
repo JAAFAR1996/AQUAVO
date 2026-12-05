@@ -34,6 +34,12 @@ const care = {
         en: "Submerged filter media stays wet, but its beneficial bacteria also need oxygen. The outage duration alone cannot tell you how much biofiltration remains. Detectable ammonia or nitrite warrants action, but a single reading cannot establish the cause or prove bacterial loss. While power is off, aerate the tank with a battery pump if available and keep the media in aerated aquarium water. When power returns, check that water is flowing through the filter, then test ammonia and nitrite and monitor them over the next few days.",
         ckb: "ئەگەر ماددەکانی ناو فلتەر لە ئاودا بمێننەوە وشک نابنەوە، بەڵام بەکتریا بەسوودەکان پێویستیان بە ئۆکسجینیش هەیە. تەنها بە ژمارەی کاتژمێرەکان نازانین چەند بەکتریا ماوەتەوە. دۆزینەوەی ئەمۆنیا یان نیتریت نیشانەی کێشەی کوالێتیی ئاوە، بەڵام بە یەک پشکنین ناتوانرێت هۆکار یان مردنی بەکتریا بسەلمێنرێت. تا کارەبا دێتەوە، ئەگەر پەمپی پاتریت هەیە هەوا بدە بە حەوزەکە و ماددەکانی فلتەر لە ئاوی حەوزەکە لە شوێنێکی هەوادراو بهێڵەوە. کە کارەبا هاتەوە، دڵنیا ببە ئاو بە فلتەرەکەدا دەڕوات، ئەمۆنیا و نیتریت بپشکنە و لە چەند ڕۆژی داهاتووشدا چاودێرییان بکە.",
     },
+    stoppedFilter: {
+        sources: [powerOutages, waterQuality],
+        ar: "بالحوض اللي فلتره متوقف، وفّر تهوية وحركة سطح المي هسه إذا أكو سمچ، وخلي ميديا الفلتر مغمورة بمي الحوض بمكان مهوّى. تحقق إذا أكو مي يطلع من مخرج الفلتر. إذا ماكو تدفّق، اتبع تعليمات موديله لإعادة التشغيل وافصل الكهرباء عنه قبل لمسه أو فحص أجزائه. من يرجع يشتغل، تأكد من تدفق المي وافحص الأمونيا والنتريت. إذا نحتاج نحدد سبب العطل، شنو نوع الفلتر وشكد صارله متوقف؟",
+        en: "In the tank whose filter has stopped, maintain aeration and surface movement now if fish are present. Keep the filter media submerged in aerated tank water. Check for water coming out of that filter. If there is no flow, follow its model-specific restart instructions and unplug it before handling or inspecting its parts. After flow resumes, check ammonia and nitrite. Which filter model is it, and how long has it been off?",
+        ckb: "لەو حەوزەی فلتەرەکەی کار ناکات، ئەگەر ماسی تێدایە هەوادان و جوڵەی ڕووی ئاو بپارێزە. ماددەکانی فلتەر لە ئاوی هەوادراوی هەمان حەوزدا بهێڵەوە. ببینە ئاو لە دەرچەی فلتەر دەردەچێت یان نا. ئەگەر ئاو ناڕوات، بەپێی ڕێنمایی مۆدێلەکە دایگیرسێنەوە و پێش دەستدان یان پشکنینی بەشەکان کارەبای لێ ببڕە. دوای گەڕانەوەی جوڵەی ئاو، ئەمۆنیا و نیتریت بپشکنە. جۆری فلتەرەکە چییە و چەندە کار ناکات؟",
+    },
     restored: {
         sources: [powerOutages, waterQuality, environmentalHazards],
         ar: "بعد رجوع الكهرباء تأكد أن المي يعبر ميديا السامب والسطح يتحرك. خلّي الميديا الناضجة بمكانها. الريحة وصفاء المي وحدهن ما يبيّنن كفاءة الفلترة. افحص الأمونيا والنتريت اليوم وراقب اتجاه القراءات بالأيام الجاية. إذا انرصد واحد منهن، بدّل جزء من المي بمي معالج للكلور والكلورامين وقريب من حرارة الحوض وأعد الفحص. القراءة وحدها ما تثبت موت البكتيريا.",
@@ -74,6 +80,12 @@ const pastGasping = /(?:كان(?:ت|وا)?|جان(?:ت|وا)?) (?:دا )?[يت]�
 const nowRecovered = /(?:هسه|الان).{0,24}(?:طبيعي|ما (?:دا )?[يت]لهث)|\bnow.{0,24}(?:normally|no longer gasping|not gasping)/u;
 const powerRestored = /(?:رجعت|ردت|عادت) (?:هسه )?(?:ال)?كهرب|(?:ال)?كهرب(?:اء|ا|ه) (?:هسه )?(?:رجعت|ردت|عادت)|\bpower (?:is |has |just |was )*(?:come |came )?(?:back|restored)\b|کارەبا (?:هاتەوە|گەڕایەوە)/u;
 const restoredFollowup = /^(?:رجعت هسه|هسه رجعت|it['’]?s back now|it came back|هاتەوە ئێستا)(?:[ ،,.!]|$)/u;
+// Iraqi طافي can mean switched off or floating. Use the operating contrast for
+// the former, while an explicit surface position stays a separate question.
+const filterNotRunning = /فلتر(?:ه|ي|نا)? (?:متوقف|مطف[يىا]|ما (?:دا )?يشتغل|توقف عن العمل)|\bfilter (?:has stopped|stopped (?:working|running)|is (?:turned |switched )?off(?=[,.?!]|$)|is not (?:working|running)|isn['’]t (?:working|running))\b|فلتەرە?کە? کار ناکات/u;
+const offOrFloating = /(?:فلتر(?:ه|ي|نا)?|الثاني) طافي/u;
+const operatingContext = /يشتغل|شغال|ما(?:كو| يطلع) (?:دفع|جريان|مي)|ما يدور/u;
+const floatingPosition = /يطفو|(?:طافي|عائم).{0,12}(?:سطح|فوك|فوگ|فوق|عالمي|على (?:المي|الماء)|وجه (?:المي|الماء))|\bfloating\b/u;
 const mortality = /(?:سم[كچ](?:تي|ة|ه|ي)?|اسماك).{0,10}(?:ميت(?:[ةه])?(?:[؟?.,،\s]|$)|مات|دا يموت)|(?:مات(?:ت)?|دا يموت) (?:ال)?سم[كچ]|\bfish (?:are dying|died|have died)\b|ماسی.{0,10}(?:مردووە|دەمرن)/u;
 const deniesMortality = /(?:ماكو|بدون|ما في|ما عندي|ماكو عندي).{0,12}(?:سم[كچ].{0,6}ميت|نفوق)|\bno (?:dead fish|deaths)\b/u;
 const spill = /(?:رشيت|رشيته|طاح|وكع|دخل|ضفت|انكب|سكبت|نزل).{0,20}(?:مبيد|منظف|صابون|مبيض|كلوركس)|(?:مبيد|منظف|صابون|مبيض|كلوركس).{0,14}(?:طاح|دخل|وكع|انكب)|(?:spilled|sprayed|added).{0,25}(?:pesticide|insecticide|bleach|soap|cleaner)|(?:bleach|insecticide|pesticide) overdose/u;
@@ -114,6 +126,7 @@ export function reviewedCareFor(message: string, history: ChatMessage[], locale:
         : reportsGasping ? "gasping"
         : restored && (previousOutage || outage.test(text) || /ميديا|سامب|يراقب|اراقب|monitor|filter media|sump/u.test(text)) ? "restored"
         : ((outage.test(text) && !deniesOutage.test(text)) || outageFollowup) ? "outage"
+        : !floatingPosition.test(text) && (filterNotRunning.test(text) || (offOrFloating.test(text) && operatingContext.test(text))) ? "stoppedFilter"
         : cloudy.test(text) && !deniesCloudiness.test(text) && !hazeOutsideWater.test(text) && !unusualHazard.test(text) ? "cloudy" : undefined;
     if (!topic) {
         if (!definition && !mediaTopic) return speciesCare;

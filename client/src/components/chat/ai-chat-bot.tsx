@@ -32,6 +32,8 @@ import { formatPrice } from "@/lib/format";
 import { openWhatsApp } from "@/lib/whatsapp";
 import { useTranslation } from "react-i18next";
 import { i18next } from "@/i18n";
+import { parseLocale } from "@shared/i18n/locales";
+import { shrimpLimitMessage, shrimpRetryAfter, type ShrimpLimitCode } from "@shared/shrimp-rate-limit";
 import { shrimpCareSources, trustedShrimpCareSources, type ShrimpCareSource } from "@shared/shrimp-care-sources";
 
 interface Product {
@@ -244,7 +246,7 @@ async function streamChatMessage(
     signal: AbortSignal,
     onChunk: (text: string) => void,
     onDone: (products: Product[], normalizedText: string | undefined, sources: ShrimpCareSource[]) => void,
-    onError: (msg: string) => void,
+    onError: (msg: string, retryAfterSeconds?: number) => void,
     onCartAction?: (productId: string, productName: string) => void
 ): Promise<void> {
     const response = await fetch("/api/ai/chat/stream", {
@@ -258,7 +260,18 @@ async function streamChatMessage(
         }),
     });
 
+    const reportLimit = (code: ShrimpLimitCode, seconds: number | undefined) =>
+        onError(shrimpLimitMessage(code, parseLocale(i18next.language) ?? "ar", seconds), seconds);
     if (!response.ok || !response.body) {
+        if (response.status === 429 || response.status === 503) {
+            const error = await response.json().catch(() => null);
+            const code = error?.code === "provider_rate_limited" ? "provider_rate_limited"
+                : response.status === 429 ? "chat_rate_limited" : undefined;
+            if (code) {
+                reportLimit(code, shrimpRetryAfter(response.headers.get("Retry-After")) ?? shrimpRetryAfter(error?.retryAfterSeconds));
+                return;
+            }
+        }
         onError(i18next.t("tools:ai-chat-bot.s7"));
         return;
     }
@@ -288,7 +301,8 @@ async function streamChatMessage(
                 onDone(event.products || [], event.normalizedText, trustedShrimpCareSources(event.sources));
                 return;
             } else if (event?.type === "error") {
-                onError(i18next.t("tools:ai-chat-bot.s8"));
+                if (event.code === "provider_rate_limited") reportLimit(event.code, shrimpRetryAfter(event.retryAfterSeconds));
+                else onError(i18next.t("tools:ai-chat-bot.s8"));
                 return;
             }
         }
@@ -363,6 +377,12 @@ function ChatSession({ openRequest = 0, mobileLauncher = true }: ChatEntryProps)
     const [messages, setMessages] = useState<ChatMessage[]>([]);
     const [input, setInput] = useState("");
     const [isStreaming, setIsStreaming] = useState(false);
+    const [retryAt, setRetryAt] = useState(0);
+    useEffect(() => {
+        if (!retryAt) return;
+        const timer = window.setTimeout(() => setRetryAt(0), Math.max(0, retryAt - Date.now()));
+        return () => window.clearTimeout(timer);
+    }, [retryAt]);
     const scrollRef = useRef<HTMLDivElement>(null);
     const activeStream = useRef<AbortController | null>(null);
     const session = useRef<AbortController | null>(null);
@@ -391,7 +411,7 @@ function ChatSession({ openRequest = 0, mobileLauncher = true }: ChatEntryProps)
 
     const handleSend = async (value: string) => {
         const question = value.trim();
-        if (!question || activeStream.current) return;
+        if (!question || activeStream.current || retryAt > Date.now()) return;
 
         const controller = new AbortController();
         activeStream.current = controller;
@@ -408,9 +428,11 @@ function ChatSession({ openRequest = 0, mobileLauncher = true }: ChatEntryProps)
                 setMessages(prev => prev.map((msg, i) => i === answerIndex ? { ...msg, ...changes } : msg));
             }
         };
-        const fail = (content: string) => {
+        const fail = (content: string, seconds?: number) => {
+            if (controller.signal.aborted) return;
             updateAnswer({ content, failed: true });
-            if (!controller.signal.aborted) setInput(question);
+            setInput(question);
+            if (seconds) setRetryAt(Date.now() + seconds * 1000);
         };
         // Only completed, real turns inform the next answer. UI copy and
         // transport errors are never examples of how the assistant should reply.
@@ -789,7 +811,7 @@ function ChatSession({ openRequest = 0, mobileLauncher = true }: ChatEntryProps)
                                             />
                                             <Button
                                                 onClick={() => void handleSend(input)}
-                                                disabled={!input.trim() || isStreaming}
+                                                disabled={!input.trim() || isStreaming || retryAt > Date.now()}
                                                 size="icon"
                                                 className="h-9 w-9"
                                                 aria-label={t("ai-chat-bot.s30")}
