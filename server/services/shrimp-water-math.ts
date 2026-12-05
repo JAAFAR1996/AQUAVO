@@ -43,38 +43,63 @@ function waterVolume(text: string) {
     return otherVolume ? undefined : basis;
 }
 
-const namedFractions: [RegExp, number][] = [
-    [/\bhalf\b|(?:^|\s)(?:نصف|نص)(?:ها|ه| المي| الماء|\s|$)|نیوە|نیوی/u, 2],
-    [/\b(?:one|a) third\b|ثلث|سێیەک/u, 3],
-    [/\b(?:quarter|(?:one|a) fourth)\b|ربع|چارەک/u, 4],
-    [/\b(?:one|a) fifth\b|(?:^|\s)خمس(?:ها|ه| المي| الماء|\s|$)|پێنجیەک/u, 5],
-    [/\b(?:one|a) tenth\b|(?:^|\s)عشر(?:ها|ه| المي| الماء|\s|$)|دەیەک/u, 10],
+const namedFractions: [string, number, number][] = [
+    ["three[- ]quarters?|ثلاث[هة] ارباع|سێ چارەک", 3, 4],
+    ["two[- ]thirds?|ثلثين|ثلثان|دوو سێیەک", 2, 3],
+    ["(?:one[- ]|a )?half|نصف(?:ها|ه)?|نص(?:ها|ه)?|نیوەی?|نیوی", 1, 2],
+    ["(?:one[- ]|a )third|ثلث(?:ها|ه)?|سێیەک", 1, 3],
+    ["(?:(?:one[- ]|a )?quarter|(?:one[- ]|a )fourth)|(?:ال)?ربع(?:ها|ه)?|چارەک(?:ێکی?|ەکەی|ەکە|ەی|ی)?", 1, 4],
+    ["(?:one[- ]|a )fifth|خمس(?:ها|ه)?|پێنجیەک", 1, 5],
+    ["(?:one[- ]|a )tenth|عشر(?:ها|ه)?|دەیەک", 1, 10],
 ];
+const namedPatterns = namedFractions.map(([name, numerator, denominator]) => ({
+    pattern: new RegExp("(?<![\\p{L}\\p{N}-])(?:" + name + ")(?![\\p{L}\\p{N}-])", "gu"),
+    numerator, denominator,
+}));
+const sameFraction = /نفس النسب|نفس الكسر|same (?:fraction|percentage|proportion)|هەمان ڕێژە/u;
+const pastOrDeclined = /البارح|امس|سابق|جنت|كنت|متعود|عاده|عادة|دائما|بدلت|غيرت|سحبت|ما (?:راح |دا )?(?:اريد|ابدل|اغير|اسحب)|مو |لا (?:اريد|ابدل|اغير|اسحب)|\b(?:yesterday|previously|last time|last week|used to|was going to|usually|normally|routinely|always|no need|changed|replaced|removed|did|not|never|don['’]?t|instead of|rather than)\b|هەمیشە|زۆرجار|دوێنێ|جارێکی پێشوو|گۆڕیم|گۆڕیومە|ناگۆڕ|نامەوێ|مەگۆڕ/u;
+const otherMeasurement = /(?:\b(?:ph|gh|kh|ppm|nitrate|salinity|temperature|flow|oxygen|hardness|concentration)\b|حموض|ملوح|حرار[هة]|تركيز|گەرمی|تفتی|چڕی)/u;
 
-function requestedFractions(text: string) {
-    const percentages = [...text.matchAll(/(\d+(?:\.\d+)?)\s*(?:%|percent\b|per cent\b|بالم(?:ئ|ي)[هة]|لە سەد)/gu)];
-    if (!percentages.length && /%|percent\b|per cent\b|بالم(?:ئ|ي)[هة]|لە سەد/u.test(text)) return [];
-    return [
-        ...percentages.map(m => [Number(m[1]), 100]),
-        ...[...text.matchAll(/(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)/gu)].map(m => [Number(m[1]), Number(m[2])]),
-        ...namedFractions.filter(([word]) => word.test(text)).map(([, divisor]) => [1, divisor]),
-    ];
+function portionIn(text: string, correctedQuantity: boolean) {
+    const fractions: number[][] = [];
+    const remember = (numerator: number, denominator: number) => {
+        fractions.push([numerator, denominator]);
+        return "§";
+    };
+    // Consume longer compound fractions before bare words. Any second fraction
+    // or leftover percentage marker makes the requested operation ambiguous.
+    if (text.includes("§")) return;
+    let marked = text.replace(/(\d+(?:\.\d+)?)\s*(?:%|percent\b|per cent\b|بالم(?:ئ|ي)[هة]|لە سەد)/gu,
+        (_, n: string) => remember(Number(n), 100));
+    marked = marked.replace(/(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)/gu,
+        (_, n: string, d: string) => remember(Number(n), Number(d)));
+    for (const { pattern, numerator, denominator } of namedPatterns) {
+        marked = marked.replace(pattern, () => remember(numerator, denominator));
+    }
+    if (fractions.length !== 1 || /%|percent\b|per cent\b|بالم(?:ئ|ي)[هة]|لە سەد/u.test(marked)) return;
+    // The portion must be the direct object of a planned water change, or the
+    // explicitly queried result of the preceding water-change calculation.
+    const bound = /\b(?:i (?:will|want to|plan to|intend to|am going to)|if i|how (?:much|many)(?: water| litres| liters)? (?:do i|would i|to)) (?:replace|remove|change)(?: (?:the )?water)? (?:for )?(?:a )?§(?=\s*(?:[.,;?!]|$)| (?:of (?:the |my |tank )?water|of it|of that|water change|change)\b)|\b(?:how much (?:is|for)|i (?:want|plan)|(?:change|remove) for) (?:a )?§ (?:water )?change\b/u.test(marked)
+        || /(?:ابدل|اغير|اسحب) §(?=$|[،,.؟?!;؛]| (?:المي|الماء|من (?:المي|الماء)|شكد|كم|يطلع|هسه))/u.test(marked)
+        || /(?:^|[.،,؟?]\s*|ئەگەر |دەمەوێت )§ (?:بگۆڕم|دەگۆڕم|بگورم)/u.test(marked)
+        || (correctedQuantity && /§ of (?:that|it) (?:is|would be)|(?:^|[.؟?،,]\s*|ئێستا )§ چەند|§ (?:منها |منه )?(?:شكد|كم)/u.test(marked));
+    return bound ? fractions[0] : undefined;
 }
 
 export function calculateWaterChange(message: string, history: readonly Turn[] = []): WaterChangeCalculation | undefined {
     const q = normalize(message);
-    if (!quantity.test(q) || outOfScope.test(q) || ambiguous.test(q) || /[-−]\s*\d|\d[,٬]\d/u.test(q)) return;
+    if (!quantity.test(q) || outOfScope.test(q) || pastOrDeclined.test(q) || otherMeasurement.test(q) || ambiguous.test(q) || /[-−]\s*\d|\d[,٬]\d/u.test(q)) return;
     const previous = normalize(history.filter(turn => turn.role === "user").at(-1)?.content ?? "");
     const linked = continuation.test(q) && water.test(previous) && changing.test(previous)
-        && !outOfScope.test(previous) && !ambiguous.test(previous);
+        && !outOfScope.test(previous) && !pastOrDeclined.test(previous) && !otherMeasurement.test(previous) && !ambiguous.test(previous);
     if (!(water.test(q) && changing.test(q)) && !linked) return;
     const waterLitres = waterVolume(q) ?? (linked && !new RegExp(amount, "u").test(q) ? waterVolume(previous) : undefined);
-    let fractions = requestedFractions(q);
-    if (!fractions.length && linked && /نفس النسب|نفس الكسر|same (?:fraction|percentage|proportion)|هەمان ڕێژە/u.test(q)) {
-        fractions = requestedFractions(previous);
-    }
-    if (!waterLitres || !Number.isFinite(waterLitres) || fractions.length !== 1) return;
-    const [numerator, denominator] = fractions[0];
+    // Inherit a fraction only for a literal “same fraction” follow-up. A new
+    // supplied share, even if it cannot be parsed, must never be replaced by history.
+    const same = linked && sameFraction.test(q) && !/[٪%/]|\b(?:half|third|fourth|quarter|fifth|tenth|percent)\b|ثلث|ربع|نصف|خمس|چارەک|نیوە/u.test(q);
+    const fraction = same ? portionIn(previous, false) : portionIn(q, linked);
+    if (!waterLitres || !Number.isFinite(waterLitres) || !fraction) return;
+    const [numerator, denominator] = fraction;
     if (!(numerator > 0 && denominator > 0 && numerator <= denominator)) return;
     const exact = waterLitres * numerator / denominator;
     if (!Number.isFinite(exact)) return;

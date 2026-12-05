@@ -17,6 +17,10 @@ describe("explicit water-change arithmetic", () => {
         expect(waterChangeMathReply(result!, "ckb")).toBe("60 × (1/4) = 15 لیتر.");
     });
     it.each([
+        ["حوضي بيه ٨٠ لتر مي. أغير ثلثين المي، شكد أسحب؟", 53.333],
+        ["My tank holds 80 litres. How much is a three-quarter water change?", 60],
+        ["My tank holds 75 litres. I plan to replace two thirds of the water. How many litres?", 50],
+        ["حەوزەکەم ٨٠ لیتری ئاو دەگرێت. ئەگەر سێ چارەک بگۆڕم، چەند لیتر دەبێت؟", 60],
         ["حوضي بيه ٧٥ لتر مي. إذا أبدل خُمس المي شكد أسحب؟", 15],
         ["حجم المي الفعلي ٤٣٫٥ لتر. إذا أغير ٢٠٪ شكد يطلع؟", 8.7],
         ["My aquarium contains 62 liters. How much water do I remove for a 15 percent change?", 9.3],
@@ -29,6 +33,17 @@ describe("explicit water-change arithmetic", () => {
         expect(calc("Same fraction, how much?", [user(en), user("What filter do you sell?")])).toBeUndefined();
     });
     it.each([
+        "حوضي بيه ٨٠ لتر مي، البارحة بدلت ٢٠٪، اليوم شكد أبدل؟",
+        "حوضي بيه ٨٠ لتر مي، ما أريد أبدل ربع المي. شكد أسحب حتى أسوي صيانة؟",
+        "My tank holds 80 litres. How much water do I change to lower pH by 10%?",
+        "My tank holds 80 litres. My filter display reads 20%. How much water should I change?",
+        "My tank holds 80 litres. My friend can replace 20%. How much should I change today?",
+        "My tank holds 80 litres. I usually replace a quarter. How much should I change today?",
+        "حوضي بيه ٨٠ لتر مي. جنت أغير ربع المي. هسه شكد أبدل؟",
+        "My tank holds 80 litres. Yesterday I did a three-quarter water change. How much water do I change today?",
+        "My tank holds 80 litres. I don't want to replace a quarter. How much water should I change?",
+        "حەوزەکەم ٨٠ لیتری ئاو دەگرێت. دوێنێ چارەکێکی گۆڕیم، ئەمڕۆ چەند بگۆڕم؟",
+        "حەوزەکەم ٨٠ لیتری ئاو دەگرێت. نامەوێت چارەک بگۆڕم. چەند لیتر دەبێت؟",
         "My tank holds 80 litres. How much medicine should I use if I change one quarter?",
         "My tank holds 80 litres. How much water should I change for a sick fish?",
         "My tank holds 80 litres. How much water for a change?",
