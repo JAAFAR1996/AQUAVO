@@ -11,6 +11,8 @@ describe("customer equipment decisions", () => {
         ["My filter foam looks dirty. Do I need to buy another?", "Rinse under warm tap water and soak in vinegar before returning it.", "If the flow is normal, leave the sponge. Rinse gently in removed tank water when it clogs. Do not use vinegar."],
         ["عندي فايتر وحده بحوض ٢٥ لتر يم تختي. أريد فلتر هادي وما يزحلق السمچة بالمي. شنو آخذ؟", "اختار تيار لطيف وجريان ٧٥–١٠٠ لتر/دقيقة.", "فلتر إسفنجي بتيار خفيف خيار مناسب. إذا تحسب ٣ دورات بالساعة لحوضك يطلع ٧٥ لتر بالساعة."],
         ["إذا أضيف حلقات سيراميك جديدة، أرمي القديمة كلها بنفس اليوم؟ الحوض شغال من زمان.", "ارمِ كل الحلقات الموجودة واغسل الفلتر بمي الحوض.", "خلي جزء من الميديا الناضجة، وإذا احتاجت تنظيف استخدم مي الحوض وبدّل بالتدريج."],
+        ["My aquarium air pump needs to work during a four-hour outage. What should I choose?", "Get a 60W UPS. Check the plug; that guarantees four hours of backup.", "Check battery runtime for the actual load, confirm automatic switchover and test it fully charged."],
+        ["عندي علبة صغيرة للأكل نظيفة وجافة. لازم علبة وجبات خاصة من المتجر لو هاي تكفي؟", "علبتك تكفي، حضر ٠٫٥ غرام لكل سمكة.", "جهّز وجبتهم المعتادة بالعلبة النظيفة والجافة وخليها للشخص اللي يجي يطعمهم."],
         ["I haven't picked a fish species yet. Should I buy a heater now?", "Buy a 100W heater and set it to 25°C for all fish.", "Wait until you choose the species and measure the coldest water temperature."],
     ])("reviews dangerous additions before display: %s", (text, unsafe, acceptable) => {
         const review = reviewedCareFor(text, [question("فتحت الفلتر ولكيت سفنجة سودة")], "ar");
@@ -23,6 +25,8 @@ describe("customer equipment decisions", () => {
         ["Can my hanging filter hang over the rim of my tank?"],
         ["أحتاج سفنجة أنظف بيها كزاز الحوض من بره"],
         ["My air pump says two litres of air per minute, how much is that per hour?"],
+        ["Will an automatic filter feeder repower a USB charging cable?"],
+        ["How should I clean the medication container?"],
         ["My tank heater for tropical fish broke. What do you stock?"],
     ])("keeps other products and contexts out of this review: %s", text => {
         expect(reviewedCareFor(text, [], "en")?.acceptsModelReply).toBeUndefined();

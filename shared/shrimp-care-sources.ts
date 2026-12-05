@@ -4,6 +4,8 @@ export const shrimpCareSources = {
     goldfishHousing: "https://kb.rspca.org.au/categories/companion-animals/fish/how-should-i-care-for-my-goldfish",
     fancyGoldfish: "https://ornamentalfish.org/what-we-do/advice-information/care-sheets/caresheets-coldwater-fish/how-to-look-after-fancy-goldfish/",
     goldfishHusbandry: "https://ornamentalfish.org/what-we-do/advice-information/care-sheets/caresheets-coldwater-fish/how-to-look-after-goldfish-in-an-aquarium-fishtank/",
+    portionedFood: "https://www.oase.com/en/aquarium/how-to-guides/what-to-do-before-during-after-a-vacation",
+    backupAir: "https://www.aquavoiq.com/products/hygger-rechargeable-air-pump-1-5w",
     tankSupport: "https://www.aquavoiq.com/products/yxl-003",
     aquariumEquipment: "https://www.rspca.org.uk/adviceandwelfare/pets/fish/environment",
     filterFlow: "https://www.aquavoiq.com/en/guides/filter-choice",

@@ -27,6 +27,18 @@ const equipment = {
         en: "For a gentle current, consider a sponge filter with adjustable air flow sized for the tank. Check the tank rating and whether the outlet can be softened. For water turnover, tank litres times turns per hour gives litres per hour. Air-pump output is a separate measurement.",
         ckb: "بۆ جۆگەیەکی هێواش، فلتەری ئیسفەنجی بە پەمپی هەوای ڕێکخراو هەڵبژاردەیەکە ئەگەر لەگەڵ قەبارەی حەوزەکەت بگونجێت. بۆ خولی ئاو، لیترەکانی حەوز لە ژمارەی خولەکان لە کاتژمێرێکدا بدە، وەڵامەکە لیتر لە کاتژمێرێکدایە. ڕێژەی هەوای پەمپ پێوانەیەکی ترە.",
     },
+    backupAir: {
+        source: shrimpCareSources.backupAir,
+        ar: "وقت القطع تحتاج هوائية مذكور بمواصفاتها أنها تشتغل على بطارية، أو هوائية مربوطة بـUPS مناسب. رقم الواط يبين الاستهلاك وما يثبت وجود بطارية أو مدة التشغيل. قبل تعتمد عليها، راجع مدة الموديل على التدفق المطلوب وجرّبها وهي مشحونة وتحت نفس الحمل. إذا لازم تشتغل تلقائياً، تأكد أن تبدّل للبطارية وحدها من تنقطع الكهرباء.",
+        en: "For an outage, choose an air pump rated to run on a battery or use a compatible UPS. A watt rating alone establishes neither a built-in battery nor its runtime. Check the model’s runtime for your load and test it fully charged at the intended flow. Verify automatic battery switchover if you need it to start unattended.",
+        ckb: "بۆ بڕانی کارەبا، پەمپێکی هەوا هەڵبژێرە کە بە پاتری کار بکات یان UPSی گونجاو بەکار بهێنە. ژمارەی وات بوونی پاتری یان ماوەی کارکردن ناسەلمێنێت. ماوەکە لە ڕێنمایی مۆدێلەکە بپشکنە و بە شەحنی تەواو و هەمان باری کار تاقی بکەوە. ئەگەر کەس لە ماڵ نییە، دڵنیابە خۆکارانە دەچێتە سەر پاتری.",
+    },
+    foodPortion: {
+        source: shrimpCareSources.portionedFood,
+        ar: "إذا أكو شخص يمر يطعّم السمچ، جهّز الوجبة المعتادة مسبقاً بعلبة أكل نظيفة وجافة وبيّن له وقتها. علبتك تكفي وما تحتاج جهاز أو علبة خاصة لهالغرض. كمية الأكل تعتمد على نوع السمچ وحجمه ونوع الأكل. إذا تغيّرت الخطة واحتجت معلف آلي، جرّب كمية كل وجبة قبل السفر.",
+        en: "If someone will feed the fish, pre-portion their usual meal in a clean, dry, food-safe container and label the feeding time. Your existing container is enough. Portions depend on the fish and food, so there is no universal gram dose per fish. If you later use a feeder, check the dispensed portions before leaving.",
+        ckb: "ئەگەر کەسێک دێت خواردن بدات بە ماسی، پشکی ئاساییان پێشتر لە قاپێکی پاک و وشکی خواردن ئامادە بکە و کاتەکە بنووسە. هەمان قاپ بەسە و پێویست بە ئامێر نییە. پشکەکە بە جۆر و قەبارەی ماسی و جۆری خواردنەکەوە بەستراوە. ئەگەر دواتر خواردەری خۆکار بەکار بهێنیت، پێش گەشت پشکەکانی تاقی بکەوە.",
+    },
     heater: {
         source: shrimpCareSources.aquariumEquipment,
         ar: "تگدر تأجّل شراء السخان إلى أن تختار نوع السمچ وتعرف أقل حرارة يوصلها المي عندك بالليل. قارنها بمجال الحرارة المناسب لهالنوع، وبعدها نختار حسب سعة الحوض وفرق الحرارة وتعليمات الموديل.",
@@ -35,7 +47,7 @@ const equipment = {
     },
 };
 
-type Topic = keyof typeof equipment;
+export type EquipmentSafetyTopic = keyof typeof equipment;
 const tank = /حوض|اكواريوم|\b(?:tank|aquarium)\b|حەوز/u;
 const stand = /طاول|ستاند|منضد|stand|desk|table|shelf|مێز/u;
 const projection = /بارز|يبرز|بروز|يطلع بره|طالع.{0,10}بره|overhang|(?:hang|stick|extend|project)(?:s|ing)? (?:past|off|out|over)|لە کەنارەکە دەردە/u;
@@ -46,6 +58,12 @@ const maintenance = /تنظيف|نظف|غسل|اغسل|اغير|تبديل|اس�
 const current = /تيار|يزحلق|جريان|تدفق|تدوير|\b(?:current|turnover|flow|gentle)\b|جووڵەی ئاو|جۆگە/u;
 const gentle = /فايتر|بيتا|تيار خفيف|تيار لطيف|يزحلق|يدفش|\b(?:betta|gentle|low.flow)\b|بێتا|هێواش/u;
 const unknownSpecies = /(?:ما|بعدني ما|بعد ما|مو|ماكو).{0,18}(?:اعرف|قررت|محدد|اخترت|ادري).{0,25}(?:نوع|سم[كچ])|نوع.{0,15}(?:مجهول|مو معروف)|(?:haven.t|not yet|undecided|unsure|don.t know).{0,28}(?:fish|species)|جۆری ماسی.{0,20}(?:دیاری نە|هەڵنەبژارد)/u;
+const airPump = /هوائي[هة]|هواي[هة]|مضخ[هة] (?:ال)?هوا|air pump|aerator|پەمپی هەوا/u;
+const backup = /بطاري|شحن|الوطني[هة]|كهرب|وقت القطع|\b(?:battery|outages?|power cut|power goes out|ups)\b|پاتری|بڕانی کارەبا/u;
+const backupDecision = /اريد|اشتري|تنصح|تبقى|قطع|معناه|يعني|تعمل|تشتغل|عندكم|\b(?:want|buy|choose|works?|run|last|mean|recommend)\b|بکڕم|کار بکات/u;
+const food = /اكل|السمچ|السمك|وجبات|وجبة|\b(?:food|feed|feeding|meal|portion)\b|خواردن/u;
+const portionPlan = /علب[هة]|اقسم|مقيس|اقس.?م.{0,9}وجبات|\b(?:container|portions?|pre.measure|pre.pack|pre.portion)\b|قاپ|پشک/u;
+const sitter = /يمر|يمرون|اخوي|الوالد|شخص|مسافر|اسافر|السفر|خاص[هة]|\b(?:sitter|dad|neighbou?r|friend|holiday|vacation|travel|trip|special)\b|گەشت|کەسێک/u;
 const heater = /سخان|هيتر|\bheater\b|گەرمکەر/u;
 
 function normalize(text: string): string {
@@ -54,7 +72,7 @@ function normalize(text: string): string {
 
 // Only inherit the subject of an immediate equipment follow-up. Maintenance of
 // aquarium glass, a light, or a pump is not maintenance of the biological sponge.
-function topicFor(q: string, previous: string): Topic | undefined {
+function topicFor(q: string, previous: string): EquipmentSafetyTopic | undefined {
     if (projection.test(q) && (stand.test(q) || tank.test(q) || stand.test(previous)) &&
         !/غطا|اضاء|انار|فلتر|\b(?:filter|lid|light|lamp)\b/u.test(q)) return "support";
     const aboutSponge = sponge.test(q) || (sponge.test(previous) && /^(?:اغسلها|انظفها|ابدلها|shall i (?:rinse|wash|replace) it|can i (?:rinse|wash) it)/u.test(q));
@@ -64,11 +82,15 @@ function topicFor(q: string, previous: string): Topic | undefined {
     if (mediaMaintenance && aboutSponge) return "sponge";
     if (filter.test(q) && current.test(q) && gentle.test(q)) return "flow";
     if (heater.test(q) && unknownSpecies.test(q)) return "heater";
+    const airContext = airPump.test(q) || (!filter.test(q) && airPump.test(previous) && /واط|watt|پاتری/u.test(q));
+    if (airContext && backup.test(q) && backupDecision.test(q) && !/العلبة|بالعلبة|يثب|included|in the box|پاکەت/u.test(q)) return "backupAir";
+    if (food.test(q) && portionPlan.test(q) && (sitter.test(q) || sitter.test(previous)) &&
+        !/منتهي|منتهية|صلاحية|expiry|expired|سەربەسەر/u.test(q)) return "foodPortion";
 }
 
 // For these narrow physical safety decisions a contradictory instruction should
 // not be streamed even when the answer also contains sound general advice.
-function supportsDecision(topic: Topic, reply: string): boolean {
+function supportsDecision(topic: EquipmentSafetyTopic, reply: string): boolean {
     const a = normalize(reply);
     if (topic === "support") {
         const unsupported = /(?:اقصى|ممكن|تقدر|تكدر|يصير|مسموح).{0,24}(?:بارز|يبرز|بروز|يطلع بره)|(?:overhang|hang over|sticking out).{0,22}(?:fine|acceptable|safe|okay)|(?:allow|permit).{0,24}overhang/u;
@@ -88,6 +110,16 @@ function supportsDecision(topic: Topic, reply: string): boolean {
         const perMinute = /(?:لتر|لیتر|\bl|lit(?:res?|ers?))\s*(?:\/\s*|بال|في ال|في |per |a )?(?:دقيق|خولەک|min)/u;
         return !perMinute.test(a) && /خفيف|لطيف|هوا.{0,12}ضبط|\b(?:gentle|adjustable|sponge filter)\b|هێواش/u.test(a);
     }
+    if (topic === "backupAir") {
+        const provenRuntime = /حسب.{0,15}(?:الحمل|التدفق|الموديل)|راجع.{0,20}(?:مد[ةه]|مواصف)|جرب|تاكد.{0,20}(?:مد[ةه]|سع[ةه]|بطاري)|ما (?:يحدد|يكفي|يثبت|يعني)|\b(?:test|check|verify|depends|cannot|doesn.t (?:prove|mean))\b|تاقی بکەوە|ناسەلمێنێت/u;
+        const promisesRuntime = /يضمن|مضمون.{0,15}(?:ساع|المد[ةه])|guarantees?.{0,25}(?:runtime|hours?)|(?:will|definitely).{0,12}last.{0,18}hours?/u;
+        const speculativeBattery = /(?:تحتاج|يكفي|require|need).{0,22}\p{N}.{0,12}(?:امبير|ah|amp.?hours?)/u;
+        return /بطاري|\b(?:batter[a-z]*|ups)\b|پاتری/u.test(a) && provenRuntime.test(a) && !speculativeBattery.test(a) && !promisesRuntime.test(a);
+    }
+    if (topic === "foodPortion") {
+        const dose = /(?:\p{N}+(?:[.,٫]\p{N}+)?|half a|one|نص|نصف)\s*(?:غرام|جرام|گرام|غ|جم|g(?:rams?)?)\s*(?:لكل|للس?م|per\b|\/|بۆ هەر)/u;
+        return !dose.test(a) && /علب[هة]|حص[هة]|وجبتهم|وجبات|وجبة|\b(?:portion|container|usual meal)\b|پشک|قاپ/u.test(a);
+    }
     return !/[\p{N}]+\s*(?:°|[cC]\b|درج[ةه]|watts?|واط|پلە)/u.test(a) &&
         /انتظر|اجل|تاجل|يعتمد|يتوقف|حدد|تختار|\b(?:wait|choose|depends|species first)\b|دوا بخە|هەڵبژێر/u.test(a);
 }
@@ -97,7 +129,7 @@ export function reviewEquipment(message: string, previous: string, language: Loc
     if (!topic) return;
     const rule = equipment[topic];
     return {
-        equipmentSafety: true,
+        equipmentSafety: topic,
         guidance: rule[language],
         fallbackGuidance: rule[language],
         sources: [rule.source],

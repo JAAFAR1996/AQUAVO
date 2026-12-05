@@ -10,11 +10,11 @@ function normalized(s: string) {
         .replace(/[٠-٩]/gu, c => String(c.charCodeAt(0) - 1632));
 }
 
-const essentials = [
+const essentials: Array<{ query: string; name: RegExp; ar: string; en: string; testFor?: CatalogRequest["testFor"] }> = [
     { query: "فلتر", name: /فلتر|فلاتر|\bfilter\b/iu, ar: "فلتر مناسب للحوض", en: "a filter with a verified tank-size rating" },
     { query: "مزيل كلور", name: /مزيل|مكيف|معالج.*(?:مي|ماء)|conditioner|dechlorinator/iu, ar: "مكيّف لمي الحنفية حسب الملصق", en: "a conditioner suited to the tap water" },
-    { query: "اختبار", qualifiers: ["أمونيا"], name: /امونيا|ammonia/iu, ar: "فحص أمونيا", en: "an ammonia test" },
-    { query: "اختبار", qualifiers: ["نتريت"], name: /نتريت|نيتريت|nitrite/iu, ar: "فحص نتريت", en: "a nitrite test" },
+    { query: "اختبار", testFor: ["ammonia"], name: /امونيا|ammonia/iu, ar: "فحص أمونيا", en: "an ammonia test" },
+    { query: "اختبار", testFor: ["nitrite"], name: /نتريت|نيتريت|nitrite/iu, ar: "فحص نتريت", en: "a nitrite test" },
 ];
 
 function alreadyOwned(name: RegExp, questions: string[]) {
@@ -48,7 +48,7 @@ export async function quoteStartupEssentials(message: string, history: Turn[], f
         .find(Boolean);
     const size = litres ? Number(litres[1] ?? litres[2]) : undefined;
     const needed = essentials.filter(e => !alreadyOwned(e.name, questions));
-    const lookups = await Promise.all(needed.map(slot => search({ query: slot.query, qualifiers: slot.qualifiers,
+    const lookups = await Promise.all(needed.map(slot => search({ query: slot.query, testFor: slot.testFor,
         ...(slot.query === "فلتر" && size ? { litres: size } : {}), cheapest: true })));
     const english = locale === "en";
     const lines: string[] = [];
@@ -60,6 +60,11 @@ export async function quoteStartupEssentials(message: string, history: Turn[], f
         const options = (lookups[i].data ?? []).flatMap(offer => offer.options.map(option => ({ offer, option })))
             .filter(({offer, option}) => option.stock > 0 && option.price > 0 && (slot.query !== "فلتر"
                 || (size && option.tankSize && !/إسفنج|اسفنج|هوائي|sponge|air.driven/iu.test(offer.name))));
+        // A verified multi-parameter kit can cover two needs in the same basket.
+        // Different selectable tests on one parent listing still count separately.
+        const alreadyIncluded = options.some(({ offer, option }) =>
+            products.some(item => item.id === offer.id && item.options[0].variantId === option.variantId && item.options[0].label === option.label));
+        if (lookups[i].success && alreadyIncluded) continue;
         const choice = options.sort((a, b) => a.option.price - b.option.price)[0];
         if (!lookups[i].success || !choice) {
             missing.push(label);

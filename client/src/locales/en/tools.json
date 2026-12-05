@@ -983,6 +983,8 @@
       "goldfishHousing": "Goldfish housing and water quality (RSPCA Australia)",
       "fancyGoldfish": "Fancy goldfish temperature (OATA)",
       "goldfishHusbandry": "Adult goldfish housing (OATA)",
+      "portionedFood": "Fish feeding while away (OASE)",
+      "backupAir": "Backup air pump specifications (AQUAVO)",
       "tankSupport": "Full support for a rimless tank (AQUAVO)",
       "aquariumEquipment": "Filter maintenance and aquarium heating (RSPCA)",
       "filterFlow": "Choosing a filter and water turnover (AQUAVO)",

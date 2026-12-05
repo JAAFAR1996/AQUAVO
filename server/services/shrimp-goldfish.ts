@@ -24,7 +24,7 @@ function normalize(text: string): string {
 // is not enough evidence to publish a definitive stocking assessment.
 function smallTankLitres(text: string): number | undefined {
     if (/بدل|تبديل|الحوضين|حوضين|راح|انوي|افكر|اخطط|ناوي|ل?كل سم|لكل (?:كولد|گولد)|للواحد|سابق|كان عندي|كانوا|نقلت|مو بحوض|مو حوض|ما عندي|مو \d|من حوض|اكو حوضين|مو عشرة|گالون|غالون|جالون|گالۆن|غدا|\b(?:change|replac\w*|buy|plan|upgrade|another|will|want|new|from|used to|not|hypothetical|per|each|gallons?|gal)\b|دەگۆڕم|دەمەوێت|بۆ هەر/u.test(text)) return;
-    const q = text.replace(/(?:عشرة|عشره|\bten\b|دە)\s+(?=ل[یي]?تر|lit(?:re|er)|l\b)/gu, "10 ");
+    const q = text.replace(/(?:عشر[ةه]?|\bten\b|دە)\s+(?=ل[یي]?تر|lit(?:re|er)|l\b)/gu, "10 ");
     const litres = /\d+(?:\.\d+)?[\s-]*(?:ل[یي]?تر|lit(?:re|er)s?\b|l\b)/gu;
     if ([...q.matchAll(litres)].length !== 1) return;
     const beforeUnit = /(?:حوض(?:ي|ه|نا|ەکەم)?|حەوز(?:ەکەم|ێکی|ی)|tank|aquarium)\s+(?:(?:حجمه|سعته|مالتي|is|holds)\s+)?(\d+(?:\.\d+)?)\s*(?:ل[یي]?تر|l\b|lit(?:er|re)s?\b)/u;
@@ -40,7 +40,9 @@ const action = /افحص|فحص|اختبر|تحقق|قيس|شغل|خلي|حاف�
 const noCrowding = /(?:مو|مش|غير|ليس|ماني)\s+(?:ب?م?زدحم|ضيق|صغير)|(?:ماكو|ما في)\s+(?:زحم|ازدحام)|\b(?:not|never|isn.t)\s+(?:too small|overcrowded|overstocked|cramped)|قەرەباڵغ نییە/u;
 const noWaterAction = /(?:ما (?:تحتاج|يحتاج|تطلب)|لا (?:تحتاج|تفحص|تفعل|تشغل)|بدون فحص)|\b(?:don.t|do not|no need|skip|unnecessary|unneeded)\b|پێویست نییە/u;
 const heatUnit = /°\s*[cمکسس]?|\b(?:celsius|degrees)\b|درج[ةه]|پلە/u;
-const observedOrDiscouraged = /(?:قست|قراء[ةه]|واصل[ةه]?|اذا (?:هسه|حرار|المي|كانت)|لا (?:ترفع|تضبط|تخلي|توصل)|مو هدف|تجنب|\b(?:current(?:ly)?|reading|reads|measured|avoid|don.t (?:heat|raise|aim)|do not (?:heat|raise|aim))\b|ئێستا|مەیگەیەنە)/u;
+const observedOrDiscouraged = /قست|قراء[ةه]|واصل[ةه]?|اذا (?:هسه|حرار|المي|كانت)|لا (?:ترفع|تضبط|تخلي|توصل)|مو هدف|تجنب|\b(?:current(?:ly)?|reading|reads|measured|avoid|(?:don.t|do not) (?:heat|raise|aim|set))\b|ئێستا|مەیگەیەنە/u;
+const heatingTarget = /[ات]ضبط|[ات]رفع|[ت]?خلي(?:ها|ه)?|استهدف|المناسب[ةه]?|الهدف|\b(?:aim|set|target|raise|recommended|ideal)\b/u;
+const temperatureContext = new RegExp("(?<observed>" + observedOrDiscouraged.source + ")|" + heatingTarget.source, "gu");
 const degrees = /(?<![\d.])(\d{2}(?:\.\d+)?)(?![\d.])(?!\s*(?:ل[یي]?تر|lit(?:er|re)|l\b|gallons?|سمچ|fish|سم\b|cm\b|واط|watts?|w\b))/gu;
 
 // For one confirmed small tank, withhold the draft until the crowding warning,
@@ -58,8 +60,11 @@ export function coversSmallGoldfishTank(reply: string): boolean {
         for (const match of clause.matchAll(degrees)) {
             const value = Number(match[1]);
             const celsius = fahrenheit ? (value - 32) * 5 / 9 : value;
+            // A later instruction in the same sentence can override an earlier measured reading.
+            const context = [...clause.slice(0, match.index).matchAll(temperatureContext)].at(-1);
+            if (context?.groups?.observed) continue;
             if (celsius >= 15 && celsius <= 24) suitableTarget = true;
-            if (celsius > 24 && celsius <= 48 && !observedOrDiscouraged.test(clause.slice(0, match.index))) return false;
+            if (celsius > 24 && celsius <= 48) return false;
         }
     }
     return suitableTarget;
@@ -78,8 +83,8 @@ const evidence = {
     },
 };
 
-// Use a count only if the customer put it immediately before the species name.
-const fishCount = new RegExp(`(?:^|[^\\p{L}\\d.])([1-9]\\d*|عشر[ةه]?|ten|دە)\\s+(?:${goldfish.source})`, "gu");
+// Use a count only if it directly describes the species, e.g. «١٠ سمچات گولد فش».
+const fishCount = new RegExp(`(?:^|[^\\p{L}\\d.])([1-9]\\d*|عشر[ةه]?|ten|دە)\\s+(?:سم[كچ]ات\\s+)?(?:${goldfish.source})`, "gu");
 function stockingSummary(question: string, litres: number, locale: Locale): string {
     const counts = [...question.matchAll(fishCount)];
     const digits = new Intl.NumberFormat(locale, { useGrouping: false, numberingSystem: locale === "ar" ? "arab" : locale === "ckb" ? "arabext" : "latn" });

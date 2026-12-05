@@ -1,5 +1,11 @@
 import type { Locale } from "../../shared/i18n/locales.js";
-import { formatOfferPrice, type AssistantOffer } from "./assistant-catalog.js";
+import {
+    catalogMeasurements,
+    formatOfferPrice,
+    pricedOfferSummary,
+    type AssistantOffer,
+    type CatalogRequest,
+} from "./assistant-catalog.js";
 
 const digits = (s: string) => s.replace(/[٠-٩۰-۹]/gu, c => String(c.charCodeAt(0) - (c < "۰" ? 0x660 : 0x6f0)))
     .replace(/[,٬](?=\d{3}(?:\D|$))/gu, "").replace(/٫/gu, ".");
@@ -11,6 +17,45 @@ const shopping = /ميزانيت|ميزانيتي|اريد.*(?:شي|قطعه)|م
 
 export function isShoppingTurn(message: string): boolean {
     return shopping.test(message);
+}
+
+// Use a direct quote only when the current search selected a single sellable
+// variant by its own measurement. Parent titles can list other sizes and prices.
+export function exactOptionQuote(
+    message: string,
+    locale: Locale,
+    request: CatalogRequest,
+    offers: AssistantOffer[],
+): string | undefined {
+    if (offers.length !== 1 || request.measurements?.length !== 1 || request.anyMeasurements?.length
+        || request.budget || request.cheapest || request.dealsOnly || request.litres || request.footprint) return;
+    const [offer] = offers;
+    const [option] = offer.options;
+    const [size] = request.measurements;
+    if (!offer.hasVariants || offer.options.length !== 1 || !option.label
+        || !catalogMeasurements(option.label).includes(size)
+        || option.stock <= 0 || !(option.price > 0)) return;
+
+    const text = digits(message.normalize("NFKC")).toLowerCase().replace(/[أإآ]/gu, "ا").replace(/[ً-ْ]/gu, "");
+    const asksForOption = /سعر|بشكد|بكم|بجم|متوفر|توفر|موجود|اريد (?:طول|قياس|مقاس)|\b(?:price|cost|available|in stock|how much|switch to|change to)\b/u;
+    const anotherTask = /شلون|ليش|يناسب|مناسب|ينفع|يركب|رابط|استعمل|استخدم|تنصح|ترشح|شنو الفرق|شنو اشتري|شحن|توصيل|ضمان|خصم|كوبون|ميزاني|السله|السلة|مجموع|احسب|كمي[ةه]|[\p{L}]+تين(?:\s|$)|حبتين|قطعتين|ثنين|اثنين|ثلاث|اربع|خمس|ست[هة]|سبع|ثمان|تسع|عشر|بدون (?:سعر|منتج)|(?:لا|ما) (?:اريد|تذكر|تكتب|ترشح|تعرض)|\b(?:why|how to|can i|does it|fit|suitable|recommend|budget|total|quantity|pieces|both|two|three|four|shipping|delivery|warranty|discount|coupon|without|do not|don't)\b/iu;
+    if (!asksForOption.test(text) || anotherTask.test(text)) return;
+
+    // A second numeric value or an additional item can require a quantity,
+    // budget or comparison. Keep that whole question on the conversational path.
+    const askedNumbers = text.match(/\d+(?:\.\d+)?/gu) ?? [];
+    const sizeNumbers = size.match(/\d+(?:\.\d+)?/gu) ?? [];
+    if (askedNumbers.length && askedNumbers.join("/") !== sizeNumbers.join("/")) return;
+    if (/\sو(?!(?:نص|نصف|حده|حدها|حدة|احد|سعر|شكد|بشكد|متوفر|موجود|توفر|اذا)(?:[\p{L}]*)(?=[\s؟?،,.]|$))[\p{L}]{2,}|\band (?!price|availability|in stock)\w/iu.test(text)) return;
+
+    const quoted = pricedOfferSummary(offers, locale);
+    if (!/(?:الاطول|الاقصر|longer|shorter).{0,20}(?:اغلى|الاغلى|ارخص|cheaper|more expensive)/iu.test(text)) return quoted;
+    const comparison = {
+        ar: "الطول وحده ما يحدد السعر. حتى أقارن بين الخيارين أحتاج سعر كل واحد.",
+        en: "Length alone does not establish the price. A comparison needs the price of each option.",
+        ckb: "درێژی بە تەنیا نرخ دیاری ناکات. بۆ بەراوردکردن نرخی هەردوو هەڵبژاردە پێویستە.",
+    };
+    return quoted + "\n" + comparison[locale];
 }
 
 export interface ShoppingReview {

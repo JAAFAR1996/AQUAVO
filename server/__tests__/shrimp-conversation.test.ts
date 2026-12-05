@@ -283,6 +283,36 @@ describe("شريمب على مساري المحادثة", () => {
         });
         expect(res.body.data.products[0]).toMatchObject({ slug: "yee-filter", price: "54900", priceDisplay: "54,900 د.ع", image: "/filters/yee.webp" });
     });
+    it("answers a box-contents question from the exact sold-out option without offering unrelated accessories", async () => {
+        deps.search.mockResolvedValue({ success: true, data: [], unavailable: [{
+            name: "هوائية قابلة للشحن", label: null, specifications: { "محتويات العبوة": "صوندة واحدة وحجر واحد" },
+        }] });
+        const answer = await sendMessage("إذا اشتري هوائية للشحن أحتاج وياها حجر هوا وصوندة، لو يجن داخل العلبة؟ أريد أعرف شنو المؤكد.");
+        expect(answer.text).toContain("صوندة واحدة وحجر واحد");
+        expect(answer.text).toContain("نافد");
+        expect(answer.products).toEqual([]);
+        expect(answer.answerSource).toBe("store");
+    });
+    it("treats per-order delivery charges as a store policy question and does not look up the ordered items", async () => {
+        const result = await sendMessage("أني ببغداد وأريد قطعتين بنفس الطلب. أجرة التوصيل تنحسب عالطلب كله لو مرتين؟ شكد تطلع حسب الموقع هسه؟");
+        expect(result.answerSource).toBe("store");
+        expect(result.text).toContain("إتمام الطلب");
+        expect(deps.search).not.toHaveBeenCalled();
+    });
+    it("withholds unsupported prices in the stream and emits only the corrected, verified offer", async () => {
+        deps.provider.mockReturnValue(true);
+        deps.search.mockResolvedValue({ success: true, data: [product] });
+        deps.stream.mockImplementation(async function* () { yield "سعر القطعة 900 "; yield "دينار."; });
+        deps.chat.mockResolvedValueOnce({ choices: [{ message: { content: "الفلتر المتوفر [[item:1]]." } }] });
+        const events = [];
+        for await (const event of sendMessageStream("بشكد فلتر YEE وشلون أختاره؟")) events.push(event);
+        const chunks = events.flatMap(event => event.type === "chunk" ? [event.text] : []);
+        expect(chunks).toHaveLength(1);
+        expect(chunks[0]).toContain("54,900");
+        expect(chunks[0]).not.toContain("القطعة 900");
+        expect(events.at(-1)).toMatchObject({ type: "done", answerSource: "model", products: [{ name: product.name }] });
+        expect(deps.chat).toHaveBeenCalledTimes(1);
+    });
     it("keeps structured store data bounded without cutting a price or mixing in the customer's text", async () => {
         deps.provider.mockReturnValue(true);
         deps.search.mockResolvedValue({ success: true, data: [product, { ...product, name: "x".repeat(14_000) }] });

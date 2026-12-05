@@ -5,7 +5,7 @@ import { toAssistantOffer, type CatalogRequest } from "../services/assistant-cat
 const query = "أول مرة أسوي حوض، عندي ٤٠ ألف وحوض ٤٠ لتر فارغ. شنو أشتري أول شي قبل السمچ؟";
 const base = { currency: "IQD", stock: 1, price: "4000", hasVariants: false } as Parameters<typeof toAssistantOffer>[0];
 const search = async (request: CatalogRequest) => {
-    const name = request.query + " " + (request.qualifiers?.join(" ") ?? "");
+    const name = request.query + " " + (request.testFor?.join(" ") ?? "");
     const found = toAssistantOffer({ ...base, id: name, name, slug: "item", price: request.query === "مزيل كلور" ? "5000" : "12000" }, {query:""});
     return { success: true, data: found ? [found] : [] };
 };
@@ -23,4 +23,17 @@ it("does not turn a partial or unavailable starter quote into a complete priced 
     expect(result?.products).toEqual([]);
     expect(result?.text).not.toContain("0 د.ع");
     expect(await quoteStartupEssentials("عندي حوض بحري جديد شنو اشتري اول شي ضمن ميزانيتي 40 ألف",[],"ar",search)).toBeUndefined();
+});
+
+it("uses option-level analytes and charges once for a single kit covering both tests", async () => {
+    const requests: CatalogRequest[] = [];
+    const kit = toAssistantOffer({ ...base, id: "multipanel", slug: "multipanel", name: "فحص أمونيا ونتريت", price: "3000" }, { query: "" })!;
+    const quote = await quoteStartupEssentials(query, [], "ar", async request => {
+        requests.push(request);
+        return { success: true, data: request.testFor ? [kit] : [] };
+    });
+    expect(requests.flatMap(r => r.testFor ?? [])).toEqual(["ammonia", "nitrite"]);
+    expect(quote?.products).toHaveLength(1);
+    expect(quote?.text).toContain("3,000");
+    expect(quote?.text).not.toContain("6,000");
 });

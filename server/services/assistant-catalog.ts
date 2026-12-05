@@ -9,8 +9,8 @@ import { isVariantPurchasable } from "../../shared/variant-commerce.js";
 const equipment = [
     ["خرطوم هواء", "صوندة هوا", "صوندة هواء", "صونده هوا", "صونده هواء", "خرطوم هوا", "أنبوب هواء", "airline tubing", "air hose", "airline tube"],
     ["حجر هواء", "حجر هوا", "حجرين هوا", "حجرين هواء", "air stone", "airstone"],
-    ["حجر بركاني", "حجارة بركانية", "صخر بركاني", "lava rock", "volcanic rock"],
-    ["صندوق ولادة", "صندوق ولادة وحماية", "صندوق عزل", "صندوق تفريخ", "شبكة عزل", "حاضنة هوائية لصغار", "breeder box", "breeding box"],
+    ["حجر بركاني", "الحجر البركاني", "حجارة بركانية", "صخر بركاني", "lava rock", "volcanic rock"],
+    ["صندوق ولادة", "صندوق ولادة وحماية", "صندوق عزل", "صندوق تفريخ", "شبكة عزل", "حاضنة هوائية لصغار", "حاضنة أكريليك لصغار", "breeder box", "breeding box"],
     ["مغذي أسماك", "معلف آلي", "معلفة آلية", "معلفات آلية", "مغذي أوتوماتيكي", "automatic feeder", "fish feeder"],
     ["حلقة تغذية", "حلقة إطعام", "feeding ring"],
     ["مضخة هواء", "مضخة هوا", "هوائية", "هوائيه", "air pump"],
@@ -103,6 +103,8 @@ export interface CatalogRequest {
     budget?: { iqd: number; exclusive: boolean };
     footprint?: [number, number];
     rechargeable?: boolean;
+    color?: string;
+    publishedDimensions?: boolean;
 }
 
 type CatalogIntent = { kind: "none" | "clarify" } | { kind: "search"; request: CatalogRequest };
@@ -160,7 +162,7 @@ const latinStop = new Set("what which how much is are do you have sell price cos
 
 // Option sizes are matched as whole measurements. 5–8 cm must not match
 // 3–5 cm, a parent range, or the last digit of a different option.
-function catalogMeasurements(text: string): string[] {
+export function catalogMeasurements(text: string): string[] {
     const units: Record<string, string> = { سم: "cm", ملم: "mm", كغم: "kg", كغ: "kg", كيلوغرام: "kg", غرام: "g", متر: "m" };
     const value = text.toLowerCase().normalize("NFKC").replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 1632))
         .replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 1776)).replace(/[–—]/g, "-").replace(/متر (?:ونص|ونصف)/g, "1.5 متر");
@@ -174,13 +176,25 @@ function catalogMeasurements(text: string): string[] {
 export function readBudget(message: string) {
     const input = message.toLowerCase().replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 1632))
         .replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 1776));
-    const amounts = /(بميزاني[ةه]|ميزانيتي|ميزانيه|ميزانية|عندي|حدي|ضمن|تحت|بحدود|ما يتجاوز|ما يزيد عن|أقل من|اقل من|under|less than|up to|budget(?: of)?)[\s:]+(?:الـ?)?([0-9]+(?:[,٬][0-9]{3})*(?:[.٫][0-9]+)?)\s*(آلاف|الاف|ألف|الف|هەزار|k(?![a-z]))?\s*(د\.?ع|دينار|دینار|iqd)?(?![\d.٫])/giu;
+    const amounts = /(بميزاني[ةه]|ميزانيتي|ميزانيه|ميزانية|عندي|حدي|ضمن|تحت|بحدود|ما يتجاوز|ما يزيد عن|أقل من|اقل من|under|less than|up to|budget(?: of)?)[\s:]+(?:الـ?)?([0-9]+(?:[,٬][0-9]{3})*(?:[.٫][0-9]+)?)(?![\d]|[.٫]\d)\s*(آلاف|الاف|ألف|الف|هەزار|k(?![a-z]))?\s*(د\.?ع|دينار|دینار|iqd)?/giu;
     const match = Array.from(input.matchAll(amounts)).filter(m => m[1] !== "عندي" || m[3] || m[4]).at(-1);
     if (!match || /\$|€|دولار|يورو|\b(?:usd|eur|dollars?|euros?)\b/i.test(input)) return;
     const iqd = Number(match[2].replace(/[,٬]/g, "").replace(/٫/g, ".")) * (match[3] ? 1000 : 1);
     if (!Number.isSafeInteger(iqd) || iqd <= 0) return;
     return { remaining: input.slice(0, match.index) + " " + input.slice(match.index + match[0].length),
         budget: { iqd, exclusive: /أقل من|اقل من|تحت|under|less than/i.test(match[1]) } };
+}
+
+function describesTapWaterConditioner(text: string): boolean {
+    return /(?:سائل|قطرات|محلول|liquid|drops)/u.test(text)
+        && /(?:الحنفيه|الصنبور|الحنفي|الاساله|tap water)/u.test(text)
+        && /(?:قبل|تبديل|تغيير|تجهيز|تهيئ|اعالج|prepare|before|water change)/u.test(text)
+        && !/(?:فحص|اختبار|قياس|صبغ|تنظيف|دواء|علاج|test|measure|cleaner|medication)/u.test(text);
+}
+
+export function asksAboutPackageContents(message: string): boolean {
+    const text = normalize(message);
+    return /محتويات|داخل (?:العلبه|العبوه|القوطيه)|شنو (?:الي |اللي )?(?:يجي|تجي|داخلها)|(?:يجي|تجي|يجن|ويجي|بيها|ياها).{0,14}(?:وياه|وياها|بالعلبه)|(?:وياه|وياها) (?:غطا|اكسسوارات|ملحقات)|in (?:the )?box|what.{0,12}included|ناو پاکەت/u.test(text);
 }
 
 function catalogSubject(message: string): CatalogRequest | undefined {
@@ -198,12 +212,14 @@ function catalogSubject(message: string): CatalogRequest | undefined {
     }).find(Boolean);
     const breedingBox = /(?:صندوق|شبك[هة])(?:\s+\S+){0,10}\s+(?:للولاد|للتفريخ|عزل|للعزل)/u.test(text)
         ? equipment.find(group => group[0] === "صندوق ولادة") : undefined;
-    const family = explicitFamily || breedingBox || groups.find(group => group[0] !== "حوض") || groups[0];
+    const tapConditioner = describesTapWaterConditioner(text) && !groups.some(([name]) => name !== "حوض" && name !== "مزيل كلور")
+        ? equipment.find(group => group[0] === "مزيل كلور") : undefined;
+    const family = explicitFamily || breedingBox || tapConditioner || groups.find(group => group[0] !== "حوض") || groups[0];
     const testFor = family?.[0] === "اختبار" ? requestedTests(text) : [];
     const types = family?.[0] === "ميزان حرارة" ? thermometerTypes(text) : [];
     const isTypeWord = (term: string) => types.some(type => thermometerLabels[type].some(alias => hasWord(term, alias)));
     const latin = (text.match(/[a-z]+[a-z0-9-]*/g) ?? []).filter(term =>
-        !latinStop.has(term) && !(testFor.some(type => testTargets[type].includes(term))) && !isTypeWord(term) && !equipment.some(group => group.includes(term)));
+        (!tapConditioner || isCatalogModelCode(term)) && !latinStop.has(term) && !(testFor.some(type => testTargets[type].includes(term))) && !isTypeWord(term) && !equipment.some(group => group.includes(term)));
     const watts = text.match(/(?:^|\s)(\d{1,4})\s*(?:واط|وات|watts?|w)(?=\s|$)/);
     const volume = text.match(tankVolume);
     const dealsOnly = dealWords.test(text);
@@ -232,7 +248,7 @@ function catalogSubject(message: string): CatalogRequest | undefined {
         ...(types.length ? { thermometerTypes: types } : {}),
         ...(testFor.length ? { testFor } : {}),
         ...(tableSize ? { footprint: [Number(tableSize[1]), Number(tableSize[2])] as [number, number] } : {}),
-        ...(family?.[0] === "مضخة هواء" && /للشحن|قابل.{1,4}للشحن|تبقى تشتغل|وقت (?:القطع|قطع)|rechargeable|battery.backup/u.test(text) ? { rechargeable: true } : {}),
+        ...(family?.[0] === "مضخة هواء" && /للشحن|قابل.{1,4}للشحن|تبقي تشتغل|(?:تطفي|تنقطع) الكهرب|وقت (?:القطع|قطع)|rechargeable|battery.backup/u.test(text) ? { rechargeable: true } : {}),
         qualifiers: browse ? [] : [...new Set([...latin, ...brandTokens, ...details, ...(watts ? [watts[1] + "w"] : [])])],
         litres: family && sizeDependentFamily(family[0]) && volume ? Number(volume[1]) : undefined,
         ...(budget ? { budget: budget.budget } : {}),
@@ -248,7 +264,9 @@ function requestedLengthOption(message: string, text: string, history: readonly 
     const subject = catalogSubject(message);
     const isSpecificFamily = equipment.some(group => group[0] === subject?.query);
     const priceOrStock = priceQuestion.test(text) || /توفر|متوفر|الاطول|الاقصر|اريد طول/.test(text);
-    if (!isSpecificFamily && !priceOrStock) return;
+    const selectingOption = /اختار (?:طول|مقاس)|صوندتين سوه|choose (?:a |one )?(?:length|size)/u.test(text);
+    const commercial = priceOrStock || storeQuestion.test(text) || hasDialectPriceQuestion(text);
+    if (!commercial && (!isSpecificFamily || (care.test(text) && !selectingOption))) return;
     const previousSubject = isSpecificFamily ? undefined : [...history].reverse().filter(t => t.role === "user")
         .map(t => catalogSubject(t.content)).find(prior => equipment.some(g => g[0] === prior?.query));
     const query = isSpecificFamily ? subject!.query : previousSubject?.query;
@@ -262,6 +280,86 @@ function requestedLengthOption(message: string, text: string, history: readonly 
     return { ...subject, query, ...(lengths.length > 1
         ? { anyMeasurements: lengths, measurements: undefined }
         : { measurements: lengths.length ? lengths : [bare![1] + "m"] }) };
+}
+
+const catalogColors = ["اسود", "احمر", "ابيض", "ازرق", "اخضر", "اصفر", "شفاف", "black", "red", "white", "blue", "green", "yellow", "clear"];
+const colorWords = catalogColors.join("|");
+const colorSelection = new RegExp(`(?:^| )(?:اريد|اشتري|عندكم|عدكم|اريده|باللون|want|buy)(?: [^ ]+){0,3}? (?:ال)?(${colorWords})(?= |$)`, "u");
+const colorMention = new RegExp(`(?:^| )(?:ال)?(?:${colorWords})(?= |$)`, "u");
+const knownFamilies = new Set(equipment.map(([canonical]) => canonical));
+
+// The last family explicitly named by the shopper controls the reference.
+// A tank mentioned solely as the equipment's location is not a change of item.
+function lastNamedFamily(history: readonly HistoryTurn[]) {
+    for (const turn of [...history].reverse()) {
+        if (turn.role !== "user") continue;
+        const prior = catalogSubject(turn.content);
+        if (!prior || !knownFamilies.has(prior.query)) continue;
+        if (prior.query === "حوض" && /(?:داخل|مي|ماء|حافه|غطاء) الحوض/.test(normalize(turn.content))
+            && !asksForEquipment(normalize(turn.content))) continue;
+        return prior;
+    }
+}
+
+// Resolve a tank option from the shopper's dimensions, never from prices in
+// an assistant's earlier reply. A table footprint alone is not a tank size.
+function referencedTankOption(message: string, text: string, history: readonly HistoryTurn[]): CatalogIntent | undefined {
+    if (!asksAboutPackageContents(message) || !/(?:الحوض|للحوض|الكزاز|tank|aquarium)/u.test(text)) return;
+    const ordinal = /(?:اخترت|اختار|اخذ|اقصد|المقاس|القياس|الحوض|الخيار) (الاول|الثاني|الثالث)(?= |$)|\b(first|second|third)\b/u.exec(text);
+    if (!ordinal) return;
+    const index = ["الاول", "first"].includes(ordinal[1] ?? ordinal[2]) ? 0
+        : ["الثاني", "second"].includes(ordinal[1] ?? ordinal[2]) ? 1 : 2;
+    const sizes = new Set<string>();
+    for (const turn of history.slice(-12)) {
+        if (turn.role !== "user") continue;
+        const previous = normalize(turn.content);
+        const subject = catalogSubject(turn.content);
+        if (subject && knownFamilies.has(subject.query) && subject.query !== "حوض" && asksForEquipment(previous)) sizes.clear();
+        if (subject && knownFamilies.has(subject.query) && subject.query !== "حوض"
+            && !/(?:الحوض|حوضي|tank|aquarium) (?:قياسه |ابعاده )?\d/u.test(previous)) continue;
+        const spelled = /(\d{1,3})\s*(?:سم )?طول\s+و?(\d{1,3})\s*(?:سم )?عرض\s+و?(\d{1,3})\s*(?:سم )?(?:ارتفاع|علو)/u;
+        const packed = /(?<![\d.])(\d{1,3})\s*[x×]\s*(\d{1,3})\s*[x×]\s*(\d{1,3})(?![\d.])/u;
+        const dimensions = previous.match(spelled) ?? previous.match(packed);
+        if (!dimensions || /(?:ملم|ملليمتر|انش|بوصه|\b(?:mm|inches)\b)/u.test(previous)) continue;
+        if (!/سم|سنتيمتر|\bcm\b/u.test(previous) && !sizes.size) continue;
+        sizes.add(dimensions.slice(1, 4).join("×") + "cm");
+    }
+    const size = [...sizes][index];
+    return size ? { kind: "search", request: { query: "حوض", measurements: [size] } } : { kind: "clarify" };
+}
+
+function catalogFollowup(message: string, text: string, history: readonly HistoryTurn[]): CatalogIntent | undefined {
+    // For an otherwise generic noun («صندوق») require a direct purchase object.
+    // A different named item («فلتر للصندوق») or a qualifier naming a new type
+    // («صندوق تخزين») must start its own search.
+    const requested = /(?:^| )(?:اريد|اشتري|عدكم|عندكم|اكو) (?:ال)?([^ ]+)(?: ([^ ]+))?/u.exec(text);
+    const sameSize = /(?:بنفس|نفس|بهال) ?(?:ال)?(?:قياس|مقاس|حجم|طول)|same (?:size|length)/u.test(text);
+    const buying = priceQuestion.test(text) || storeQuestion.test(text) || hasDialectPriceQuestion(text) || asksForEquipment(text);
+    const dimensions = /(?:ب?(?:مقاسات|ابعاد)(?:ها|ه)? (?:موضح|واضح|مذكور|منشور|مكتوب)|published dimensions)/u.test(text);
+    if (!sameSize && !requested) return;
+    const color = colorSelection.exec(text)?.[1];
+    const directHead = requested?.[1];
+    const current = catalogSubject(message);
+    if (directHead && current && knownFamilies.has(current.query) && normalize(current.query).startsWith(directHead + " ")
+        && /(?:^| )اكو /u.test(text)) return { kind: "search", request: current };
+    if (!buying) return;
+    const genericHead = directHead && equipment.some(([name]) => normalize(name).startsWith(directHead + " "))
+        && (!requested[2] || /^(?:بمقاس|بابعاد|بنفس|بهال|ضمن|ثاني|متوفر|سعر)/u.test(requested[2]) || catalogColors.includes(requested[2]));
+    if (!sameSize && !genericHead) return;
+    const previous = lastNamedFamily(history);
+    if (!previous) return sameSize ? { kind: "clarify" } : undefined;
+    const priorHead = normalize(previous.query).split(" ")[0];
+    if (current && knownFamilies.has(current.query) && current.query !== previous.query && normalize(current.query) !== priorHead) {
+        return sameSize ? { kind: "clarify" } : undefined;
+    }
+    if (directHead && directHead !== priorHead && !catalogColors.includes(directHead)) return;
+    if (!sameSize && (!genericHead || directHead !== priorHead)) return;
+    const size = current?.measurements ?? (sameSize ? previous.measurements : undefined);
+    if (sameSize && !size?.length) return { kind: "clarify" };
+    const budget = current?.budget ?? readBudget(message)?.budget;
+    return { kind: "search", request: { ...current, query: previous.query, ...(size ? { measurements: size } : {}),
+        ...(color ? { color } : {}), ...(dimensions ? { publishedDimensions: true } : {}), ...(budget ? { budget } : {}),
+    } };
 }
 
 export function getCatalogIntent(message: string, history: readonly HistoryTurn[] = []): CatalogIntent {
@@ -335,6 +433,10 @@ export function getCatalogIntent(message: string, history: readonly HistoryTurn[
     }
     // Option follow-ups may supply a length without repeating the product.
     // Carry it only from the last product family the shopper actually named.
+    const tankOption = referencedTankOption(message, text, history);
+    if (tankOption) return tankOption;
+    const followup = catalogFollowup(message, text, history);
+    if (followup) return followup;
     const sized = requestedLengthOption(message, text, history);
     if (sized) return { kind: "search", request: sized };
     const dialectPrice = hasDialectPriceQuestion(text);
@@ -440,6 +542,7 @@ export function toAssistantOffer(product: CatalogRow, request: CatalogRequest, u
     const typedVariants = request.thermometerTypes?.length && product.hasVariants
         && product.variants?.some(v => v && thermometerTypes(v.label).length > 0);
     const variantSizes = product.hasVariants && product.variants?.some(v => v && catalogMeasurements(v.label).length > 0);
+    const variantColors = request.color && product.hasVariants && product.variants?.some(v => v && colorMention.test(normalize(v.label)));
     const modelMatchers = (request.qualifiers ?? []).filter(isCatalogModelCode)
         .map(term => {
             const pattern = new RegExp("(?:^|[^a-z0-9])" + term + "(?![a-z0-9])", "i");
@@ -455,6 +558,12 @@ export function toAssistantOffer(product: CatalogRow, request: CatalogRequest, u
         const variant = "label" in choice ? choice : null;
         if (product.hasVariants && (!variant?.id || !variant.label)) return [];
         const fields = [product.name, product.brand, product.slug, variant?.label, variant?.id, variant?.sku].filter(Boolean).join(" ");
+        if (request.color && !hasWord(normalize(variantColors && variant ? variant.label : fields), request.color)) return [];
+        if (request.publishedDimensions) {
+            const specs = { ...product.specifications, ...variant?.specifications };
+            const dimensions = [variant?.label, product.name, specs["الأبعاد"], specs["المقاسات"], specs.dimensions].join(" ");
+            if (!catalogMeasurements(dimensions).some(size => size.includes("×"))) return [];
+        }
         if (request.rechargeable && !/للشحن|بطاري|rechargeable|battery/i.test(product.name + " " + (variant?.label ?? ""))) return [];
         if (request.footprint) {
             const dims = normalize(variant?.label ?? product.name).match(/(\d+(?:[٫.]\d+)?)\s*[×x]\s*(\d+(?:[٫.]\d+)?)\s*[×x]\s*\d+\s*(?:سم|cm)/);
@@ -500,7 +609,7 @@ export function toAssistantOffer(product: CatalogRow, request: CatalogRequest, u
             return [];
         }
         const specifications = offerSpecifications(variant?.specifications);
-        return [{ label: variant?.label ?? null, price, originalPrice, stock: choice.stock, tankSize: evidence.evidence,
+        return [{ label: variant?.label ?? null, ...(variant?.id ? { variantId: variant.id } : {}), price, originalPrice, stock: choice.stock, tankSize: evidence.evidence,
             ...(specifications ? { specifications } : {}) }];
     });
     if (options.length === 0) return null;
@@ -553,6 +662,17 @@ type LookupStatus = "clarify" | "failed" | "complete";
 /** Keep compound questions, comparisons and care decisions on the conversational path. */
 export function catalogDirectReply(message: string, locale: Locale, status: LookupStatus, offers: AssistantOffer[] = []): string | undefined {
     const text = normalize(message);
+    if (describesTapWaterConditioner(text) && catalogSubject(message)?.query === "مزيل كلور" && /شنو اسم|شسم|مكتوب|على (?:القنينه|العبوه)|what.{0,12}called|on the label/u.test(text)
+        && !/جرع|شكد احط|\bdos(?:e|age)\b/u.test(text)) {
+        const guide = {
+            ar: "اسمه معالج مي الحنفية أو مزيل كلور. دوّر على الملصق إذا يذكر إزالة الكلور والكلورامين، وشوف الجرعة المكتوبة لكمية المي الجديد. اسم «معالج مياه» وحده ما يأكد أن العبوة تعالج الاثنين.",
+            en: "Look for a tap-water conditioner or dechlorinator. Check the label for removal of both chlorine and chloramine and the dose for the new water. The product name alone does not confirm both claims.",
+            ckb: "بەدوای ماددەی ئامادەکردنی ئاوی بۆڕی یان لابەری کلۆر بگەڕێ. لەسەر لیبڵەکە لابردنی کلۆر و کلۆرامین و بڕی پێویست بۆ ئاوی نوێ بپشکنە. ناوی بەرهەمەکە بە تەنیا هەردووکیان پشتڕاست ناکاتەوە.",
+        };
+        const confirmed = offers.filter(offer => matchesCatalogFamily(offer, "مزيل كلور"));
+        return guide[locale] + "\n" + (confirmed.length ? pricedOfferSummary(confirmed, locale)
+            : status === "failed" ? catalogReplyCopy[locale].failed : catalogReplyCopy[locale].empty);
+    }
     const priceOrStock = hasDialectPriceQuestion(text) || priceQuestion.test(text) || /متوفر|موجود|عدكم|عندكم|بەردەست|\b(?:do you (?:have|carry)|have you got|available|stock)\b/.test(text);
     // A leading «و» in «وبجمها؟» continues the previous turn; interior conjunctions
     // still keep a multi-part question on the conversational path.

@@ -4,7 +4,7 @@ import { filterMediaDefinition, filterMediaGuidance, shrimpQuestionLanguage } fr
 import type { ChatMessage } from "./gemini-ai.js";
 
 import { measuredNitrite } from "./shrimp-nitrite.js";
-import { reviewEquipment } from "./shrimp-equipment-safety.js";
+import { reviewEquipment, type EquipmentSafetyTopic } from "./shrimp-equipment-safety.js";
 import { goldfishCareFor } from "./shrimp-goldfish.js";
 
 const { waterQuality, environmentalHazards, powerOutages, waterClarity } = shrimpCareSources;
@@ -97,7 +97,7 @@ const hazeOutsideWater = /(?:عين|عيون|عدس|كزاز|زجاج|عدسة|�
 export interface ReviewedCare {
     guidance: string;
     sources: string[];
-    equipmentSafety?: true;
+    equipmentSafety?: EquipmentSafetyTopic;
     urgent: boolean;
     canFallback: boolean;
     fallbackGuidance?: string;
@@ -129,6 +129,8 @@ export function reviewedCareFor(message: string, history: ChatMessage[], locale:
         (gasping.test(clause) || surfaceBreathing.test(clause))
         && !deniesGasping.test(clause) && !(recovered && pastGasping.test(clause)));
     if (nitrite && !immediateHazard) return nitrite;
+    if (equipment && !immediateHazard && !reportsGasping &&
+        equipment.equipmentSafety === "backupAir") return equipment;
     const topic = immediateHazard ? "emergency"
         : reportsGasping ? "gasping"
         : restored && (previousOutage || outage.test(text) || /ميديا|سامب|يراقب|اراقب|monitor|filter media|sump/u.test(text)) ? "restored"

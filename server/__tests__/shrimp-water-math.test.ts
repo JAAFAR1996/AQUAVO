@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateWaterChange as calc, waterChangeMathReply } from "../services/shrimp-water-math.js";
+import { calculateWaterChange as calc, conditionerLabelMath, waterChangeMathReply } from "../services/shrimp-water-math.js";
 
 const user = (content: string) => ({ role: "user", content });
 const en = "My tank holds 90 litres of water. I plan to replace one fifth. How much water is that?";
@@ -67,4 +67,25 @@ describe("explicit water-change arithmetic", () => {
         "حوضي فيه سمچ وحصى. أبدل الربع؟",
         "My tank holds 80 litres. How much does water conditioner cost when changing one quarter?",
     ])("leaves unclear or non-arithmetic requests to the model: %s", q => expect(calc(q)).toBeUndefined());
+});
+
+describe("conditioner label arithmetic", () => {
+    const label = "عندي عبوة بعد ما منتهية، مكتوب عليها تزيل الكلور والكلورامين، ٥ مل لكل ٤٠ لتر مي جديد. شكد أستعمل للتبديلة؟ وبعد أحتاج أشتري غيرها؟";
+    const history = (content: string) => [{ role: "user", content }, { role: "assistant", content: "أقترح ٢٥ لتر مي جديد" }];
+    it("uses the replacement water from the customer across an unanswered turn and credits a suitable owned bottle", () => {
+        const result = conditionerLabelMath(label, history("حوضي ٦٠ لتر بس كل تبديلة أضيف ١٥ لتر مي جديد. ميزانيتي ١٥ ألف."));
+        expect(result).toMatchObject({ ml: 1.875, newLitres: 15 });
+        expect(result?.answer).toContain("العبوة اللي عندك تكفي");
+    });
+    it("reads an unambiguous corrected volume and a different dilution including decimals", () => {
+        expect(conditionerLabelMath(label.replace("٥ مل", "٢٫٥ مل") + " هالمرة ٨ لتر مي جديد.", history("كان ١٥ لتر مي جديد."))?.ml).toBe(0.5);
+    });
+    it.each(["حوضي ٦٠ لتر", "يمكن أضيف ١٥ لتر مي جديد", "أبدل بين ١٠ و٢٠ لتر مي جديد", "عندي حوضين واحد أضيفله ١٠ لتر مي جديد والثاني ١٥ لتر مي جديد"])("requires a definite amount of new water from the owner: %s", previous => {
+        expect(conditionerLabelMath(label, history(previous))).toBeUndefined();
+    });
+    it("declines medicine, competing directions and tank-volume labels", () => {
+        for (const q of [label + " ودواء؟", label + " أو ٦ مل لكل ٤٠ لتر مي جديد؟", label.replace("مي جديد", "من حجم الحوض الكامل")]) {
+            expect(conditionerLabelMath(q, history("أضيف ١٠ لتر مي جديد"))).toBeUndefined();
+        }
+    });
 });

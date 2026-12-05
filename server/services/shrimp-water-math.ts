@@ -115,3 +115,35 @@ export function waterChangeMathReply(result: WaterChangeCalculation, locale: Loc
     if (locale === "ckb") return arithmetic + " لیتر.";
     return arithmetic + " لتر.";
 }
+
+/** Read a conditioner dilution from the owner's label and the volume actually being added.
+ * Tank capacity, assistant guesses and medication directions are never inputs. */
+export function conditionerLabelMath(message: string, history: readonly Turn[]) {
+    const q = normalize(message);
+    if (!/كلور|dechlorinat|chloramin/u.test(q) || !/مكتوب|ملصق|عبو[هة]|label|bottle/u.test(q) ||
+        !/شكد|اشكد|كم |how much/u.test(q) || /علاج|دواء|سماد|تسمم|medicine|medication|fertiliz/u.test(q)) return;
+    const ratio = /(?<![\d.-])(\d+(?:\.\d+)?)\s*(?:مل(?:لتر)?|ml)\s*(?:لكل|per|for each)\s*(\d+(?:\.\d+)?)\s*(?:لتر|litres?|liters?|l\b)\s*(?:من )?(?:المي الجديد|مي جديد|ماء جديد|الماء الجديد|(?:of )?(?:new|replacement) water)/giu;
+    if (/جرعتين|مضاعف|\bdouble\b|او يمكن|\d\s*[-–−]\s*\d|\d[٬,]\d|سعر|بشكد|بكم|فلتر|سخان|ميزاني|مشخّص|price|budget|heater|filter/u.test(q)) return;
+    const ratios = [...q.matchAll(ratio)];
+    if (ratios.length !== 1) return;
+    // Remove the label ratio before looking for the customer's separate replacement volume.
+    const withoutRatio = q.replace(ratio, "");
+    const volumeTurn = /\d\s*(?:لتر|litres?|liters?|l\b)/iu.test(withoutRatio)
+        ? withoutRatio : normalize(history.filter(turn => turn.role === "user").at(-1)?.content ?? "");
+    if (/تقريبا|يمكن|يمكنه|بين|بدل من|مو |حوضين|حوض ثاني|\d\s*[-–−]|\b(?:maybe|between|not|another tank|instead of)\b/u.test(volumeTurn)) return;
+    const volumes = [...volumeTurn.matchAll(/(?<![\d.\-])(\d+(?:\.\d+)?)\s*(?:لتر|litres?|liters?|l\b)\s*(?:من )?(?:مي جديد|ماء جديد|المي الجديد|الماء الجديد|(?:of )?(?:new|replacement) water)/gu)];
+    if (volumes.length !== 1) return;
+    const ml = Number(ratios[0][1]), labelLitres = Number(ratios[0][2]), newLitres = Number(volumes[0][1]);
+    if (!ml || !labelLitres || !newLitres) return;
+    const exact = newLitres * ml / labelLitres;
+    const result = Number(exact.toFixed(3));
+    if (!Number.isFinite(result) || !result) return;
+    const equation = `${newLitres} × ${ml} ÷ ${labelLitres} ${Math.abs(exact - result) > 1e-10 ? "≈" : "="} ${result}`;
+    const english = /label|bottle/iu.test(q) && !/كلور/u.test(q);
+    const enough = /(?:بعد ما منتهي|مو منتهي|صالحة|صالحه|unexpired|not expired)/u.test(q) && /(?:الكلور والكلورامين|chlorine and chloramine)/u.test(q);
+    const answer = english ? `For the ${newLitres} L of replacement water, the label you quoted gives ${equation} mL.`
+        + (enough ? " The conditioner you already have covers both chlorine and chloramine." : "")
+        : `للتبديلة مال ${newLitres} لتر مي جديد، حسب النسبة اللي نقلتها من العبوة تحتاج ${result} مل. الحسبة ${equation} مل.`
+        + (enough ? " العبوة اللي عندك تكفي لهالغرض دامها صالحة وتزيل الكلور والكلورامين." : "");
+    return { ml: result, equation, newLitres, answer };
+}

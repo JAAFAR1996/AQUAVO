@@ -83,6 +83,10 @@ const accounting =
     /مجموع|شكد (?:يط(?:لع|لعن)|تصير|يصير|الكل|اوفر)|كلها بشكد|احسب|الحسبه|ميزاني|توصيل|بدل (?:اثنين|واحد)|\b(?:total|delivery|budget|cost altogether|how much|save|instead)\b/;
 const unrelated =
     /طلباتي|حاله طلبي|طلبيتي|رقم الطلب|كوبون|خصم|خارج العراق|دولي|للخارج|شحن سريع|سعر خاص|شحن مجاني|شلون انظف|شلون اركب|تلهث|مريض|يناسب|حراره المي|\b(?:my order|order status|overseas|international|coupon|discount|free shipping|express delivery|how (?:do|to)|sick|compatible)\b/;
+// A price question after an unrecognized product name does not turn that clause
+// into delivery metadata. Drop the quote unless every requested item is accounted for.
+const basketMetadata =
+    /^(?:و)?(?:ال)?(?:غلطت|تذكرت|غيرت رايي|تصحيح|تمام|زين|عندي|حدي|شنو المتوفر|مو |يبقى|اذا السعر|مجموع|ميزاني|احسب|حسبه|شكد|كم|بسعر|توصيل|شحن|تحت|اقل من|ضمن|بافتراض|بدون (?:ال)?توصيل)|^(?:what|okay|now|actually|total|budget|only|under|less than|including|excluding|without|how much|my (?:budget|limit)|if the price)\b/;
 const colors = [
     ["اسود", "black"],
     ["ابيض", "white"],
@@ -154,7 +158,9 @@ function basketTurn(raw: string, prior?: State): State | undefined {
     let recognized = false;
     if (/(?:ماركه|براند|موديل|حصرا|\b(?:brand|model|must be)\b)|[a-z][a-z-]*\d/i.test(text)) return;
     // Separate distinct merchandise, quantities and corrections while keeping "واحد" and "ويا" intact.
-    const clauses = text.split(/(?<!\d)[.،,؛;!?؟]|[.،,؛;!?؟](?!\d)|\s+و(?!(?:احد|حده|اط|ات|يا))(?=[\p{L}])|\s+and\s+/u);
+    const clauses = text.split(
+        /(?<!\d)[.،,؛;!?؟]|[.،,؛;!?؟](?!\d)|\s+و(?!(?:احد|حده|اط|ات|يا))(?=[\p{L}])|\s+(?:and|plus|مع)\s+|\+/u,
+    );
     for (const rawClause of clauses) {
         const clause = rawClause.trim();
         if (!clause) continue;
@@ -178,7 +184,10 @@ function basketTurn(raw: string, prior?: State): State | undefined {
             }
             const afterHit = afterQuantity.exec(after);
             const afterIsSize =
-                afterHit && /^\s*(?:ملم|سم|متر|امتار|mm|cm|met(?:res?|ers?)|m\b)/.test(after.slice(afterHit[0].length));
+                afterHit &&
+                /^\s*(?:دينار|الف|iqd|ملم|سم|متر|امتار|mm|cm|met(?:res?|ers?)|m\b)/.test(
+                    after.slice(afterHit[0].length),
+                );
             const beforeHit = beforeQuantity.exec(before);
             const quantityWord = (afterIsSize ? undefined : afterHit?.[1]) ?? beforeHit?.[1];
             const quantity = quantityWord
@@ -197,15 +206,8 @@ function basketTurn(raw: string, prior?: State): State | undefined {
             if (previous && previous.quantity !== quantity) state.previousQuantity = previous.quantity;
             lines.set(item.query, line);
         }
-        if (
-            !matched &&
-            !/^(?:وال)?(?:غلطت|تذكرت|غيرت رايي|تصحيح|تمام|زين|رحت|انا|اني|اذا السعر|يكون|يعني|هسه|انا |عندي|حدي|شنو المتوفر|اخذ|اخر اختيار|مو |بالبيت|ابقى|يبقى)|^(?:what|okay|now|i have|actually|my limit|if the price)\b/.test(
-                clause,
-            ) &&
-            !accounting.test(clause) &&
-            lengthInMetres(clause) === undefined
-        )
-            return;
+        if (!matched && !basketMetadata.test(clause) && !/^(?:اريد|احتاج|i need|i want)\s/.test(clause)) return;
+        if (!matched && /^(?:اريد|احتاج|i need|i want)\s/.test(clause) && lengthInMetres(clause) === undefined) return;
         // An additional requested article must never disappear from a "complete" total.
         if (
             !matched &&

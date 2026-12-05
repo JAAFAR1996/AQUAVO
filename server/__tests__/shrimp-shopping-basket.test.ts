@@ -107,6 +107,8 @@ describe("verified shopping basket quotes", () => {
             "هل الشحن خارج العراق؟",
             "كم لتر مي أبدّل؟",
             "أريد حجر هوا وصوندة هوا وفلتر شكد يطلع الكل؟",
+            "أريد حجر هوا وكهف خزفي شكد المجموع؟",
+            "I want an air hose plus a custom shelter. What is the total?",
         ]) {
             const d = deps();
             const r = await quoteShoppingBasket(q, history(questions.slice(0, 2)), "ar", d);
