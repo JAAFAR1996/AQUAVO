@@ -155,7 +155,8 @@ describe("the generator cannot persist a violating article", () => {
   it("tells the chat assistant the same thing", () => {
     const src = read("server/services/gemini-ai.ts");
     expect(src).toContain("النزاهة التجارية");
-    expect(src.match(/النزاهة التجارية/g) ?? []).toHaveLength(2); // both system prompts
+    // Customer and admin replies now share the same commerce instructions.
+    expect(src).toContain("توجيه الشراء إلى سوق أو مورد آخر");
     expect(src).toContain("ما يبيع اسماك حية");
   });
 

@@ -42,6 +42,7 @@ interface ToolDefinition {
 }
 
 interface ChatOptions {
+    timeoutMs?: number;
     model?: string;
     temperature?: number;
     maxTokens?: number;
@@ -214,7 +215,7 @@ class GroqClientManager {
                     }
                 }
 
-                const response = await client.chat.completions.create(createParams);
+                const response = await client.chat.completions.create(createParams, options.timeoutMs ? { timeout: options.timeoutMs } : undefined);
                 return response;
             } catch (error: any) {
                 lastError = error as Error;
@@ -267,6 +268,7 @@ class GroqClientManager {
             temperature?: number;
             maxTokens?: number;
             systemPrompt?: string;
+            timeoutMs?: number;
         } = {}
     ): AsyncGenerator<string, void, unknown> {
         const {
@@ -292,7 +294,7 @@ class GroqClientManager {
             temperature,
             max_tokens: maxTokens,
             stream: true,
-        });
+        }, options.timeoutMs ? { timeout: options.timeoutMs } : undefined);
 
         for await (const chunk of stream) {
             const content = chunk.choices[0]?.delta?.content;

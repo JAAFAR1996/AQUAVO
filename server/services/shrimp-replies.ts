@@ -1,0 +1,49 @@
+import type { Locale } from "../../shared/i18n/locales.js";
+import type { ChatMessage } from "./gemini-ai.js";
+
+// Established freshwater tanks. RSPCA Australia, "Why is water quality important
+// when setting up a fish aquarium?"
+// https://kb.rspca.org.au/categories/companion-animals/fish/why-is-water-quality-important-when-setting-up-a-fish-aquarium
+export const routineCleaningReply = "إذا حوضك مي عذب ومستقر، خلّي السمچ بمكانه وامسح الكزاز من الداخل بإسفنجة مخصصة للحوض، بدون صابون. اسحب الوسخ من القاع بصوندة وبدّل تقريباً خُمس المي بالأسبوع. قبل ما تضيف المي الجديد، قرّب حرارته من حرارة الحوض وعالجه بمزيل الكلور والكلورامين حسب تعليمات العبوة.";
+
+const routineCleaningQuestion = /^(?:شلون|كيف) (?:انظف|انضف|انظفلي) (?:الحوض|حوضي|حوض السمك|حوض السمچ)$/u;
+
+function normalizeQuestion(text: string): string {
+    return text.normalize("NFKC").replace(/[\u064B-\u065F\u0670ـ]/gu, "")
+        .replace(/[إأآ]/gu, "ا").replace(/[؟?!.،]+$/gu, "").trim().replace(/\s+/gu, " ");
+}
+
+export function directShrimpReply(message: string, history: ChatMessage[], locale: Locale): string | undefined {
+    if (locale !== "ar") return;
+    const question = normalizeQuestion(message);
+    if (/^(?:شنو اسمك|منو انت|شسمك|انت منو)$/u.test(question)) {
+        return "آني شريمب، مساعد AQUAVO الذكي. أساعدك بالعناية بحوضك واختيار التجهيز المناسب إله.";
+    }
+    if (/^(?:تبيعون|عدكم|عندكم|اكو عندكم) (?:سمك|سمچ|اسماك|فايتر|روبيان|شريمب)(?: حي| حيه| حية| للبيع)?$/u.test(question)) {
+        return "AQUAVO يبيع تجهيزات ولوازم الأحواض فقط. السمچ والروبيان الحي ما نبيعه.";
+    }
+    const firstQuestion = history.every(m => m.role !== "user" || /^(?:هلا|مرحبا|السلام عليكم)$/u.test(normalizeQuestion(m.content)));
+    if (firstQuestion && question === "شلون اختار فلتر لحوضي") {
+        return "اختار فلتر مجال حجم الحوض المكتوب بمواصفاته يشمل حوضك، وانتبه لقوة التيار خصوصاً إذا عندك فايتر أو صغار. شكد حجم حوضك باللتر؟";
+    }
+    // A previously mentioned marine tank, new setup, or sick fish can change
+    // the answer. Leave conversations with substantive context to the model.
+    if (routineCleaningQuestion.test(question) && firstQuestion) {
+        return routineCleaningReply;
+    }
+    // Only convert a volume in an explicit follow-up to our own one-fifth advice.
+    if (history.at(-1)?.role === "assistant" && history.at(-1)?.content === routineCleaningReply) {
+        const digits = question.replace(/[٠-٩]/gu, c => String(c.charCodeAt(0) - 0x660));
+        const volume = digits.match(/^(?:حوضي |حجمه |حجم حوضي )?(\d{1,5}(?:[.٫]\d+)?)\s*لتر(?:[ ،,]*(?:شكد|كم) (?:ابدل|اغير|اسحب)(?: منه)?)?$/u);
+        if (volume) {
+            const litres = Number(volume[1].replace("٫", "."));
+            if (litres > 0) return `إذا كمية المي الفعلية بحوضك ${litres} لتر، خُمسها تقريباً ${Number((litres / 5).toFixed(2))} لتر بكل تبديل أسبوعي.`;
+        }
+    }
+}
+
+export const temporaryFailure: Record<Locale, string> = {
+    ar: "ما كدرت أكمّل الجواب هسه. جرّب ترسل سؤالك مرة ثانية.",
+    en: "I couldn’t finish that reply. Please send your question again.",
+    ckb: "ئێستا نەمتوانی وەڵامەکە تەواو بکەم. تکایە پرسیارەکەت دووبارە بنێرەوە.",
+};
