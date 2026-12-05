@@ -1,10 +1,18 @@
 import { Router, Request, Response } from "express";
+import { z } from "zod";
 import { getDb } from "../db.js";
 import * as schema from "../../shared/schema.js";
-import { eq, desc, count, and, sql } from "drizzle-orm";
+import { eq, desc, count, and, sql, not, getTableColumns, type SQL } from "drizzle-orm";
 import { requireAdmin } from "../middleware/auth.js";
+import { activeLearning, hasLearningRule, learningRule } from "../services/ai-learning-rules.js";
 
 const router = Router();
+const learningFields = { ...getTableColumns(schema.aiLearnings), applied: activeLearning.as("applied") };
+const learningUpdate = z.object({
+    applied: z.boolean().optional(),
+    rule: learningRule.optional(),
+    correctedBehavior: z.string().trim().max(1000).optional(),
+}).strict().refine(value => Object.keys(value).length > 0);
 
 // GET /api/admin/ai-learnings - List all learnings (paginated)
 router.get("/", requireAdmin, async (req: Request, res: Response) => {
@@ -18,15 +26,15 @@ router.get("/", requireAdmin, async (req: Request, res: Response) => {
         const typeFilter = req.query.type as string;
         const appliedFilter = req.query.applied as string;
 
-        let conditions: any[] = [];
+        const conditions: SQL[] = [];
         if (typeFilter) conditions.push(eq(schema.aiLearnings.type, typeFilter));
-        if (appliedFilter === "true") conditions.push(eq(schema.aiLearnings.applied, true));
-        if (appliedFilter === "false") conditions.push(eq(schema.aiLearnings.applied, false));
+        if (appliedFilter === "true") conditions.push(activeLearning);
+        if (appliedFilter === "false") conditions.push(not(activeLearning));
 
         const where = conditions.length > 0 ? and(...conditions) : undefined;
 
         const [learnings, [totalResult]] = await Promise.all([
-            db.select()
+            db.select(learningFields)
                 .from(schema.aiLearnings)
                 .where(where)
                 .orderBy(desc(schema.aiLearnings.createdAt))
@@ -59,23 +67,12 @@ router.get("/stats", requireAdmin, async (_req: Request, res: Response) => {
         const db = getDb();
         if (!db) return res.status(500).json({ success: false, error: "Database not available" });
 
-        const [totalResult] = await db.select({ count: count() }).from(schema.aiLearnings);
-        const [appliedResult] = await db.select({ count: count() }).from(schema.aiLearnings)
-            .where(eq(schema.aiLearnings.applied, true));
-        const [pendingResult] = await db.select({ count: count() }).from(schema.aiLearnings)
-            .where(eq(schema.aiLearnings.applied, false));
-        const [negativeFeedbackResult] = await db.select({ count: count() }).from(schema.aiLearnings)
-            .where(eq(schema.aiLearnings.type, "negative_feedback"));
-
-        res.json({
-            success: true,
-            data: {
-                total: totalResult?.count ?? 0,
-                applied: appliedResult?.count ?? 0,
-                pending: pendingResult?.count ?? 0,
-                negativeFeedback: negativeFeedbackResult?.count ?? 0,
-            },
-        });
+        const [stats] = await db.select({
+            total: count(),
+            applied: sql<number>`count(*) filter (where ${activeLearning})`.mapWith(Number),
+            negativeFeedback: sql<number>`count(*) filter (where ${eq(schema.aiLearnings.type, "negative_feedback")})`.mapWith(Number),
+        }).from(schema.aiLearnings);
+        res.json({ success: true, data: { ...stats, pending: stats.total - stats.applied } });
     } catch (error) {
         console.error("Error fetching AI learnings stats:", error);
         res.status(500).json({ success: false, error: "Failed to fetch stats" });
@@ -88,29 +85,32 @@ router.patch("/:id", requireAdmin, async (req: Request, res: Response) => {
         const db = getDb();
         if (!db) return res.status(500).json({ success: false, error: "Database not available" });
 
-        const id = parseInt(req.params.id);
-        if (isNaN(id)) return res.status(400).json({ success: false, error: "Invalid ID" });
+        const id = Number(req.params.id);
+        if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ success: false, error: "Invalid ID" });
+        const parsed = learningUpdate.safeParse(req.body);
+        if (!parsed.success) return res.status(400).json({ success: false, error: "Invalid learning update" });
+        const { applied, rule, correctedBehavior } = parsed.data;
 
-        const { applied, rule, correctedBehavior } = req.body;
-        const updates: any = {};
+        const [updated] = await db.update(schema.aiLearnings)
+            .set({
+                // Saving a draft alone must never activate an unreviewed legacy row.
+                applied: applied ?? activeLearning,
+                appliedAt: applied === undefined ? undefined : applied ? new Date() : null,
+                metadata: applied === true
+                    ? sql`coalesce(${schema.aiLearnings.metadata}, '{}'::jsonb) || '{"adminReviewed":true}'::jsonb`
+                    : undefined,
+                rule,
+                correctedBehavior,
+            })
+            .where(and(eq(schema.aiLearnings.id, id), applied && !rule ? hasLearningRule : undefined))
+            .returning(learningFields);
 
-        if (typeof applied === "boolean") {
-            updates.applied = applied;
-            updates.appliedAt = applied ? new Date() : null;
+        if (!updated) {
+            const [exists] = await db.select({ id: schema.aiLearnings.id }).from(schema.aiLearnings)
+                .where(eq(schema.aiLearnings.id, id));
+            return res.status(exists ? 400 : 404).json({ success: false,
+                error: exists ? "اكتب قاعدة قصيرة قبل تفعيلها." : "الدرس مو موجود." });
         }
-        if (typeof rule === "string") updates.rule = rule;
-        if (typeof correctedBehavior === "string") updates.correctedBehavior = correctedBehavior;
-
-        if (Object.keys(updates).length === 0) {
-            return res.status(400).json({ success: false, error: "No updates provided" });
-        }
-
-        await db.update(schema.aiLearnings)
-            .set(updates)
-            .where(eq(schema.aiLearnings.id, id));
-
-        const [updated] = await db.select().from(schema.aiLearnings).where(eq(schema.aiLearnings.id, id));
-
         res.json({ success: true, data: updated });
     } catch (error) {
         console.error("Error updating AI learning:", error);

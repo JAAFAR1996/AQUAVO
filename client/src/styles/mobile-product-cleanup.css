@@ -8,15 +8,4 @@
     display: none !important;
   }
 
-  /* Hide the proactive AI-chat hint. */
-  [class~="bottom-[88px]"][class~="left-6"][class~="z-50"] {
-    display: none !important;
-  }
-
-  /* Hide the floating AI-chat launcher without affecting other controls. */
-  [class~="bottom-6"][class~="left-6"][class~="z-50"]:has(
-      button[aria-label="فتح مساعد AQUAVO الذكي"]
-    ) {
-    display: none !important;
-  }
 }

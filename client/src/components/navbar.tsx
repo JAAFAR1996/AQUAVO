@@ -3,6 +3,7 @@ import { Link, useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
 import {
   BookOpen,
+  MessageCircle,
   Heart,
   Home,
   LogOut,
@@ -72,7 +73,7 @@ const tabletOverflowLinks: NavLink[] = [
   { href: "/contact", key: "contact", icon: User },
 ];
 
-export default function Navbar() {
+export default function Navbar({ onOpenAssistant }: { onOpenAssistant?: () => void }) {
   const shippingFee = useShippingFee();
   const shippingFeeLabel = formatShippingFeeNumber(shippingFee);
   const [location, setLocation] = useLocation();
@@ -171,6 +172,16 @@ export default function Navbar() {
               </SheetHeader>
               <div className="flex h-full flex-col px-3 py-4">
                 <div className="space-y-1" aria-label={t("siteLinks")}>
+                  {onOpenAssistant && (
+                    <button
+                      type="button"
+                      className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium hover:bg-foreground/5 md:hidden"
+                      onClick={() => { setIsMenuOpen(false); onOpenAssistant(); }}
+                    >
+                      <MessageCircle className="h-4 w-4 text-primary" aria-hidden="true" />
+                      {t("askShrimp")}
+                    </button>
+                  )}
                   {mobileLinks.map((link) => {
                     const Icon = link.icon;
                     const active = location === link.href;
