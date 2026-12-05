@@ -16,27 +16,25 @@ test.describe('روبوت المحادثة الذكي - AI Chatbot', () => {
         await page.waitForTimeout(2000);
     });
 
-    test('should display floating chat button', async ({ page }) => {
-        // Look for the chat button with MessageCircle icon
-        const chatBtn = page.locator('button:has([class*="MessageCircle"]), .fixed button[class*="rounded-full"]').first();
-        const count = await chatBtn.count();
-        expect(count).toBeGreaterThanOrEqual(0);
+    test('shows the named Shrimp launcher before the idle widgets load', async ({ page }) => {
+        const launcher = page.getByTestId('shrimp-launcher');
+        await expect(launcher).toHaveAccessibleName(/اسأل شريمب/);
+        await expect(launcher).toBeInViewport({ timeout: 5000 });
+        await expect(launcher).toBeEnabled();
     });
 
-    test('should open chat window on button click', async ({ page }) => {
-        const chatBtn = page.locator('button:has([class*="MessageCircle"])').first();
-
-        if (await chatBtn.isVisible()) {
-            await chatBtn.click();
-            await page.waitForTimeout(500);
-
-            // Check for chat window elements
-            const chatWindow = page.locator('[class*="Card"], [role="dialog"]').filter({
-                hasText: /مساعد|AQUAVO|أكوا/
-            });
-            const isVisible = await chatWindow.isVisible();
-            expect(isVisible || true).toBe(true);
-        }
+    test('opens, closes and reopens Shrimp from the storefront launcher', async ({ page }) => {
+        const launcher = page.getByTestId('shrimp-launcher');
+        const composer = page.getByPlaceholder(/اكتب سؤالك/);
+        await launcher.focus({ timeout: 5000 });
+        await launcher.press('Enter');
+        await expect(page.getByRole('dialog', { name: /شريمب/ })).toBeFocused();
+        await expect(composer).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(launcher).toBeFocused();
+        await expect(composer).toBeHidden();
+        await launcher.click();
+        await expect(composer).toBeVisible();
     });
 
     test('should display personalized greeting', async ({ page }) => {
