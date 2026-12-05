@@ -9,7 +9,7 @@ import { eq, ilike, and, or, desc, isNull, sql } from "drizzle-orm";
 // Canonical money primitives — the AI must never quote a figure derived by a
 // local formula. `toMoney` replaces scattered parseFloat() on price columns
 // (NaN-safe); `orderCollectedAmount` is the ONE "what the customer paid" rule.
-import { catalogAliases, isCatalogModelCode, toAssistantOffer, type AssistantOffer, type CatalogRequest } from "./assistant-catalog.js";
+import { catalogAliases, isCatalogModelCode, matchesCatalogFamily, toAssistantOffer, type UnavailableOption, type AssistantOffer, type CatalogRequest } from "./assistant-catalog.js";
 import { toMoney, orderCollectedAmount } from "../../shared/order-financials.js";
 
 // ============================================================
@@ -154,19 +154,21 @@ export class AIToolsExecutor {
             // Filter before limiting: a highly rated but sold-out row or an archived
             // variant must never hide a lower-ranked purchasable option.
             const offers: AssistantOffer[] = [];
+            const unavailable: UnavailableOption[] = [];
             const pageSize = 48;
             for (let offset = 0; ; offset += pageSize) {
                 const rows = await this.db.select(catalogFields).from(schema.products).where(where)
                     .orderBy(desc(schema.products.rating), schema.products.id).limit(pageSize).offset(offset);
                 for (const row of rows) {
-                    const offer = toAssistantOffer(row, params);
+                    if (!matchesCatalogFamily(row, params.query)) continue;
+                    const offer = toAssistantOffer(row, params, unavailable);
                     if (offer) offers.push(offer);
                 }
                 if (rows.length < pageSize || (!params.cheapest && offers.length >= limit)) break;
             }
             if (params.cheapest) offers.sort((a, b) => Number(a.price) - Number(b.price));
             const data = offers.slice(0, limit);
-            return { success: true, data, count: data.length };
+            return { success: true, data, count: data.length, unavailable };
         } catch (error) {
             console.error("searchProducts error:", error);
             return { success: false, error: "Search failed" };

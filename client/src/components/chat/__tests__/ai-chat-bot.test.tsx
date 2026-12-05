@@ -358,13 +358,13 @@ describe("AIChatBot Component — واجهة الجات بوت", () => {
     });
 
     it("يسمح بسؤال متجر مختلف أثناء مهلة المزوّد ويحفظ مهلة السؤال الأول", async () => {
-        const question = "شلون أنظف الحوض؟";
+        const question = "عندي صوندة ١٫٧ متر وحوض ١٥ لتر";
         mockFetch.mockResolvedValueOnce(buildSSEStream([{ type: "error", code: "provider_rate_limited", retryAfterSeconds: 600 }]))
             .mockResolvedValueOnce(buildSSEStream([{ type: "chunk", text: "أجرة التوصيل بالموقع." }, { type: "done", products: [] }]));
         const user = userEvent.setup();
         render(<AIChatBot />);
         await user.click(screen.getByRole("button", { name: /فتح مساعد AQUAVO الذكي/ }));
-        await user.click(screen.getByText(question));
+        await user.type(screen.getByPlaceholderText(/اكتب سؤالك/), question + "{Enter}");
         await screen.findByText(/خدمة الذكاء الاصطناعي وصلت/);
         const input = screen.getByPlaceholderText(/اكتب سؤالك/);
         const send = screen.getByRole("button", { name: /إرسال الرسالة/ });
@@ -374,7 +374,7 @@ describe("AIChatBot Component — واجهة الجات بوت", () => {
         expect(send).toBeEnabled();
         await user.click(send);
         await screen.findByText("أجرة التوصيل بالموقع.");
-        expect(JSON.parse(mockFetch.mock.calls[1][1].body).history).toEqual([]);
+        expect(JSON.parse(mockFetch.mock.calls[1][1].body).history).toEqual([{ role: "user", content: question }]);
         await user.type(input, question);
         expect(send).toBeDisabled();
         expect(mockFetch).toHaveBeenCalledTimes(2);

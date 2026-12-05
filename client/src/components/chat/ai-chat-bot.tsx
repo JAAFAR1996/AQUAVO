@@ -449,11 +449,13 @@ function ChatSession({ openRequest = 0, mobileLauncher = true }: ChatEntryProps)
                     { question: scopedQuestion, until }]);
             }
         };
-        // Only completed, real turns inform the next answer. UI copy and
-        // transport errors are never examples of how the assistant should reply.
-        const history = messages.filter((msg, i) =>
-            msg.role === "user" ? !messages[i + 1]?.failed : !msg.failed
-        ).slice(-20);
+        // Remember what the customer told us even if the assistant could not
+        // respond. A retry already carries its question in the next user turn.
+        const history = messages.filter((msg, i) => {
+            if (msg.role === "assistant") return !msg.failed && !!msg.content;
+            if (!messages[i + 1]?.failed) return true;
+            return msg.content !== (messages[i + 2]?.content ?? question);
+        }).slice(-20);
         let answer = "";
         try {
             await streamChatMessage(question, history, controller.signal,

@@ -3,6 +3,8 @@ import { shrimpCareSources } from "../../shared/shrimp-care-sources.js";
 import { filterMediaDefinition, filterMediaGuidance, shrimpQuestionLanguage } from "./shrimp-replies.js";
 import type { ChatMessage } from "./gemini-ai.js";
 
+import { measuredNitrite } from "./shrimp-nitrite.js";
+import { reviewEquipment } from "./shrimp-equipment-safety.js";
 import { goldfishCareFor } from "./shrimp-goldfish.js";
 
 const { waterQuality, environmentalHazards, powerOutages, waterClarity } = shrimpCareSources;
@@ -95,6 +97,7 @@ const hazeOutsideWater = /(?:عين|عيون|عدس|كزاز|زجاج|عدسة|�
 export interface ReviewedCare {
     guidance: string;
     sources: string[];
+    equipmentSafety?: true;
     urgent: boolean;
     canFallback: boolean;
     fallbackGuidance?: string;
@@ -114,7 +117,9 @@ export function reviewedCareFor(message: string, history: ChatMessage[], locale:
     const definition = filterMediaDefinition(message, responseLanguage);
     const ceramic = /سيراميك|سیرامیک|ceramic rings/u.test(text);
     const mediaTopic = ceramic && (aquariumContext || /اسفنج|ئیسفەنج|سفەنج|sponge|filter foam|حلقات السيراميك/u.test(text));
-    if (!aquariumContext && !definition && !mediaTopic) return;
+    const nitrite = measuredNitrite(message, lastQuestion, responseLanguage);
+    const equipment = reviewEquipment(message, lastQuestion, responseLanguage);
+    if (!aquariumContext && !definition && !mediaTopic && !equipment && !nitrite) return;
 
     // Arabic word boundaries differ from ASCII; spaces or end of input delimit these follow-ups.
     const outageFollowup = previousOutage && /^(?:(?:اي|نعم|yes)[ ،,]+)?(?:الفلتر (?:هو )?سامب|(?:الميديا|ميديا الفلتر) مغمور[ةه]|the media (?:is|was) submerged)(?:\s|$|[.,،؟?])/u.test(text);
@@ -123,6 +128,7 @@ export function reviewedCareFor(message: string, history: ChatMessage[], locale:
     const reportsGasping = text.split(observationBreak).some(clause =>
         (gasping.test(clause) || surfaceBreathing.test(clause))
         && !deniesGasping.test(clause) && !(recovered && pastGasping.test(clause)));
+    if (nitrite && !immediateHazard) return nitrite;
     const topic = immediateHazard ? "emergency"
         : reportsGasping ? "gasping"
         : restored && (previousOutage || outage.test(text) || /ميديا|سامب|يراقب|اراقب|monitor|filter media|sump/u.test(text)) ? "restored"
@@ -130,6 +136,7 @@ export function reviewedCareFor(message: string, history: ChatMessage[], locale:
         : !floatingPosition.test(text) && (filterNotRunning.test(text) || (offOrFloating.test(text) && operatingContext.test(text))) ? "stoppedFilter"
         : cloudy.test(text) && !deniesCloudiness.test(text) && !hazeOutsideWater.test(text) && !unusualHazard.test(text) ? "cloudy" : undefined;
     if (!topic) {
+        if (equipment) return equipment;
         if (!definition && !mediaTopic) return speciesCare;
         return {
             guidance: definition ?? filterMediaGuidance(responseLanguage),
