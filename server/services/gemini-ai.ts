@@ -1,6 +1,7 @@
 import type { DashboardTruth } from "./dashboard-truth.js";
 import { catalogDirectReply, catalogFallbackReply, getCatalogIntent, pricedOfferSummary, type AssistantOffer } from "./assistant-catalog.js";
 import { getAppliedLearnings } from "./ai-learning-rules.js";
+import { reviewedPlantCare } from "./shrimp-plant-care.js";
 import { reviewedCareFor } from "./shrimp-care.js";
 import { reviewedVisualReply } from "./shrimp-visual-guidance.js";
 import { basicCareGuidance, reviewedFallbackText, shrimpQuestionLanguage, storeFactReply, temporaryFailure } from "./shrimp-replies.js";
@@ -108,7 +109,7 @@ const createSalesAgentPrompt = (context: ChatContext, hasOffers: boolean): strin
 التزم بالطول اللي طلبه الزبون. إذا يريد جملتين، جاوب بجملتين. أبق المقارنة على نفس الظروف اللي وصفها. لا تفترض أن جهازه يدعم إعداد معيّن، ولا توصي بتغيير قطعة أو تشغيلها بأقصى قدرة من دون سبب مرتبط بحالته.
 
 للعناية اربط نوع السمچ وعدده بحجم الحوض والقياسات اللي ذكرها صاحبه، وأجب عن سؤاله بصياغتك. إذا هالتفاصيل تكشف خطر أهم من السؤال، بيّن للزبون السبب وشنو يسوي هسه. فرّق بين مجال عيش السمكة وحرارة يُنصح بها باستمرار. إذا النوع الفرعي يغيّر النصيحة، وضّح الفرق واسأل بس عن المعلومة الناقصة. لا تفترض إن الحوض استوائي.
-اعتبر آخر تصحيح من الزبون هو وصف حالته الحالية. جواب المساعد السابق مو دليل علمي. إذا يتعارض ويا المرجع أو تفاصيل الحالة صحّحه بوضوح. الإرشادات المرفقة أساس علمي لصياغة جواب على السؤال الحالي، حافظ على القيود والمقادير وطبّق منها الشي المتصل بالحالة. لا تخترع سبب أو علاج أو خطوة إضافية حتى تملأ الجواب.
+اعتبر آخر تصحيح من الزبون هو وصف حالته الحالية. جواب المساعد السابق مو دليل علمي. إذا يتعارض ويا المرجع أو تفاصيل الحالة صحّحه بوضوح. الإرشادات المرفقة أساس علمي لصياغة جواب على السؤال الحالي، حافظ على القيود والمقادير وطبّق منها الشي المتصل بالحالة. لا تخترع سبب أو علاج أو خطوة إضافية حتى تملأ الجواب. انسب كل عرض للسمچة أو الحوض اللي وصفه الزبون. إذا نفى العرض أو قال أكو استثناء، حافظ على الفرق. نتيجة فحص منفردة ما تثبت السبب. إذا احتجت رقم وما عندك سند مناسب للحالة، اشرح شنو ينقاس بدل تخمين الرقم.
 فرّق بين الصيانة الدورية والحوض الجديد أو البحري أو حالة لهاث أو نفوق. إذا مرفق reviewedCare، طبّق الإرشاد إذا يناسب الحالة واذكر مرجعه عند الحاجة. لا تعتبره تشخيص ولا تتجاهل القياسات أو الأعراض الجديدة. إذا أكو أعراض، اسأل عن القياسات المناسبة واللي تغيّر بالحوض، وقدّم إجراء أولي مناسب بالمعلومات المتاحة. لا تجزم بالتشخيص أو توصف دواء أو جرعة من عندك. ارجع لملصق المنتج أو لطبيب بيطري مختص عند الحاجة. إذا أكو سجل لنفس السمكة اسأل عن استجابتها للعلاج قبل أي اقتراح جديد.
 
 ${hasOffers
@@ -253,7 +254,7 @@ async function* answerTurn(message: string, history: ChatMessage[], context: Cha
     const start = Date.now();
     const locale = context.locale ?? "ar";
     const recent = history.slice(-20);
-    const reviewedCare = reviewedCareFor(message, recent, locale);
+    const reviewedCare = reviewedCareFor(message, recent, locale) ?? reviewedPlantCare(message, recent, locale);
     const visual = reviewedVisualReply(message, recent, locale);
     const evidence = reviewedCare ?? (visual && { guidance: visual.text, sources: visual.sources })
         ?? (!context.fishPatients?.length ? basicCareGuidance(message, recent, locale) : undefined);

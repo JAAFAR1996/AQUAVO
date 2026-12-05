@@ -48,4 +48,20 @@ it("checks only real thermometers when a shopper explicitly asks to buy one afte
         ('siphon','سيفون تنظيف الحوض وتغيير الماء','aquarium-siphon','تنظيف','IQD',6500,5,false)`);
     const result = await new AIToolsExecutor().searchProducts(intent.request);
     expect(result.data?.map(item => [item.id, item.price])).toEqual([["thermometer", "2000"]]);
+    await pg.exec(`INSERT INTO products (id,name,slug,category,currency,price,stock,has_variants) VALUES
+        ('digital','ميزان حرارة رقمي للأحواض','digital-thermometer','الفحص والمراقبة','IQD',6985,7,false)`);
+    for (const query of [
+        "عدكم ميزان حرارة رقمي للأحواض؟ أريد أعرف سعر الرقمي وحده.",
+        "أريد ميزان حرارة رقمي، ما أريد الزجاجي",
+        "Do you have a digital thermometer?",
+        "بشكد ميزان الحرارة الرقمي؟",
+    ]) {
+        const filtered = getCatalogIntent(query);
+        if (filtered.kind !== "search") throw new Error("Expected an explicitly typed request: " + query);
+        const matches = await new AIToolsExecutor().searchProducts(filtered.request);
+        expect(matches.data?.map(item => [item.id, item.price, item.stock])).toEqual([["digital", "6985", 7]]);
+    }
+    const glass = getCatalogIntent("بشكد ميزان حرارة زجاجي؟");
+    if (glass.kind !== "search") throw new Error("Expected a glass thermometer lookup");
+    expect((await new AIToolsExecutor().searchProducts(glass.request)).data?.map(item => item.id)).toEqual(["thermometer"]);
 });

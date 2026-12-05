@@ -1,4 +1,6 @@
 export const shrimpCareSources = {
+    anubiasNana: "https://tropica.com/products/anubias-barteri-nana-101",
+    rhizomePlanting: "https://www.aquariumcoop.com/blogs/faqs/how-to-plant-anubias-and-java-fern",
     goldfishHousing: "https://kb.rspca.org.au/categories/companion-animals/fish/how-should-i-care-for-my-goldfish",
     fancyGoldfish: "https://ornamentalfish.org/what-we-do/advice-information/care-sheets/caresheets-coldwater-fish/how-to-look-after-fancy-goldfish/",
     goldfishHusbandry: "https://ornamentalfish.org/what-we-do/advice-information/care-sheets/caresheets-coldwater-fish/how-to-look-after-goldfish-in-an-aquarium-fishtank/",

@@ -66,6 +66,45 @@ describe("شريمب grounds offers in the purchasable catalog", () => {
             .toMatchObject({ request: { query: "سخان YEE" } });
     });
 
+    it("uses ordinals as product references only in an offer conversation", () => {
+        const offerHistory = [
+            { role: "user" as const, content: "عدكم فلاتر؟" },
+            { role: "assistant" as const, content: "**فلتر A** أو **فلتر B**" },
+        ];
+        for (const query of ["الثاني", "أريد الثاني", "شنو مواصفات الثاني؟"]) {
+            expect(getCatalogIntent(query, offerHistory)).toMatchObject({ kind: "search", request: { query: "فلتر B" } });
+        }
+        const ownTanks = [
+            "عندي حوضين، الأول فلتره يشتغل والثاني فلتره طافي. شسوي؟",
+            "عدي حوضين، الأول ٤٠ لتر والثاني ٨٠ لتر. شنو رأيك بالتوزيع؟",
+            "الأول حوض سمچ، والثاني حوض روبيان",
+        ];
+        for (const query of ownTanks) {
+            expect(getCatalogIntent(query, offerHistory).kind).toBe("none");
+            expect(getCatalogIntent(query).kind).toBe("none");
+        }
+        expect(getCatalogIntent("الثاني").kind).toBe("none");
+        expect(getCatalogIntent("الثاني", [
+            { role: "user", content: ownTanks[0] }, { role: "assistant", content: "افحص **الحوض الأول** ثم **الحوض الثاني**." },
+        ]).kind).toBe("none");
+        expect(getCatalogIntent("الثالث", offerHistory).kind).toBe("clarify");
+    });
+
+    it("scopes a declined purchase to its item while preserving the requested one's constraints", () => {
+        for (const query of [
+            "أريد فلتر، بس ما أريد أشتري سخان. شنو عدكم؟",
+            "أريد فلتر وما أريد أشتري سخان",
+            "ما أريد أشتري سخان بس أريد فلتر",
+            "I want a filter but I do not want a heater",
+        ]) expect(getCatalogIntent(query)).toMatchObject({ kind: "search", request: { query: "فلتر", qualifiers: [] } });
+        expect(getCatalogIntent("أريد فلتر بميزانية ٢٠ ألف، ما أريد سخان")).toMatchObject({
+            kind: "search", request: { query: "فلتر", budget: { iqd: 20000 } },
+        });
+        for (const query of ["ما أريد فلتر، شنو عدكم؟", "أريد فلتر، بس ما أريد فلتر", "أريد فلتر، بس بدون منتجات"]) {
+            expect(getCatalogIntent(query).kind).toBe("none");
+        }
+    });
+
     it("keeps a tank-size answer linked to the previous equipment question", () => {
         expect(getCatalogIntent("حوضي ٦٠ لتر", [
             { role: "user", content: "شنو أنسب هيتر؟" },
@@ -92,6 +131,20 @@ describe("شريمب grounds offers in the purchasable catalog", () => {
         expect(toAssistantOffer(product, { query: "", dealsOnly: true })).toMatchObject({ stock: 2, originalPrice: 16000 });
         expect(toAssistantOffer(product, { query: "سخان", qualifiers: ["yee", "200w"] })?.price).toBe("21900");
         expect(toAssistantOffer({ ...product, name: "YEE 100W / 200W" }, { query: "سخان", qualifiers: ["100w"] })?.stock).toBe(2);
+    });
+
+    it("checks the requested thermometer type on the exact priced and stocked option", () => {
+        const both = { ...product, name: "ميزان حرارة زجاجي أو رقمي", slug: "tank-thermometer", variants: [
+            { id: "g", label: "زجاجي", price: 2000, stock: 9 },
+            { id: "d", label: "رقمي", price: 6985, stock: 0 },
+        ] };
+        const digital = getCatalogIntent("عدكم ميزان حرارة رقمي للأحواض؟ أريد أعرف سعر الرقمي وحده.");
+        if (digital.kind !== "search") throw new Error("Missing thermometer intent");
+        expect(toAssistantOffer(both, digital.request)).toBeNull();
+        const stocked = { ...both, variants: both.variants.map(v => ({ ...v, stock: 5 })) };
+        expect(toAssistantOffer(stocked, digital.request)).toMatchObject({
+            price: "6985", stock: 5, options: [{ label: "رقمي", price: 6985 }],
+        });
     });
 
     it("verifies an Arabic model or attribute instead of quoting a different heater", () => {

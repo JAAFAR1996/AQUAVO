@@ -1,5 +1,7 @@
 // Usage: node e2e/live/shrimp-dialogue.mjs https://<authorized-storefront>
 // Sends one synthetic visitor conversation; a live endpoint can incur inference usage.
+import { askShrimp } from "./shrimp-client.mjs";
+
 const [target] = process.argv.slice(2);
 if (!target) throw new Error("Pass the storefront URL to test.");
 const origin = new URL(target).origin;
@@ -7,18 +9,7 @@ const history = [];
 const failures = [];
 
 async function ask(question) {
-    const response = await fetch(new URL("/api/ai/chat", origin), {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "X-Locale": "ar", Origin: origin },
-        body: JSON.stringify({ message: question, history }),
-        signal: AbortSignal.timeout(55_000),
-    });
-    if (!response.ok) throw new Error(`Chat returned HTTP ${response.status}`);
-    const { success, data } = await response.json();
-    if (!success || !data?.response || !Array.isArray(data.products)) {
-        throw new Error("Incomplete chat response");
-    }
-    history.push({ role: "user", content: question }, { role: "assistant", content: data.response });
+    const data = await askShrimp(origin, "ar", history, question);
     console.log(JSON.stringify({
         question, answer: data.response, source: data.answerSource,
         products: data.products.map(product => product.name), references: data.sources ?? [],
