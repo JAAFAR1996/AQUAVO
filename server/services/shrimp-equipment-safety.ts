@@ -1,0 +1,108 @@
+import type { Locale } from "../../shared/i18n/locales.js";
+import { shrimpCareSources } from "../../shared/shrimp-care-sources.js";
+import type { ReviewedCare } from "./shrimp-care.js";
+
+const equipment = {
+    support: {
+        source: shrimpCareSources.tankSupport,
+        ar: "خلّي كامل قاعدة الحوض على سطح مستوي يتحمل وزنه وهو ممتلي. إذا جزء من الكزاز يطلع برّه الطاولة، اختار مكان أوسع قبل التعبئة. قارن طول وعرض قاعدة الحوض بطول وعرض السطح.",
+        en: "Support the whole base on a level stand rated for the filled aquarium. If any glass projects past the edge, choose a wider support before filling. Compare both footprint dimensions.",
+        ckb: "هەموو بنکەی حەوزەکە لەسەر ڕوویەکی ئاست و بەهێز دابنێ کە توانای هەڵگرتنی کێشی حەوزی پڕی هەبێت. ئەگەر بەشێکی شووشەکە لە کەنارەکە دەردەچێت، پێش پڕکردنەوە شوێنێکی فراوانتر هەڵبژێرە.",
+    },
+    sponge: {
+        source: shrimpCareSources.aquariumEquipment,
+        ar: "إذا السفنجة متماسكة والمي يعبر بيها طبيعي، اللون البني وحده ما يحتاج تنظيف أو تبديل. من يضعف الجريان أو تتجمع الأوساخ، اعصرها بلطف بمي مسحوب من الحوض ورجّعها للفلتر. تجنب الخل والمنظفات ومي الحنفية غير المعالج حتى تحافظ على البكتيريا النافعة.",
+        en: "An intact filter sponge with normal flow can stay in place. Brown colour alone does not call for replacement. When it clogs, gently squeeze it in water removed from the tank and return it to the filter. Avoid vinegar, detergents and untreated tap water to protect the biofilter.",
+        ckb: "ئەگەر ئیسفەنجەکە ساغە و ئاو بە باشی پێیدا دەڕوات، ڕەنگی قاوەیی بە تەنها هۆی پاککردنەوە یان گۆڕین نییە. کاتێک جووڵەی ئاو کەم بووەوە، لە ئاوی وەرگیراو لە حەوزەکە بە هێواشی بیگوشە و بیگەڕێنەوە بۆ فلتەر. بۆ پاراستنی بەکتریا بەسوودەکان، سرکە و پاککەرەوە و ئاوی شیری چارەسەرنەکراو بەکار مەهێنە.",
+    },
+    media: {
+        source: shrimpCareSources.filterMedia,
+        ar: "إذا الفلتر شغّال والجريان طبيعي، تگدر تبقي الإسفنج والحلقات الناضجة بمكانها. اللون وحده ما يعني انتهى عمر الميديا. إذا احتاجت تنظيف اعصر الإسفنج أو حرّك الحلقات بلطف بمي مسحوب من الحوض. إذا قطعة تالفة بدّلها بالتدريج، وخلي جزء من الميديا الناضجة حتى تبقى البكتيريا النافعة.",
+        en: "Keep the established sponge and ceramic rings while the filter works and flow is normal. Colour alone does not mean the media needs replacing. Gently rinse clogged media in removed tank water. If any part needs replacing, change it in stages and keep mature media working.",
+        ckb: "ئەگەر فلتەرەکە بە باشی کار دەکات، ئیسفەنج و بازنە کۆنەکان بهێڵەوە. تەنها گۆڕانی ڕەنگ هۆی گۆڕینی ماددەکە نییە. ئەگەر گیرابوو، بە هێواشی لە ئاوی وەرگیراو لە حەوزەکە بیشۆرەوە. ئەگەر پێویستی بە گۆڕین هەبوو، بە قۆناغ بیگۆڕە و بەشێک لە ماددە کۆنەکە بهێڵەوە.",
+    },
+    flow: {
+        source: shrimpCareSources.filterFlow,
+        ar: "للحوض اللي يحتاج تيار خفيف، فلتر إسفنجي بهوائية قابلة للضبط خيار إذا يناسب سعة الحوض. قارن تصنيف الفلتر وإمكانية تهدئة المخرج. إذا تحسب تدوير المي، اضرب لترات الحوض بعدد الدورات المطلوبة بالساعة حتى تحصل على لتر/ساعة. تدفق هوا المضخة قياس ثاني.",
+        en: "For a gentle current, consider a sponge filter with adjustable air flow sized for the tank. Check the tank rating and whether the outlet can be softened. For water turnover, tank litres times turns per hour gives litres per hour. Air-pump output is a separate measurement.",
+        ckb: "بۆ جۆگەیەکی هێواش، فلتەری ئیسفەنجی بە پەمپی هەوای ڕێکخراو هەڵبژاردەیەکە ئەگەر لەگەڵ قەبارەی حەوزەکەت بگونجێت. بۆ خولی ئاو، لیترەکانی حەوز لە ژمارەی خولەکان لە کاتژمێرێکدا بدە، وەڵامەکە لیتر لە کاتژمێرێکدایە. ڕێژەی هەوای پەمپ پێوانەیەکی ترە.",
+    },
+    heater: {
+        source: shrimpCareSources.aquariumEquipment,
+        ar: "تگدر تأجّل شراء السخان إلى أن تختار نوع السمچ وتعرف أقل حرارة يوصلها المي عندك بالليل. قارنها بمجال الحرارة المناسب لهالنوع، وبعدها نختار حسب سعة الحوض وفرق الحرارة وتعليمات الموديل.",
+        en: "Wait until you choose the fish species and measure the lowest overnight water temperature. Compare it with that species’ requirements. If you need a heater, select it for the tank volume and temperature difference using the manufacturer's sizing guide.",
+        ckb: "تا جۆری ماسی هەڵدەبژێریت و کەمترین پلەی گەرمیی ئاوی شەو دەپێویت، دەتوانیت کڕینی گەرمکەرەکە دوا بخەیت. پلەکە لەگەڵ پێویستیی جۆرەکە بەراورد بکە، پاشان بەپێی قەبارەی حەوز و جیاوازیی گەرمی و ڕێنمایی مۆدێلەکە هەڵیبژێرە.",
+    },
+};
+
+type Topic = keyof typeof equipment;
+const tank = /حوض|اكواريوم|\b(?:tank|aquarium)\b|حەوز/u;
+const stand = /طاول|ستاند|منضد|stand|desk|table|shelf|مێز/u;
+const projection = /بارز|يبرز|بروز|يطلع بره|طالع.{0,10}بره|overhang|(?:hang|stick|extend|project)(?:s|ing)? (?:past|off|out|over)|لە کەنارەکە دەردە/u;
+const filter = /فلتر|\bfilter|فلتەر/u;
+const sponge = /سفن[جچ]|sponge|foam|یسفەنج/u;
+const rings = /حلقات|سيراميك|ceramic (?:rings|media)|بازنە/u;
+const maintenance = /تنظيف|نظف|غسل|اغسل|اغير|تبديل|استبدل|ابدل|بدله|ارمي القديم|عمرها|لونها بني|حنفي|خل مخفف|\b(?:wash|clean|rinse|dirty|brown|replace|replacement|vinegar)\b|پاککردنەوە|قەوەیی|قاوەیی|گۆڕین/u;
+const current = /تيار|يزحلق|جريان|تدفق|تدوير|\b(?:current|turnover|flow|gentle)\b|جووڵەی ئاو|جۆگە/u;
+const gentle = /فايتر|بيتا|تيار خفيف|تيار لطيف|يزحلق|يدفش|\b(?:betta|gentle|low.flow)\b|بێتا|هێواش/u;
+const unknownSpecies = /(?:ما|بعدني ما|بعد ما|مو|ماكو).{0,18}(?:اعرف|قررت|محدد|اخترت|ادري).{0,25}(?:نوع|سم[كچ])|نوع.{0,15}(?:مجهول|مو معروف)|(?:haven.t|not yet|undecided|unsure|don.t know).{0,28}(?:fish|species)|جۆری ماسی.{0,20}(?:دیاری نە|هەڵنەبژارد)/u;
+const heater = /سخان|هيتر|\bheater\b|گەرمکەر/u;
+
+function normalize(text: string): string {
+    return text.normalize("NFKC").toLowerCase().replace(/[\u064b-\u065fـ]/gu, "").replace(/[أإآ]/gu, "ا").replace(/\s+/gu, " ").trim();
+}
+
+// Only inherit the subject of an immediate equipment follow-up. Maintenance of
+// aquarium glass, a light, or a pump is not maintenance of the biological sponge.
+function topicFor(q: string, previous: string): Topic | undefined {
+    if (projection.test(q) && (stand.test(q) || tank.test(q) || stand.test(previous)) &&
+        !/غطا|اضاء|انار|فلتر|\b(?:filter|lid|light|lamp)\b/u.test(q)) return "support";
+    const aboutSponge = sponge.test(q) || (sponge.test(previous) && /^(?:اغسلها|انظفها|ابدلها|shall i (?:rinse|wash|replace) it|can i (?:rinse|wash) it)/u.test(q));
+    const mediaMaintenance = maintenance.test(q) && (filter.test(q) || filter.test(previous) || (rings.test(q) && tank.test(q)) || /الجريان|مي الحوض|tank water/u.test(q)) &&
+        !/كزاز|زجاج|دواء|علاج|\b(?:glass|medicat\w*|treatment)\b|شووشە|دەرمان/u.test(q);
+    if (mediaMaintenance && rings.test(q)) return "media";
+    if (mediaMaintenance && aboutSponge) return "sponge";
+    if (filter.test(q) && current.test(q) && gentle.test(q)) return "flow";
+    if (heater.test(q) && unknownSpecies.test(q)) return "heater";
+}
+
+// For these narrow physical safety decisions a contradictory instruction should
+// not be streamed even when the answer also contains sound general advice.
+function supportsDecision(topic: Topic, reply: string): boolean {
+    const a = normalize(reply);
+    if (topic === "support") {
+        const unsupported = /(?:اقصى|ممكن|تقدر|تكدر|يصير|مسموح).{0,24}(?:بارز|يبرز|بروز|يطلع بره)|(?:overhang|hang over|sticking out).{0,22}(?:fine|acceptable|safe|okay)|(?:allow|permit).{0,24}overhang/u;
+        return !unsupported.test(a) && /كامل|بالكامل|كل.{0,9}(?:القاعد|القاعدة|القاع|الحوض)|بدون.{0,6}بروز|طاول[ةه] اوسع|\b(?:whole|entire|fully supported|no overhang|wider stand)\b|هەموو بنکە|فراوانتر/u.test(a);
+    }
+    if (topic === "sponge" || topic === "media") {
+        const chemical = /\b(?:vinegar|detergent|soap|bleach)\b|(?:^|\s)ب?(?:ال)?خل(?:\s|$)|صابون|منظفات|سرکە/u;
+        const tap = /صنبور|حنفي|\btap water\b|ئاوی شیر/u;
+        const caution = /لا (?:تستعمل|تستخدم|تغسل|تنقع|تضيف|تحط)|ما (?:تستخدم|تستعمل|تنقع|تغسل)|بدون|تجنب|ابتعد|ممنوع|avoid|do not|don.t|never|without|مەهێنە/u;
+        const conditioned = /مزال.{0,9}كلور|معالج.{0,8}كلور|dechlorinated|conditioned|چارەسەرکراو/u;
+        const clauses = a.split(/[.!?؟،,؛;]|\b(?:but|then|instead)\b|(?:وبعدين|وبعدها|لكن|بس | بڵام )/u);
+        const unsafe = clauses.some(c => (chemical.test(c) || (tap.test(c) && !conditioned.test(c))) && !caution.test(c));
+        if (topic === "media" && !/تدريج|ميديا.{0,12}ناضج|جزء من.{0,14}(?:القديم|الناضج)|keep (?:the )?(?:established|mature|old)|in stages|بە قۆناغ|کۆنەکە بهێڵە/u.test(a)) return false;
+        return !unsafe && /مي (?:مسحوب من )?الحوض|مي[ةه] الحوض|ماء الحوض|(?:tank|aquarium) water|water (?:removed|taken) from|ئاوی.{0,18}حەوز|خل[يّ]ها|اتركها|leave (?:it|the sponge)|بهێڵەوە/u.test(a);
+    }
+    if (topic === "flow") {
+        const perMinute = /(?:لتر|لیتر|\bl|lit(?:res?|ers?))\s*(?:\/\s*|بال|في ال|في |per |a )?(?:دقيق|خولەک|min)/u;
+        return !perMinute.test(a) && /خفيف|لطيف|هوا.{0,12}ضبط|\b(?:gentle|adjustable|sponge filter)\b|هێواش/u.test(a);
+    }
+    return !/[\p{N}]+\s*(?:°|[cC]\b|درج[ةه]|watts?|واط|پلە)/u.test(a) &&
+        /انتظر|اجل|تاجل|يعتمد|يتوقف|حدد|تختار|\b(?:wait|choose|depends|species first)\b|دوا بخە|هەڵبژێر/u.test(a);
+}
+
+export function reviewEquipment(message: string, previous: string, language: Locale): ReviewedCare | undefined {
+    const topic = topicFor(normalize(message), normalize(previous));
+    if (!topic) return;
+    const rule = equipment[topic];
+    return {
+        equipmentSafety: true,
+        guidance: rule[language],
+        fallbackGuidance: rule[language],
+        sources: [rule.source],
+        urgent: false,
+        canFallback: true,
+        acceptsModelReply: reply => supportsDecision(topic, reply),
+    };
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { catalogDirectReply, catalogFallbackReply, getCatalogIntent, toAssistantOffer } from "../services/assistant-catalog.js";
+import { catalogDirectReply, catalogFallbackReply, getCatalogIntent, readBudget, toAssistantOffer } from "../services/assistant-catalog.js";
 
 const product: Parameters<typeof toAssistantOffer>[0] = {
     id: "s", name: "سخان YEE", brand: "YEE", slug: "yee-heater", category: "سخانات", currency: "IQD",
@@ -302,4 +302,12 @@ describe("care conversations do not become product requests", () => {
     it.each([["شنو أنسب هيتر؟", "سخان"], ["أريد حوض أكبر", "حوض"], ["I want a new filter", "فلتر"], ["فلتەرێکم دەوێت", "فلتر"]])("keeps deliberate product recommendations for %s", (question, query) => {
         expect(getCatalogIntent(question, priorCare)).toMatchObject({ kind: "search", request: { query } });
     });
+});
+
+
+it("reads an explicitly stated shopping ceiling independently of a tank size or a product quantity", () => {
+    expect(readBudget("أول حوض، عندي ٤٠ ألف وحوض ٤٠ لتر")).toMatchObject({ budget: { iqd: 40000, exclusive: false } });
+    expect(readBudget("عندي ٤٠ لتر بميزانية ١٢ ألف")).toMatchObject({ budget: { iqd: 12000, exclusive: false } });
+    expect(readBudget("تحت الـ٤٠ ألف")).toMatchObject({ budget: { iqd: 40000, exclusive: true } });
+    expect(readBudget("عندي ٢٠ سمچة")).toBeUndefined();
 });

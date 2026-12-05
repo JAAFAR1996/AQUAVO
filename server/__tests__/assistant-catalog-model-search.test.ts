@@ -65,3 +65,51 @@ it("checks only real thermometers when a shopper explicitly asks to buy one afte
     if (glass.kind !== "search") throw new Error("Expected a glass thermometer lookup");
     expect((await new AIToolsExecutor().searchProducts(glass.request)).data?.map(item => item.id)).toEqual(["thermometer"]);
 });
+
+it("does not sell the other test option or a thermometer for a measured-substance request", async () => {
+    await pg.query(`INSERT INTO products (id,name,slug,category,currency,price,stock,has_variants,variants)
+        VALUES ('water-kit','اختبار سائل للأمونيا أو النتريت','water-kit','الفحص والمراقبة','IQD',12000,4,true,$1)`,
+    [JSON.stringify([
+        { id: "a", label: "اختبار الأمونيا", stock: 0, price: 12000 },
+        { id: "n", label: "اختبار النتريت", stock: 4, price: 12000 },
+    ])]);
+    const executor = new AIToolsExecutor();
+    for (const message of [
+        "أكدر أشتري بس فحص واحد هسه. حوضي جديد وعندي فحص نتريت بالبيت، بس ما عندي فحص أمونيا. شنو أشتري وشكد سعره إذا متوفر؟",
+        "عندي اختبار نتريت، أريد أشتري فحص أمونيا",
+        "Do you have an ammonia test?",
+    ]) {
+        const intent = getCatalogIntent(message);
+        expect(intent.kind).toBe("search");
+        if (intent.kind !== "search") continue;
+        const result = await executor.searchProducts(intent.request);
+        expect(result.data).toEqual([]);
+        expect(result).toMatchObject({ unavailable: [{ name: "اختبار سائل للأمونيا أو النتريت", label: "اختبار الأمونيا" }] });
+    }
+    const nitrite = getCatalogIntent("كم سعر فحص النتريت؟");
+    if (nitrite.kind !== "search") throw new Error("Expected a testing kit search");
+    const stocked = await executor.searchProducts(nitrite.request);
+    expect(stocked.data).toMatchObject([{ id: "water-kit", options: [{ label: "اختبار النتريت", price: 12000 }] }]);
+});
+
+it("matches what a shopper measures with, distinguishing the requested thermometer from a heater", async () => {
+    await pg.exec(`INSERT INTO products (id,name,slug,category,currency,price,stock,has_variants)
+        VALUES ('heat','سخان ستانلس','heater','التحكم بالحرارة','IQD',15000,1,false)`);
+    const intent = getCatalogIntent("أريد أعرف شكد حرارة المي وبس. أشتري ميزان حرارة لو لازم أشتري سخان حتى يقيسها؟");
+    if (intent.kind !== "search") throw new Error("Expected a thermometer search");
+    const result = await new AIToolsExecutor().searchProducts(intent.request);
+    expect(result.data?.map(p=>p.id).sort()).toEqual(["digital","thermometer"]);
+});
+
+it("separates airline tubing, air stones, and siphons from accessories that mention them", async () => {
+    await pg.exec(`INSERT INTO products (id,name,slug,category,currency,price,stock,has_variants) VALUES
+      ('tube','خرطوم هواء للأحواض','hose','التهوية والأكسجين','IQD',2500,3,false),
+      ('fitting','وصلات خرطوم هواء','hose-t','التهوية والأكسجين','IQD',800,2,false),
+      ('air-stone','حجر هواء أسطواني','stones','التهوية والأكسجين','IQD',100,3,false),
+      ('rock','حجر بركاني أسود','stone','تربة وديكور','IQD',3851,3,false),
+      ('line','خيط تثبيت الموس على الحجر','moss','تربة وديكور','IQD',4500,3,false)`);
+    const executor = new AIToolsExecutor();
+    for (const [query,id] of [["صوندة هوا","tube"],["حجر هوا","air-stone"],["حجر بركاني","rock"],["سيفون","siphon"]]) {
+        expect((await executor.searchProducts({query})).data?.map(p=>p.id)).toEqual([id]);
+    }
+});

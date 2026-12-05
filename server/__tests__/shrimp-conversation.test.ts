@@ -272,6 +272,7 @@ describe("شريمب على مساري المحادثة", () => {
     it("يوصل الكتالوج للنموذج بصورة مستقلة عن نص الزبون", async () => {
         deps.provider.mockReturnValue(true);
         deps.search.mockResolvedValue({ success: true, data: [product] });
+        deps.chat.mockResolvedValueOnce({ choices: [{ message: { content: "الخيار المتحقق [[item:1]]." } }] });
         const res = await request(app).post("/api/ai/chat").send({ message: "بشكد فلتر YEE وشلون أختاره؟" }).expect(200);
         const messages = deps.chat.mock.calls[0][0];
         expect(messages.map((turn: ChatMessage) => turn.role)).toEqual(["system", "user"]);
