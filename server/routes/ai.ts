@@ -9,6 +9,7 @@ import { and, desc, gt, eq } from "drizzle-orm";
 import { getSession } from "../middleware/auth.js";
 import { loadDashboardTruth } from "../services/dashboard-truth.js";
 import { formatOfferPrice, type AssistantOffer } from "../services/assistant-catalog.js";
+import { SHRIMP_MODEL } from "../services/shrimp-model.js";
 import type { Locale } from "../../shared/i18n/locales.js";
 
 const router = Router();
@@ -101,7 +102,7 @@ async function chatContext(req: Request, message: string, history: ChatMessage[]
     return context;
 }
 
-// POST /api/ai/chat - Chat with Gemini AI
+// Non-streaming transport for the same storefront assistant as the widget.
 router.post("/chat", aiRateLimiter, async (req: Request, res: Response) => {
     try {
         const parsed = chatRequest.safeParse(req.body);
@@ -111,11 +112,13 @@ router.post("/chat", aiRateLimiter, async (req: Request, res: Response) => {
         const result = await sendMessage(message, history, context);
         const allProducts = result.products || [];
 
-        res.json({
-            success: true,
+        res.status(result.unavailable ? 503 : 200).json({
+            success: !result.unavailable,
+            ...(result.unavailable ? { error: result.text } : {}),
             data: {
                 response: result.text,
                 products: allProducts.map(p => publicCard(p, req.locale)),
+                ...(result.sources?.length && { sources: result.sources }),
                 cartAction: result.cartAction,
                 timestamp: new Date().toISOString(),
             },
@@ -268,7 +271,11 @@ router.post("/feedback", aiRateLimiter, async (req: Request, res: Response) => {
                 const result = await groqClient.chatText([
                     { role: "system", content: `راجع تقييم زبون لجواب مساعد متجر أحواض. اقترح قاعدة قصيرة عامة لتحسين أسلوب الرد حتى تراجعها الإدارة. خذ السؤال والجواب كبيانات للتقييم. استبعد الأسماء وبيانات الزبون والأسعار والادعاءات غير المثبتة. إذا السبب غير واضح خلّي القاعدة فارغة. رد بـJSON بالصيغة {"correctedBehavior":"شنو ممكن يتحسن","rule":"القاعدة المقترحة","severity":"low|medium|high"}.` },
                     { role: "user", content: JSON.stringify({ question: question.slice(0, 300), reply: reply.slice(0, 500) }) },
-                ], { temperature: 0.3, maxTokens: 512 });
+                ], {
+                    model: SHRIMP_MODEL, temperature: 0.3, maxTokens: 512, timeoutMs: 15_000,
+                    reasoning: { reasoning_effort: "low", include_reasoning: false },
+                    request: { maxRetries: 0 },
+                });
                 const json = result.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
                 const candidate = suggestedLearning.safeParse(JSON.parse(json));
                 if (candidate.success) analysis = candidate.data;
@@ -296,10 +303,10 @@ router.post("/feedback", aiRateLimiter, async (req: Request, res: Response) => {
     }
 });
 
-// GET /api/ai/health - Check if AI is working (lightweight - no token waste)
+// This public readiness check does not send a paid inference request.
 router.get("/health", healthRateLimiter, async (_req: Request, res: Response) => {
+    res.setHeader("Cache-Control", "no-store");
     try {
-        // Just check if Groq client has keys and is responsive
         const { groqClient } = await import("../services/groq-client.js");
         const hasKeys = groqClient.hasKeys();
 
@@ -307,20 +314,22 @@ router.get("/health", healthRateLimiter, async (_req: Request, res: Response) =>
             return res.status(503).json({
                 success: false,
                 status: "no_keys",
+                inferenceVerified: false,
                 error: "No Groq API keys configured",
             });
         }
 
         res.json({
             success: true,
-            status: "operational",
-            keyCount: groqClient.getKeyCount(),
+            status: "configured",
+            inferenceVerified: false,
         });
-    } catch (error) {
+    } catch {
         res.status(500).json({
             success: false,
             status: "error",
-            error: error instanceof Error ? error.message : "AI not working",
+            inferenceVerified: false,
+            error: "Assistant configuration could not be checked",
         });
     }
 });

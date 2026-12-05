@@ -9,7 +9,7 @@ import { eq, ilike, and, or, desc, isNull, sql } from "drizzle-orm";
 // Canonical money primitives — the AI must never quote a figure derived by a
 // local formula. `toMoney` replaces scattered parseFloat() on price columns
 // (NaN-safe); `orderCollectedAmount` is the ONE "what the customer paid" rule.
-import { catalogAliases, toAssistantOffer, type AssistantOffer, type CatalogRequest } from "./assistant-catalog.js";
+import { catalogAliases, isCatalogModelCode, toAssistantOffer, type AssistantOffer, type CatalogRequest } from "./assistant-catalog.js";
 import { toMoney, orderCollectedAmount } from "../../shared/order-financials.js";
 
 // ============================================================
@@ -141,7 +141,13 @@ export class AIToolsExecutor {
                     ilike(schema.products.category, pattern(term)),
                     ilike(schema.products.subcategory, pattern(term)),
                     ilike(schema.products.slug, pattern(term)),
-                ])) : undefined,
+                ]), isCatalogModelCode(params.query) ? sql`EXISTS (
+                    SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(${schema.products.variants}) = 'array'
+                        THEN ${schema.products.variants} ELSE '[]'::jsonb END) AS option
+                    WHERE option->>'id' ILIKE ${pattern(params.query)}
+                       OR option->>'sku' ILIKE ${pattern(params.query)}
+                       OR option->>'label' ILIKE ${pattern(params.query)}
+                )` : undefined) : undefined,
                 params.category ? ilike(schema.products.category, pattern(params.category)) : undefined,
                 params.brand ? ilike(schema.products.brand, pattern(params.brand)) : undefined,
             );

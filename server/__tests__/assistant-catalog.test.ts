@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { catalogDirectReply, getCatalogIntent, toAssistantOffer } from "../services/assistant-catalog.js";
+import { catalogDirectReply, catalogFallbackReply, getCatalogIntent, toAssistantOffer } from "../services/assistant-catalog.js";
 
 const product: Parameters<typeof toAssistantOffer>[0] = {
     id: "s", name: "سخان YEE", brand: "YEE", slug: "yee-heater", category: "سخانات", currency: "IQD",
@@ -20,6 +20,29 @@ describe("شريمب grounds offers in the purchasable catalog", () => {
     it.each(["شلون أنظف الحوض؟", "أريد أعرف شلون أنظف الفلتر", "سمكتي مريضة", "عدكم سمك حي؟",
         "شنو سعر التوصيل؟", "أحسن سمكة للمبتدئ؟", "How do I clean the tank?"])("keeps products out of %s", text => {
         expect(getCatalogIntent(text).kind).toBe("none");
+    });
+
+    it.each(["اشرح دور فلتر الحوض بجملة", "اكتب وظيفة السيراميك بكلمتين", "شنو وظيفة إسفنجة الفلتر وشنو وظيفة حلقات السيراميك بالحوض؟ اشرحلي الفرق بجملتين."])(
+        "never interprets a requested answer length as a price question: %s", text => {
+            expect(getCatalogIntent(text).kind).toBe("none");
+            expect(catalogDirectReply(text, "ar", "complete")).toBeUndefined();
+        },
+    );
+
+    it.each(["بجم", "بشكد", "بكم", "وبجم"])("still verifies real prices for %s", word => {
+        const text = `${word} السخان؟`;
+        expect(getCatalogIntent(text)).toMatchObject({ kind: "search", request: { query: "سخان", qualifiers: [] } });
+        expect(catalogDirectReply(text, "ar", "complete")).toContain("ما لكيت بالكتالوج");
+    });
+
+    it("resolves an attached pronoun after a price follow-up and preserves compound questions", () => {
+        const history = [{ role: "assistant" as const, content: "متوفر **سخان YEE**" }];
+        expect(getCatalogIntent("وبجمها؟", history)).toMatchObject({ kind: "search", request: { query: "سخان YEE" } });
+        expect(getCatalogIntent("وبجمهم؟").kind).toBe("clarify");
+        expect(catalogDirectReply("وبجمهم؟", "ar", "clarify")).toContain("أي منتج");
+        const compound = "شنو الفرق بين فلتر داخلي وفلتر خارجي، وبجم الأول؟";
+        expect(getCatalogIntent(compound)).toMatchObject({ kind: "search", request: { query: "فلتر" } });
+        expect(catalogDirectReply(compound, "ar", "complete")).toBeUndefined();
     });
 
     it("looks up the actual stock starters in each storefront language", () => {
@@ -104,5 +127,68 @@ describe("شريمب grounds offers in the purchasable catalog", () => {
         for (const patch of [{ price: "0" }, { stock: 0 }, { deletedAt: new Date() }, { currency: "USD" }]) {
             expect(toAssistantOffer({ ...base, ...patch }, { query: "سخان" })).toBeNull();
         }
+    });
+});
+
+describe("catalog regressions from Iraqi, Sorani and English conversations", () => {
+    it.each(["أريد أعرف وظيفة إسفنجة الفلتر", "ليش المي موجود خارج الفلتر؟",
+        "How much water should I change in my tank?", "I want to understand the purpose of a filter",
+        "عدكم فايتر حي للحوض؟", "عدكم نباتات حية للحوض؟"])("keeps a care or livestock question out of shopping: %s", text => {
+        expect(getCatalogIntent(text).kind).toBe("none");
+    });
+
+    it.each([["Do you have heaters?", "en"], ["نرخی گەرمکەرەوەکە چەندە؟", "ckb"]] as const)(
+        "answers the price/stock question directly: %s", (text, locale) => {
+            const offer = toAssistantOffer(product, { query: "سخان" })!;
+            expect(getCatalogIntent(text)).toMatchObject({ kind: "search", request: {query: "سخان", qualifiers: []} });
+            expect(catalogDirectReply(text, locale, "complete", [offer])).toContain("14,900–21,900");
+        },
+    );
+
+    it("verifies the product independently of the delivery clause", () => {
+        for (const text of ["كم سعر السخان وشكد التوصيل؟", "How much is the C4-1103 heater, including delivery?"]) {
+            expect(getCatalogIntent(text)).toMatchObject({ kind: "search", request: { query: "سخان" } });
+            expect(catalogDirectReply(text, "ar", "complete")).toBeUndefined();
+        }
+        expect(getCatalogIntent("How much is delivery?").kind).toBe("none");
+    });
+
+    it("quotes the specified stone grade only when that exact option is purchasable", () => {
+        const stone = { ...product, name: "حجر بركاني أحمر 3–5 / 5–8 سم", variants: [
+            { id: "3-5cm", label: "متوسط — 3–5 سم", stock: 5, price: 3851 },
+            { id: "5-8cm", label: "كبير — 5–8 سم", stock: 0, price: 7000 },
+        ] };
+        const lookup = (size: string) => {
+            const intent = getCatalogIntent("بشكد حجر بركاني أحمر " + size + "؟");
+            if (intent.kind !== "search") throw new Error("Expected a catalog search");
+            return toAssistantOffer(stone, intent.request);
+        };
+        expect(lookup("٥–٨ سم")).toBeNull();
+        expect(lookup("٣-٥ سم")).toMatchObject({ price: "3851", options: [{ label: "متوسط — 3–5 سم" }] });
+    });
+
+    it("matches an exact model and never offers a sibling model even when its code is in the parent name", () => {
+        const variants = [{ id: "xy-180", label: "صغير", stock: 3, price: 3000 }, { id: "xy-2835", label: "كبير", stock: 0, price: 5000 }];
+        const item = { ...product, name: "فلتر XY-180 / XY-2835", variants };
+        expect(toAssistantOffer(item, {query: "فلتر", qualifiers: ["xy-18"]})).toBeNull();
+        expect(toAssistantOffer(item, {query: "فلتر", qualifiers: ["xy-2835"]})).toBeNull();
+        expect(toAssistantOffer(item, {query: "فلتر", qualifiers: ["xy-180"]})?.options.map(v => v.label)).toEqual(["صغير"]);
+    });
+
+    it.each([["أريد سخان بحدود ١٤٬٩٠٠ دينار", "14900"], ["I want a heater under 14,900 IQD", undefined],
+        ["أريد سخان بميزانية ٢٠ ألف", "14900"]] as const)("enforces the requested ceiling on the available option: %s", (message, price) => {
+        const intent = getCatalogIntent(message);
+        if (intent.kind !== "search") throw new Error("Expected a catalog search");
+        const found = toAssistantOffer(product, intent.request);
+        expect(found?.price).toBe(price);
+        if (found) expect(found.options).toHaveLength(1);
+    });
+
+    it("preserves exact prices and acknowledges the unanswered part on provider failure", () => {
+        const exact = toAssistantOffer(product, { query: "سخان", qualifiers: ["100w"] })!;
+        const reply = catalogFallbackReply("كم سعر السخان وهل يناسب حوضي؟", "ar", [exact]);
+        expect(reply).toContain("(100 واط) — 14,900 د.ع");
+        expect(reply).toContain("ما كدرت أكمّل باقي الجواب");
+        expect(catalogFallbackReply("كم سعر السخان؟", "ar", [])).toBeUndefined();
     });
 });

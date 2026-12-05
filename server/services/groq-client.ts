@@ -12,6 +12,7 @@
  */
 
 import Groq from "groq-sdk";
+import type { ChatCompletionCreateParamsBase } from "groq-sdk/resources/chat/completions";
 
 // ============================================================
 // API KEY MANAGEMENT
@@ -43,12 +44,19 @@ interface ToolDefinition {
 
 interface ChatOptions {
     timeoutMs?: number;
+    request?: Pick<Groq.RequestOptions, "signal" | "maxRetries">;
+    reasoning?: Pick<ChatCompletionCreateParamsBase, "reasoning_effort" | "include_reasoning">;
+    requireStop?: boolean;
     model?: string;
     temperature?: number;
     maxTokens?: number;
     systemPrompt?: string;
     tools?: ToolDefinition[];
     tool_choice?: "none" | "auto" | "required";
+}
+
+function completionParameters(maxTokens: number, reasoning: ChatOptions["reasoning"]) {
+    return reasoning ? { max_completion_tokens: maxTokens, ...reasoning } : { max_tokens: maxTokens };
 }
 
 class GroqClientManager {
@@ -204,7 +212,7 @@ class GroqClientManager {
                     model,
                     messages: fullMessages,
                     temperature,
-                    max_tokens: maxTokens,
+                    ...completionParameters(maxTokens, options.reasoning),
                 };
 
                 // Add tools if provided
@@ -215,7 +223,12 @@ class GroqClientManager {
                     }
                 }
 
-                const response = await client.chat.completions.create(createParams, options.timeoutMs ? { timeout: options.timeoutMs } : undefined);
+                const response = await client.chat.completions.create(createParams, {
+                    ...options.request, timeout: options.timeoutMs,
+                });
+                if (options.requireStop && response.choices[0]?.finish_reason !== "stop") {
+                    throw new Error("Incomplete provider response");
+                }
                 return response;
             } catch (error: any) {
                 lastError = error as Error;
@@ -233,7 +246,7 @@ class GroqClientManager {
                     errorMsg.includes("500") ||
                     errorMsg.includes("503");
 
-                if (isRetryable && this.apiKeys.length > 1) {
+                if (isRetryable && this.apiKeys.length > 1 && options.request?.maxRetries !== 0) {
                     this.markCurrentKeyFailed(error as Error);
                     retries++;
                     console.log(`🔄 Retrying with different API key (attempt ${retries}/${maxRetries})`);
@@ -263,13 +276,7 @@ class GroqClientManager {
      */
     public async *chatStream(
         messages: ChatMessage[],
-        options: {
-            model?: string;
-            temperature?: number;
-            maxTokens?: number;
-            systemPrompt?: string;
-            timeoutMs?: number;
-        } = {}
+        options: Omit<ChatOptions, "tools" | "tool_choice"> = {}
     ): AsyncGenerator<string, void, unknown> {
         const {
             model = GroqClientManager.MODELS.LLAMA_70B,
@@ -292,15 +299,22 @@ class GroqClientManager {
             model,
             messages: fullMessages,
             temperature,
-            max_tokens: maxTokens,
+            ...completionParameters(maxTokens, options.reasoning),
             stream: true,
-        }, options.timeoutMs ? { timeout: options.timeoutMs } : undefined);
+        }, { ...options.request, timeout: options.timeoutMs });
 
+        let finishReason: string | null = null;
         for await (const chunk of stream) {
-            const content = chunk.choices[0]?.delta?.content;
+            const choice = chunk.choices[0];
+            if (choice?.finish_reason) finishReason = choice.finish_reason;
+            const content = choice?.delta?.content;
             if (content) {
                 yield content;
             }
+        }
+        options.request?.signal?.throwIfAborted();
+        if (options.requireStop && finishReason !== "stop") {
+            throw new Error("Incomplete provider stream");
         }
     }
 }

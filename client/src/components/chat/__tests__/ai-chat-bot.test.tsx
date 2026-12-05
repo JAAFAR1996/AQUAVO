@@ -12,6 +12,7 @@ import { useAuth } from "@/contexts/auth-context";
 import { useCart } from "@/contexts/cart-context";
 import { useLocation } from "wouter";
 import { AIChatBot } from "../ai-chat-bot";
+import { shrimpCareSources } from "@shared/shrimp-care-sources";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { vi, describe, it, expect, beforeEach, afterEach } from "vitest";
@@ -129,6 +130,35 @@ describe("AIChatBot Component — واجهة الجات بوت", () => {
         expect(JSON.parse(mockFetch.mock.calls[0][1].body)).toEqual({
             message: "شلون أنظف الحوض؟", history: [],
         });
+    });
+
+    it("يعرض مراجع العناية المعتمدة بعد الجواب الكامل فقط وبدون تكرار", async () => {
+        const known = shrimpCareSources.waterQuality;
+        mockFetch.mockResolvedValue(buildSSEStream([
+            { type: "chunk", text: "افحص جودة المي", sources: [shrimpCareSources.powerOutages] },
+            { type: "done", products: [], sources: [known, known, "https://example.com", known + "?tracking=1", "javascript:alert(1)", shrimpCareSources.waterClarity] },
+        ]));
+        const user = userEvent.setup();
+        render(<AIChatBot />);
+        await user.click(screen.getByRole("button", { name: /فتح مساعد AQUAVO الذكي/i }));
+        await user.click(screen.getByText(/شلون أنظف الحوض/i));
+        const summary = await screen.findByText("مراجع العناية");
+        await user.click(summary);
+        expect(screen.getAllByRole("link").map(link => link.getAttribute("href"))).toEqual([known, shrimpCareSources.waterClarity]);
+        expect(screen.getByRole("link", { name: /RSPCA/ })).toHaveAttribute("rel", "noopener noreferrer");
+    });
+
+    it("يخفي قسم المراجع عند غياب مصادر موثوقة", async () => {
+        mockFetch.mockResolvedValue(buildSSEStream([
+            { type: "chunk", text: "افحص المي" },
+            { type: "done", products: [], sources: ["https://example.com", null, { url: shrimpCareSources.waterQuality }] },
+        ]));
+        const user = userEvent.setup();
+        render(<AIChatBot />);
+        await user.click(screen.getByRole("button", { name: /فتح مساعد AQUAVO الذكي/i }));
+        await user.click(screen.getByText(/شلون أنظف الحوض/i));
+        expect(await screen.findByText("افحص المي")).toBeInTheDocument();
+        expect(screen.queryByText("مراجع العناية")).not.toBeInTheDocument();
     });
 
     it("يغلق النافذة عند الضغط على X", async () => {

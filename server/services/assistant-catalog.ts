@@ -5,8 +5,8 @@ import { classifySpecs, rangeCovers } from "../../shared/tank-compatibility.js";
 import { isVariantPurchasable } from "../../shared/variant-commerce.js";
 
 const equipment = [
-    ["فلتر", "فلاتر", "فلترة", "filter", "filters", "فلتەر", "فلتەرێک"],
-    ["سخان", "سخانات", "هيتر", "heater", "heaters", "گەرمکەرەوە", "گەرمکەرەوەتان"],
+    ["فلتر", "فلاتر", "فلترة", "filter", "filters", "فلتەر", "فلتەرێک", "فلتەرێکم"],
+    ["سخان", "سخانات", "هيتر", "heater", "heaters", "گەرمکەرەوە", "گەرمکەرەوەتان", "گەرمکەرەوەکە", "گەرمکەرەوەی"],
     ["طعام", "غذاء", "أكل", "علف", "food", "feed"],
     ["مضخة", "مضخات", "بمب", "pump", "pumps", "پەمپ"],
     ["إضاءة", "إنارة", "مصباح", "لايت", "lighting", "light", "led"],
@@ -40,6 +40,8 @@ function hasWord(text: string, word: string): boolean {
         || (target.includes(" ") && text.includes(target));
 }
 
+export const isCatalogModelCode = (term: string) => /^[a-z][a-z0-9-]*\d[a-z0-9-]*$/i.test(term);
+
 export function catalogAliases(query: string): string[] {
     return equipment.find(group => group.some(alias => normalize(alias) === normalize(query))) ?? [query];
 }
@@ -52,26 +54,61 @@ export interface CatalogRequest {
     litres?: number;
     dealsOnly?: boolean;
     cheapest?: boolean;
+    measurements?: string[];
+    budget?: { iqd: number; exclusive: boolean };
 }
 
 type CatalogIntent = { kind: "none" | "clarify" } | { kind: "search"; request: CatalogRequest };
 
-const shopping = /(?:سعر|اسعار|بشكد|بكم|بجم|متوفر|موجود|عدكم|عندكم|تبيع|اشتري|للبيع|رشحلي|تنصحني ب|ارخص|عروض|تخفيض|منتجات|مستلزمات|ابي اشتري|بەردەست|نرخی|بە چەند|هەرزانترین|داشکاندن|\b(?:price|cost|buy|sell|cheapest|recommend|available|stock|deals?|discounts?)\b)/;
-const want = /(?:اريد|احتاج|محتاج|انسب|احسن|افضل|مناسب|تنصح|تقترح|گونجاو|پێشنیار|\b(?:want|need|best|suitable)\b)/;
-const care = /(?:شلون|كيف|ليش|ليه|شكد ابدل|انظف|اغسل|انضف|انصب|استعمل|استخدم|ينظف|يعيش|مريض|تلهث|ينقطع|عطلان|خربان|ما يشتغل|چۆن|پاک بکەم|\b(?:how|why|clean|broken|sick|gasping)\b)/;
+// Match complete words after normalization: «بجم» asks a price, «بجملتين» requests two sentences.
+const dialectPriceWord = /^و?(?:بشكد|بكم|بجم)(?:ها|هم|هن|ه)?$/u;
+const hasDialectPriceQuestion = (text: string) => text.split(" ").some(word => dialectPriceWord.test(word));
+
+// Normalize Sorani ی the same way as the customer message. «موجود» can also
+// describe a leak; only an independent buying question overrides a care cue.
+const priceQuestion = /سعر|اسعار|نرخ|بە چەند|\b(?:price|cost)\b|\bhow much(?:$| (?:is|are|for)\b)/;
+const storeQuestion = /عدكم|عندكم|تبيع|اشتري|للبيع|بەردەست|\b(?:buy|sell|in stock|do you (?:have|carry)|have you got)\b/;
+const shopping = /متوفر|موجود|رشحلي|تنصحني ب|ارخص|عروض|تخفيض|منتجات|مستلزمات|هەرزانترين|داشکاندن|\b(?:show me|cheapest|recommend|available|stock|deals?|discounts?)\b/;
+const want = /اريد|احتاج|محتاج|انسب|احسن|افضل|مناسب|تنصح|تقترح|گونجاو|پێشنيار|دەوێت|\b(?:want|need|best|suitable)\b/;
+const care = /شلون|كيف|ليش|ليه|شكد ابدل|انظف|اغسل|انضف|انصب|استعمل|استخدم|ينظف|يعيش|مريض|تلهث|ينقطع|عطلان|خربان|ما يشتغل|وظيفه|فائده|فايده|الفرق بين|اشرح|اريد (?:اعرف|افهم|اتعلم)|چۆن|بۆچي|پاک بکەم|\b(?:how|why|explain|understand|difference|purpose|learn|clean|broken|sick|gasping)\b/;
 const dealWords = /(?:عروض|تخفيض|خصومات|داشکاندن|\b(?:sale|deals?|discounts?)\b)/;
 const excludedTopics = /(?:التوصيل|سعر الشحن|سعر توصيل|طلباتي|طلبيتي|كوبون|\b(?:shipping|delivery|coupon|my order)\b)/;
 const liveAnimal = /(?:سمك|سمچ|اسماك|روبيان|شريمب|فايتر|بيتا|سلحفاه|نباتات حيه|نباتات طبيعيه|\b(?:live fish|live plants?|betta|guppies|shrimp)\b)/;
-const referenceWords = new Set("و هو هي اي شنو كم شكد بشكد بكم بجم سعره وسعره سعرها وسعرها سعر هذا هاي متوفر موجود الاول الثاني الثالث هسه how much is it the price of first second third one available".split(" "));
-const itemReference = /(?:سعره|سعرها|بشكد|بكم|بجم|الاول|الثاني|الثالث|متوفر|موجود|\b(?:how much|price|first|second|third|available)\b)/;
+const referenceWords = new Set("و هو هي اي شنو كم شكد سعره وسعره سعرها وسعرها سعر هذا هاي متوفر موجود الاول الثاني الثالث هسه how much is it the price of first second third one available".split(" "));
+const itemReference = /(?:سعره|سعرها|الاول|الثاني|الثالث|متوفر|موجود|\b(?:how much|price|first|second|third|available)\b)/;
 const namedBrands: [RegExp, string][] = [[/سن سن|صن صن/, "sunsun"], [/هيجر|هايجر|هيغر/, "hygger"], [/(?:^|\s)يي(?=\s|$)/, "yee"]];
 // Price/stock questions may include an Arabic model, colour or material.
 // A named attribute must survive retrieval just like a Latin model number.
-const simpleCommerceWords = new Set("شنو كم شكد شو بشكد بكم بجم سعر اسعار السعر سعره سعرها ارخص عدكم عندكم متوفر متوفره موجود موجوده اكو هل اريد من ماركه نوع موديل حاليا هسه اليوم للحوض حوضي لحوضي واط وات لتر".split(" "));
-const latinStop = new Set("what which how much is are do you have sell price cost buy for the with of in stock available it its this that first second third model i a an want need best suitable my cheapest recommend me any show please deals deal or and liter liters litre litres l w watt watts".split(" "));
+const simpleCommerceWords = new Set("شنو كم شكد شو سعر اسعار السعر سعره سعرها ارخص عدكم عندكم متوفر متوفره موجود موجوده اكو هل اريد من ماركه نوع موديل مقاس حجم قياس سم ملم كغم كغ غرام حاليا هسه اليوم للحوض حوضي لحوضي واط وات لتر".split(" "));
+const latinStop = new Set("what which how much is are do you have sell price cost buy for the with of in stock available it its this that first second third model i a an want need best suitable my cheapest recommend me any show please deals deal or and liter liters litre litres l w watt watts carry got can could there your including cm mm kg g".split(" "));
+
+// Option sizes are matched as whole measurements. 5–8 cm must not match
+// 3–5 cm, a parent range, or the last digit of a different option.
+function catalogMeasurements(text: string): string[] {
+    const units: Record<string, string> = { سم: "cm", ملم: "mm", كغم: "kg", كغ: "kg", كيلوغرام: "kg", غرام: "g" };
+    const value = text.toLowerCase().normalize("NFKC").replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 1632))
+        .replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 1776)).replace(/[–—]/g, "-");
+    const pattern = /(?<![\d.])(\d+(?:[.٫]\d+)?(?:\s*[-×x]\s*\d+(?:[.٫]\d+)?)*)\s*(سم|ملم|كغم|كغ|كيلوغرام|غرام|cm|mm|kg|g)(?![\p{L}\d])/gu;
+    return Array.from(value.matchAll(pattern), ([, amount, unit]) =>
+        amount.replace(/\s/g, "").replace(/x/g, "×").replace(/٫/g, ".") + (units[unit] ?? unit));
+}
+
+// Budgets are comparable only in the store's currency; keep the whole option
+// within the limit, including when a product has a wide parent price range.
+function readBudget(message: string) {
+    const input = message.toLowerCase().replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 1632))
+        .replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 1776));
+    const match = /(بميزاني[ةه]|ميزانيتي|بحدود|ما يتجاوز|ما يزيد عن|أقل من|اقل من|under|less than|up to|budget(?: of)?)[\s:]+([0-9]+(?:[,٬][0-9]{3})*(?:[.٫][0-9]+)?)\s*(آلاف|الاف|ألف|الف|هەزار|k(?![a-z]))?\s*(د\.?ع|دينار|دینار|iqd)?(?![\d.٫])/iu.exec(input);
+    if (!match || /\$|€|دولار|يورو|\b(?:usd|eur|dollars?|euros?)\b/i.test(input)) return;
+    const iqd = Number(match[2].replace(/[,٬]/g, "").replace(/٫/g, ".")) * (match[3] ? 1000 : 1);
+    if (!Number.isSafeInteger(iqd) || iqd <= 0) return;
+    return { remaining: input.slice(0, match.index) + " " + input.slice(match.index + match[0].length),
+        budget: { iqd, exclusive: /أقل من|اقل من|under|less than/i.test(match[1]) } };
+}
 
 function catalogSubject(message: string): CatalogRequest | undefined {
-    const text = normalize(message);
+    const budget = readBudget(message);
+    const text = normalize(budget?.remaining ?? message);
     const groups = equipment.filter(group => group.some(term => hasWord(text, term)));
     // "فلتر لحوضي" asks for a filter. The tank is its application.
     const family = groups.find(group => group[0] !== "حوض") ?? groups[0];
@@ -80,18 +117,20 @@ function catalogSubject(message: string): CatalogRequest | undefined {
     const watts = text.match(/(?:^|\s)(\d{1,4})\s*(?:واط|وات|watts?|w)(?=\s|$)/);
     const volume = text.match(/(?:^|\s)(\d{1,4})\s*(?:لتر|litres?|liters?|l)(?=\s|$)/);
     const dealsOnly = dealWords.test(text);
+    const measurements = catalogMeasurements(message);
     const brandTokens = namedBrands.filter(([pattern]) => pattern.test(text)).map(([,brand]) => brand);
     const words = text.split(" ");
-    const specificPriceQuestion = family && /سعر|بشكد|بكم|عدكم|عندكم|متوفر/.test(text)
+    const specificPriceQuestion = family && (hasDialectPriceQuestion(text) || /سعر|عدكم|عندكم|متوفر/.test(text))
         && !care.test(text) && !want.test(text) && !volume && !dealsOnly
         && !/(?:مناسب|(?:^|\s)و(?!اط(?:\s|$)|ات(?:\s|$)))/.test(text)
         && !/[ەێۆڕڵ]/.test(text);
     const details = specificPriceQuestion ? words.filter(word =>
         /^[\u0621-\u064A]{2,}$/.test(word)
-        && !simpleCommerceWords.has(word) && !equipment.some(group => group.some(alias => hasWord(word, alias)))
+        && !dialectPriceWord.test(word) && !simpleCommerceWords.has(word) && !equipment.some(group => group.some(alias => hasWord(word, alias)))
         && !namedBrands.some(([pattern]) => pattern.test(text) && (pattern.test(word) || ["سن", "صن"].includes(word)))) : [];
     // Free-form Arabic names can be searched even when they are outside the equipment dictionary.
-    const named = text.replace(/^(?:(?:شنو|كم|شكد|بشكد|سعر|عدكم|عندكم|متوفر|اريد|اشتري|عندي سوال عن)\s+)+/, "");
+    const subject = dialectPriceWord.test(words[0]) ? words.slice(1).join(" ") : text;
+    const named = subject.replace(/^(?:(?:شنو|كم|شكد|سعر|عدكم|عندكم|متوفر|اريد|اشتري|عندي سوال عن)\s+)+/, "");
     const browse = /^(?:شنو (?:عدكم|عندكم|تبيعون)|شتبيعون|منتجاتكم|(?:what do you sell|show me your products))$/.test(text);
     const query = browse ? "" : family?.[0] ?? latin[0] ?? (!dealsOnly && named !== text && named.length >= 3 ? named : "");
     if (!query && !dealsOnly && !browse) return;
@@ -99,6 +138,8 @@ function catalogSubject(message: string): CatalogRequest | undefined {
         query,
         qualifiers: browse ? [] : [...new Set([...latin, ...brandTokens, ...details, ...(watts ? [watts[1] + "w"] : [])])],
         litres: family && ["فلتر", "سخان", "مضخة"].includes(family[0]) && volume ? Number(volume[1]) : undefined,
+        ...(budget ? { budget: budget.budget } : {}),
+        ...(measurements.length ? { measurements } : {}),
         dealsOnly,
         cheapest: /(?:ارخص|cheapest)/.test(text),
     };
@@ -106,11 +147,22 @@ function catalogSubject(message: string): CatalogRequest | undefined {
 
 export function getCatalogIntent(message: string, history: readonly HistoryTurn[] = []): CatalogIntent {
     const text = normalize(message);
-    if (!text || excludedTopics.test(text)) return { kind: "none" };
-    const sale = shopping.test(text) || /how much|الاول|الثاني|الثالث/.test(text);
-    if (!sale && care.test(text)) return { kind: "none" };
+    if (!text) return { kind: "none" };
+    if (excludedTopics.test(text)) {
+        // A shipping fee alone isn't a product. A separate question about the
+        // item on the same turn still needs freshly verified catalog data.
+        const clauses = message.split(/[؟?!،,;؛]|\s+(?:و(?=شكد|كم|بشكد|شنو|يشمل|سعر|التوصيل)|(?:and|including|plus)\s+)/iu);
+        const itemQuestion = clauses.filter(clause => !excludedTopics.test(normalize(clause))).join(" ").trim();
+        return itemQuestion ? getCatalogIntent(itemQuestion, history) : { kind: "none" };
+    }
+    const dialectPrice = hasDialectPriceQuestion(text);
+    const explicitCommerce = dialectPrice || priceQuestion.test(text) || storeQuestion.test(text);
+    const sale = explicitCommerce || shopping.test(text) || /الاول|الثاني|الثالث/.test(text);
+    if (!explicitCommerce && care.test(text)) return { kind: "none" };
     const explicitEquipment = equipment.some(group => group.some(term => hasWord(text, term)));
-    if (!explicitEquipment && liveAnimal.test(text)) return { kind: "none" };
+    if (liveAnimal.test(text) && (!explicitEquipment || /(?:عدكم|عندكم|تبيعون|اشتري) (?:سمك|سمچ|اسماك|فايتر|روبيان|نباتات حي)|\b(?:have|buy|sell) live (?:fish|plants?)\b/.test(text))) {
+        return { kind: "none" };
+    }
     const priorAssistant = history[history.length - 1];
     const priorQuestion = history[history.length - 2];
     const volumeAnswer = text.match(/^(?:حوضي |الحوض |حجمه |حجم الحوض )?(\d{1,4})\s*(?:لتر|litres?|liters?|l)$/);
@@ -121,11 +173,11 @@ export function getCatalogIntent(message: string, history: readonly HistoryTurn[
             return { kind: "search", request: { ...prior, litres: Number(volumeAnswer[1]) } };
         }
     }
-    const request = text.split(" ").every(word => referenceWords.has(word)) ? undefined : catalogSubject(message);
+    const request = text.split(" ").every(word => referenceWords.has(word) || dialectPriceWord.test(word)) ? undefined : catalogSubject(message);
     const bareProduct = equipment.some(group => group.some(term => normalize(term) === text))
         || /^[a-z]{2,}(?:-?\d+)[a-z0-9-]*$/.test(text);
     if (request && (sale || want.test(text) || bareProduct)) return { kind: "search", request };
-    if (sale && itemReference.test(text)) {
+    if (dialectPrice || (sale && itemReference.test(text))) {
         const previous = history[history.length - 1];
         if (previous?.role === "assistant") {
             const named = Array.from(previous.content.matchAll(/\*\*([^*\n]{3,150})\*\*/g), match => match[1].trim())
@@ -154,6 +206,13 @@ export function toAssistantOffer(product: CatalogRow, request: CatalogRequest) {
     if (product.deletedAt || product.currency !== "IQD" || !product.slug) return null;
     const choices = product.hasVariants ? product.variants ?? [] : [product];
     const parentEvidence = classifySpecs(product.specifications);
+    const variantSizes = product.hasVariants && product.variants?.some(v => v && catalogMeasurements(v.label).length > 0);
+    const modelMatchers = (request.qualifiers ?? []).filter(isCatalogModelCode)
+        .map(term => {
+            const pattern = new RegExp("(?:^|[^a-z0-9])" + term + "(?![a-z0-9])", "i");
+            const variantSpecific = product.hasVariants && product.variants?.some(v => v && pattern.test([v.id, v.label, v.sku].join(" ")));
+            return { pattern, variantSpecific };
+        });
     const optionHasWattage = product.hasVariants && product.variants?.some(v =>
         v && /\d+\s*(?:واط|وات|w)/i.test(normalize(v.label + " " + v.id)));
     const options = choices.flatMap(choice => {
@@ -161,6 +220,13 @@ export function toAssistantOffer(product: CatalogRow, request: CatalogRequest) {
         const variant = "label" in choice ? choice : null;
         if (product.hasVariants && (!variant?.id || !variant.label)) return [];
         const fields = [product.name, product.brand, product.slug, variant?.label, variant?.id, variant?.sku].filter(Boolean).join(" ");
+        if (request.measurements?.length) {
+            const sizes = catalogMeasurements(variantSizes && variant ? variant.label : [product.name, variant?.label].join(" "));
+            if (!request.measurements.every(size => sizes.includes(size))) return [];
+        }
+        if (modelMatchers.some(({ pattern, variantSpecific }) => !pattern.test(
+            variantSpecific && variant ? [variant.id, variant.label, variant.sku].join(" ") : fields,
+        ))) return [];
         const key = searchKey(fields);
         if (request.qualifiers?.some(term => {
             if (!/^\d+w$/.test(term)) return !key.includes(searchKey(term));
@@ -173,6 +239,7 @@ export function toAssistantOffer(product: CatalogRow, request: CatalogRequest) {
         if (request.litres && (!evidence.range || !rangeCovers(evidence.range, request.litres))) return [];
         const { price, originalPrice } = getProductPriceDisplay(choice);
         if (price === null || (request.dealsOnly && originalPrice === null)) return [];
+        if (request.budget && (request.budget.exclusive ? price >= request.budget.iqd : price > request.budget.iqd)) return [];
         return [{ label: variant?.label ?? null, price, originalPrice, stock: choice.stock, tankSize: evidence.evidence }];
     });
     if (options.length === 0) return null;
@@ -224,18 +291,39 @@ type LookupStatus = "clarify" | "failed" | "complete";
 /** Keep compound questions, comparisons and care decisions on the conversational path. */
 export function catalogDirectReply(message: string, locale: Locale, status: LookupStatus, offers: AssistantOffer[] = []): string | undefined {
     const text = normalize(message);
-    const priceOrStock = /سعر|اسعار|بشكد|بكم|بجم|متوفر|موجود|عدكم|عندكم|نرخی|بەردەست|بە چەند|\b(?:price|how much|cost|available|stock)\b/.test(text);
+    const priceOrStock = hasDialectPriceQuestion(text) || priceQuestion.test(text) || /متوفر|موجود|عدكم|عندكم|بەردەست|\b(?:do you (?:have|carry)|have you got|available|stock)\b/.test(text);
+    // A leading «و» in «وبجمها؟» continues the previous turn; interior conjunctions
+    // still keep a multi-part question on the conversational path.
+    const question = dialectPriceWord.test(text.split(" ")[0]) ? text.replace(/^و/u, "") : text;
     if (!priceOrStock || text.split(" ").length > 15
         || /(?:[؟?].+\S|[،,;؛].*[^\d٠-٩])/.test(message)
-        || /(?:شلون|ليش|مناسب|يناسب|رايك|احسن|افضل|ارخص|مقارنه|قارن|الفرق|ميزانيت|بديل|تنصح|حراره الحوض|علاج|عطل|توصيل|ضمان|(?:^|\s)و(?!اط(?:\s|$)|ات(?:\s|$))|(?:^|\s)لو(?:\s|$)|چۆن|گونجاو|باشتر|\b(?:and|or|why|choose|compare|cheaper|best|suitable|fit|recommend|budget|under|warranty|delivery)\b)/.test(text)) return;
+        || /(?:شلون|ليش|مناسب|يناسب|رايك|احسن|افضل|ارخص|مقارنه|قارن|الفرق|ميزانيت|بديل|تنصح|حراره الحوض|علاج|عطل|توصيل|ضمان|(?:^|\s)و(?!اط(?:\s|$)|ات(?:\s|$))|(?:^|\s)لو(?:\s|$)|چۆن|گونجاو|باشتر|\b(?:and|or|why|choose|compare|cheaper|best|suitable|fit|recommend|budget|under|warranty|delivery)\b)/.test(question)) return;
     const copy = catalogReplyCopy[locale];
     if (status === "clarify") return copy.clarify;
     if (status === "failed") return copy.failed;
     if (!offers.length) return copy.empty;
+    return pricedOfferSummary(offers, locale);
+}
+
+export function pricedOfferSummary(offers: AssistantOffer[], locale: Locale): string {
+    const copy = catalogReplyCopy[locale];
     const lines = offers.slice(0, 3).map(offer => {
         const option = offer.options.length === 1 && offer.options[0].label ? ` (${offer.options[0].label})` : "";
         return `**${offer.name}**${option} — ${formatOfferPrice(Number(offer.price), offer.maxPrice, locale)}`;
     });
     if (lines.length === 1) return `${copy.single} · ${lines[0]}.`;
     return `${copy.found}:\n${lines.map(line => "- " + line).join("\n")}`;
+}
+
+/** Preserve verified prices when the model cannot finish a shopping or mixed question. */
+export function catalogFallbackReply(message: string, locale: Locale, offers: AssistantOffer[]): string | undefined {
+    if (!offers.length) return;
+    const direct = catalogDirectReply(message, locale, "complete", offers);
+    if (direct) return direct;
+    const remainder = {
+        ar: "هذي الأسعار والتوفر اللي كدرت أتحقق منها. ما كدرت أكمّل باقي الجواب هسه.",
+        en: "I verified these prices and availability. I couldn’t complete the rest of the answer just now.",
+        ckb: "ئەم نرخ و بەردەستبوونە پشتڕاست کرانەوە. ئێستا نەمتوانی بەشی دیکەی وەڵامەکە تەواو بکەم.",
+    };
+    return pricedOfferSummary(offers, locale) + "\n" + remainder[locale];
 }
