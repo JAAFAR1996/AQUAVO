@@ -1,8 +1,10 @@
 import { Router, type NextFunction, type Request, type Response } from "express";
-import { sql } from "drizzle-orm";
+import { inArray, sql } from "drizzle-orm";
+import { payments } from "../../shared/schema.js";
 import { requireAdmin } from "../middleware/auth.js";
 import { getDb } from "../db.js";
 import { storage } from "../storage/index.js";
+import { buildOrderItemImageResolver } from "../services/order-item-images.js";
 import {
   buildCostResolver,
   buildFulfillmentResolver,
@@ -102,17 +104,32 @@ export function createAdminOrderArchiveRouter() {
         ? allOrders
         : allOrders.filter((order) => !archivedAtById.get(order.id));
 
-      const costs = await buildCostResolver(db, collectProductIds(visibleOrders as any));
+      // Only payment presentation fields belong in this response. Never expose
+      // transaction IDs, provider responses, or infer COD from a missing row.
+      const paymentRows = visibleOrders.length === 0 ? [] : await db
+        .select({ orderId: payments.orderId, method: payments.method, status: payments.status })
+        .from(payments)
+        .where(inArray(payments.orderId, visibleOrders.map((order) => order.id)));
+      const paymentByOrderId = new Map(paymentRows.map((payment) => [payment.orderId, payment]));
+
+      const productIds = collectProductIds(visibleOrders);
+      const costs = await buildCostResolver(db, productIds);
       const fulfil = await buildFulfillmentResolver(
         db,
         new Set(visibleOrders.map((order: any) => order.id)),
       );
+      const resolveImage = await buildOrderItemImageResolver(db, productIds);
 
       const enrichedOrders = visibleOrders.map((order: any) => {
         const archivedAt = archivedAtById.get(order.id) ?? null;
+        const payment = paymentByOrderId.get(order.id);
+        const paymentDetails = {
+          paymentMethod: payment?.method ?? null,
+          paymentRecordStatus: payment?.status ?? null,
+        };
 
         if (!order.items || !Array.isArray(order.items)) {
-          return { ...order, archivedAt };
+          return { ...order, ...paymentDetails, archivedAt };
         }
 
         const createdAt = order.createdAt ? new Date(order.createdAt) : new Date();
@@ -126,6 +143,7 @@ export function createAdminOrderArchiveRouter() {
           return {
             ...item,
             productName: item.productName || cost?.name || `منتج #${String(item.productId ?? "").slice(0, 8)}`,
+            image: resolveImage(item),
             price,
             costPrice,
           };
@@ -134,6 +152,7 @@ export function createAdminOrderArchiveRouter() {
         const profit = calcOrderProfit(order, costs, fulfil.get(order.id));
         return {
           ...order,
+          ...paymentDetails,
           items: enrichedItems,
           archivedAt,
           profit: profit.netProfit,

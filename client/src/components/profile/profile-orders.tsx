@@ -72,6 +72,7 @@ export function ProfileOrders({ orders, isLoading }: ProfileOrdersProps) {
             status: order.status,
             paymentStatus: (order as any).paymentStatus,
             paymentMethod: (order as any).paymentMethod,
+            paymentRecordStatus: order.paymentRecordStatus,
             orderNumber: (order as any).orderNumber || order.id.slice(0, 8),
             orderDate: new Date(order.createdAt),
         };

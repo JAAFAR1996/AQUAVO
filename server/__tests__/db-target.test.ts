@@ -9,7 +9,8 @@ import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { createRequire } from "node:module";
 import { execFileSync } from "node:child_process";
 
 import {
@@ -279,7 +280,7 @@ describe("no secret appears in logs", () => {
   });
 });
 
-describe("child process (tsx re-exec) inherits the explicit target", () => {
+describe("child process (tsx loader) inherits the explicit target", () => {
   it("a spawned tsx child resolves the inherited target, not the local .env", () => {
     // A decoy .env in the child's cwd pointing at PRODUCTION — exactly the
     // real-world layout that caused the near-miss.
@@ -300,18 +301,15 @@ describe("child process (tsx re-exec) inherits the explicit target", () => {
       "utf8",
     );
 
-    const tsxBin = path.join(
-      REPO_ROOT,
-      "node_modules",
-      ".bin",
-      process.platform === "win32" ? "tsx.CMD" : "tsx",
-    );
+    // Use the installed tsx loader in a real child process. The CLI also opens
+    // an unrelated IPC socket, which restricted runners can reject before
+    // this database-target inheritance check ever executes.
+    const tsxLoader = pathToFileURL(createRequire(import.meta.url).resolve("tsx")).href;
 
-    const stdout = execFileSync(tsxBin, [harness], {
+    const stdout = execFileSync(process.execPath, ["--import", tsxLoader, harness], {
       cwd: tmpDir,
       env: { ...process.env, DATABASE_URL: VERIFY_URL, NODE_ENV: "test" },
       encoding: "utf8",
-      shell: process.platform === "win32",
       timeout: 60_000,
     });
 

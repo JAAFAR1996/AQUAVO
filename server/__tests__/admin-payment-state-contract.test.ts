@@ -9,7 +9,7 @@ describe("admin payment-managed order states", () => {
   it("renders payment states explicitly instead of pretending they are pending", () => {
     const ui = read("client/src/components/admin/orders-management.tsx");
 
-    expect(ui).toContain('pending_payment: { label: "بانتظار الدفع الإلكتروني 💳"');
+    expect(ui).toContain('pending_payment: { label: "بانتظار تأكيد الدفع الإلكتروني"');
     expect(ui).toContain('payment_review: { label: "الدفع مؤكد — مراجعة المخزون ⚠️"');
     expect(ui).not.toContain("|| ORDER_STATUSES.pending");
     expect(ui).toContain("حالة غير معروفة:");
@@ -19,7 +19,7 @@ describe("admin payment-managed order states", () => {
     const ui = read("client/src/components/admin/orders-management.tsx");
 
     expect(ui).toContain('const PAYMENT_LOCKED_STATUSES = new Set(["pending_payment", "payment_review"])');
-    expect(ui).toContain("بانتظار دفع الزبون 💳");
+    expect(ui).toContain("بانتظار تأكيد الدفع");
     expect(ui).toContain("التجهيز متوقف إلى أن تؤكد Wayl نجاح الدفع");
     expect(ui).toContain("PAYMENT_LOCKED_STATUSES.has(selectedOrder.status)");
     expect(ui).toContain("order.status === 'pending'");

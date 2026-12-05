@@ -157,6 +157,31 @@ function findProductSchema(html: string): Record<string, unknown> {
 }
 
 describe("crawler-visible product image", () => {
+  it("publishes a bounded JPEG social card while keeping the original Product schema image", async () => {
+    const { body, status } = await render("/products/transparent-product");
+    expect(status).toBe(200);
+    const document = new DOMParser().parseFromString(body, "text/html");
+    const expected = "https://res.cloudinary.com/dyczh8ogv/image/upload/c_pad,w_1200,h_630,b_white/f_jpg,q_80/v1792394520/aquavo/products/transparent-20261019/yee-07116.webp";
+    expect(document.querySelectorAll('meta[property="og:image"]')).toHaveLength(1);
+    expect(document.querySelector('meta[property="og:image"]')?.getAttribute("content")).toBe(expected);
+    expect(document.querySelector('meta[name="twitter:image"]')?.getAttribute("content")).toBe(expected);
+    expect(document.querySelector('meta[property="og:image:type"]')?.getAttribute("content")).toBe("image/jpeg");
+    expect(document.querySelector('meta[property="og:image:width"]')?.getAttribute("content")).toBe("1200");
+    expect(document.querySelector('meta[property="og:image:height"]')?.getAttribute("content")).toBe("630");
+    expect((findProductSchema(body).image as string[])[0]).toBe(CLOUDINARY_TRANSPARENT_WEBP);
+  });
+
+  it("keeps a local product photo in social metadata without inventing its MIME type or dimensions", async () => {
+    const { body } = await render("/products/aquavo-driftwood-collection");
+    const document = new DOMParser().parseFromString(body, "text/html");
+    expect(document.querySelector('meta[property="og:image"]')?.getAttribute("content")).toBe(
+      "https://www.aquavoiq.com/images/products/driftwood/dw-14.webp",
+    );
+    expect(document.querySelector('meta[property="og:image:type"]')).toBeNull();
+    expect(document.querySelector('meta[property="og:image:width"]')).toBeNull();
+    expect(document.querySelector('meta[property="og:image:height"]')).toBeNull();
+  });
+
   it("renders a real <img> for the product, not a schema-only image", async () => {
     const { body, status } = await render("/products/houyi-thermostat");
     expect(status).toBe(200);

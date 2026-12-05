@@ -7,7 +7,13 @@
  * 3. AIChatBot Component — سلوك الواجهة كاملاً
  */
 
-import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
+import { StrictMode } from "react";
+import { useAuth } from "@/contexts/auth-context";
+import { useCart } from "@/contexts/cart-context";
+import { useLocation } from "wouter";
+import { AIChatBot } from "../ai-chat-bot";
+import { shrimpCareSources } from "@shared/shrimp-care-sources";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { vi, describe, it, expect, beforeEach, afterEach } from "vitest";
 
@@ -44,12 +50,8 @@ global.fetch = mockFetch;
  */
 function buildSSEStream(
     events: Array<{ type: string; [key: string]: unknown }>,
-    finalText?: string
 ): Response {
     const parts: string[] = events.map((e) => `data: ${JSON.stringify(e)}\n\n`);
-    if (finalText) {
-        parts.push(`data: ${JSON.stringify({ type: "done", products: [], normalizedText: finalText })}\n\n`);
-    }
     parts.push("data: [DONE]\n\n");
 
     const encoded = new TextEncoder().encode(parts.join(""));
@@ -63,226 +65,13 @@ function buildSSEStream(
     return { ok: true, body: stream } as unknown as Response;
 }
 
-// ─────────────────────────────────────────────────────────────
-// SUITE 1: ChatMarkdown — عرض النصوص المنسقة
-// ─────────────────────────────────────────────────────────────
-
-// Import the component directly for isolated tests
-// We need a way to render only ChatMarkdown — so we import AIChatBot
-// and check how it renders assistant messages.
-// Instead, let's test via a thin wrapper that uses the same logic.
-
-describe("ChatMarkdown — تنسيق الردود", () => {
-    // Since ChatMarkdown is a non-exported memo inside the file,
-    // we test its output via the AIChatBot integration.
-    // These tests verify the markdown rendering rules directly.
-
-    function renderMarkdown(text: string) {
-        // Build a minimal inline renderer matching the component logic
-        const lines = text.split("\n");
-        return lines.map((line, i) => {
-            const trimmed = line.trim();
-            if (!trimmed) return { type: "br", key: i };
-            const numberedMatch = trimmed.match(/^(\d+)\.\s+(.+)$/);
-            const isBullet =
-                !numberedMatch &&
-                (trimmed.startsWith("•") || trimmed.startsWith("- ") || trimmed.startsWith("* "));
-            const isWarning =
-                trimmed.startsWith("⚠️") ||
-                trimmed.startsWith("تحذير") ||
-                trimmed.startsWith("خطر");
-            const isHeader =
-                !numberedMatch && !isBullet && /^\*\*[^*]+\*\*[:\s]*$/.test(trimmed);
-            return { type: numberedMatch ? "numbered" : isBullet ? "bullet" : isWarning ? "warning" : isHeader ? "header" : "text", key: i, content: trimmed };
-        });
-    }
-
-    it("يعرف السطر العادي", () => {
-        const result = renderMarkdown("هلا حبي!");
-        expect(result[0].type).toBe("text");
-    });
-
-    it("يعرف النقطة (bullet) بـ •", () => {
-        const result = renderMarkdown("• الكولدفيش تكبر هواية");
-        expect(result[0].type).toBe("bullet");
-    });
-
-    it("يعرف النقطة بـ -", () => {
-        const result = renderMarkdown("- فلتر قوي");
-        expect(result[0].type).toBe("bullet");
-    });
-
-    it("يعرف القائمة المرقمة (1. 2. 3.)", () => {
-        const result = renderMarkdown("1. افصل الذكرين فورا");
-        expect(result[0].type).toBe("numbered");
-    });
-
-    it("يستخرج رقم القائمة والمحتوى", () => {
-        const text = "3. غير 30% من الماء";
-        const lines = text.split("\n");
-        const match = lines[0].trim().match(/^(\d+)\.\s+(.+)$/);
-        expect(match?.[1]).toBe("3");
-        expect(match?.[2]).toBe("غير 30% من الماء");
-    });
-
-    it("يعرف سطر التحذير ⚠️", () => {
-        const result = renderMarkdown("⚠️ وكف! هاي مشكلة خطيرة");
-        expect(result[0].type).toBe("warning");
-    });
-
-    it("يعرف سطر تحذير يبدأ بـ 'خطر'", () => {
-        const result = renderMarkdown("خطر: الامونيا عالية");
-        expect(result[0].type).toBe("warning");
-    });
-
-    it("يعرف الهيدر (سطر كله **عريض**)", () => {
-        const result = renderMarkdown("**شنو تحتاج:**");
-        expect(result[0].type).toBe("header");
-    });
-
-    it("يعرف السطر الفارغ كـ br", () => {
-        const result = renderMarkdown("\n");
-        expect(result.some((r) => r.type === "br")).toBe(true);
-    });
-
-    it("يعرف الـ **bold** داخل السطر", () => {
-        const text = "السعر **25,000 د.ع** الحين";
-        const parts = text.split(/(\*\*[^*]+\*\*)/g);
-        const boldPart = parts.find((p) => p.startsWith("**") && p.endsWith("**"));
-        expect(boldPart).toBe("**25,000 د.ع**");
-    });
-
-    it("يحسب عدد الأسطر بشكل صحيح", () => {
-        const text = "سطر 1\nسطر 2\nسطر 3";
-        const result = renderMarkdown(text);
-        expect(result).toHaveLength(3);
-    });
-});
-
-// ─────────────────────────────────────────────────────────────
-// SUITE 2: streamChatMessage — تحليل SSE
-// ─────────────────────────────────────────────────────────────
-
-// Import streamChatMessage (it's not exported either — test via component behavior)
-// Instead test the SSE parsing logic inline
-
-describe("SSE Stream Parser — تحليل أحداث الـ streaming", () => {
-    /** Mini-parser that mirrors the logic in streamChatMessage */
-    async function parseSSE(
-        stream: ReadableStream<Uint8Array>
-    ): Promise<{ chunks: string[]; products: unknown[]; normalizedText?: string; errors: string[] }> {
-        const reader = stream.getReader();
-        const decoder = new TextDecoder();
-        let buffer = "";
-        const chunks: string[] = [];
-        const errors: string[] = [];
-        let products: unknown[] = [];
-        let normalizedText: string | undefined;
-
-        while (true) {
-            const { done, value } = await reader.read();
-            if (done) break;
-            buffer += decoder.decode(value, { stream: true });
-            const lines = buffer.split("\n");
-            buffer = lines.pop() ?? "";
-
-            for (const line of lines) {
-                if (!line.startsWith("data: ")) continue;
-                const data = line.slice(6).trim();
-                if (data === "[DONE]") return { chunks, products, normalizedText, errors };
-
-                try {
-                    const event = JSON.parse(data);
-                    if (event.type === "chunk") chunks.push(event.text);
-                    else if (event.type === "done") {
-                        products = event.products || [];
-                        normalizedText = event.normalizedText;
-                    } else if (event.type === "error") {
-                        errors.push(event.message);
-                    }
-                } catch {
-                    // ignore
-                }
-            }
-        }
-        return { chunks, products, normalizedText, errors };
-    }
-
-    it("يجمع الـ chunks بشكل صحيح", async () => {
-        const stream = buildSSEStream([
-            { type: "chunk", text: "هلا " },
-            { type: "chunk", text: "حبي! " },
-            { type: "chunk", text: "🦐" },
-            { type: "done", products: [] },
-        ]);
-
-        const result = await parseSSE(stream.body!);
-        expect(result.chunks).toEqual(["هلا ", "حبي! ", "🦐"]);
-        expect(result.chunks.join("")).toBe("هلا حبي! 🦐");
-    });
-
-    it("يستقبل المنتجات مع حدث done", async () => {
-        const products = [{ id: "1", name: "فلتر YEE", price: "25000" }];
-        const raw = new TextEncoder().encode(
-            `data: ${JSON.stringify({ type: "done", products })}\n\ndata: [DONE]\n\n`
-        );
-        const stream = new ReadableStream<Uint8Array>({ start: (c) => { c.enqueue(raw); c.close(); } });
-        const result = await parseSSE(stream);
-        expect(result.products).toHaveLength(1);
-        expect((result.products[0] as any).name).toBe("فلتر YEE");
-    });
-
-    it("يستقبل normalizedText عند وجودها", async () => {
-        const raw = new TextEncoder().encode(
-            `data: ${JSON.stringify({ type: "done", products: [], normalizedText: "هلا حبي هسه!" })}\n\ndata: [DONE]\n\n`
-        );
-        const stream = new ReadableStream<Uint8Array>({ start: (c) => { c.enqueue(raw); c.close(); } });
-        const result = await parseSSE(stream);
-        expect(result.normalizedText).toBe("هلا حبي هسه!");
-    });
-
-    it("يتعامل مع حدث error بشكل صحيح", async () => {
-        const raw = new TextEncoder().encode(
-            `data: ${JSON.stringify({ type: "error", message: "صار خطأ 😔" })}\n\ndata: [DONE]\n\n`
-        );
-        const stream = new ReadableStream<Uint8Array>({ start: (c) => { c.enqueue(raw); c.close(); } });
-        const result = await parseSSE(stream);
-        expect(result.errors[0]).toBe("صار خطأ 😔");
-    });
-
-    it("يتجاهل أحداث مشوهة (JSON غير صالح)", async () => {
-        const raw = new TextEncoder().encode(
-            `data: BROKEN_JSON\ndata: ${JSON.stringify({ type: "chunk", text: "سلام" })}\n\ndata: [DONE]\n\n`
-        );
-        const stream = new ReadableStream<Uint8Array>({ start: (c) => { c.enqueue(raw); c.close(); } });
-        const result = await parseSSE(stream);
-        expect(result.chunks).toContain("سلام");
-    });
-
-    it("يتوقف عند [DONE]", async () => {
-        const raw = new TextEncoder().encode(
-            `data: ${JSON.stringify({ type: "chunk", text: "أول" })}\n\ndata: [DONE]\ndata: ${JSON.stringify({ type: "chunk", text: "ثاني" })}\n\n`
-        );
-        const stream = new ReadableStream<Uint8Array>({ start: (c) => { c.enqueue(raw); c.close(); } });
-        const result = await parseSSE(stream);
-        expect(result.chunks).toHaveLength(1);
-        expect(result.chunks[0]).toBe("أول");
-    });
-});
-
-// ─────────────────────────────────────────────────────────────
-// SUITE 3: AIChatBot Component — اختبارات الواجهة
-// ─────────────────────────────────────────────────────────────
-
-import { AIChatBot } from "../ai-chat-bot";
-
 describe("AIChatBot Component — واجهة الجات بوت", () => {
     beforeEach(() => {
         vi.clearAllMocks();
         vi.stubGlobal("fetch", mockFetch);
-        // Default: fetch returns empty done stream
+        // A completed assistant turn for the component tests.
         mockFetch.mockResolvedValue(
-            buildSSEStream([{ type: "done", products: [] }])
+            buildSSEStream([{ type: "chunk", text: "جواب تجريبي" }, { type: "done", products: [] }])
         );
     });
 
@@ -305,8 +94,8 @@ describe("AIChatBot Component — واجهة الجات بوت", () => {
 
         // Should show the chat header and close button
         expect(screen.getByRole("button", { name: /إغلاق المحادثة/i })).toBeInTheDocument();
-        // "متصل الآن" only appears inside the open chat header
-        expect(screen.getByText(/متصل الآن/i)).toBeInTheDocument();
+        expect(screen.getByText("شريمب 🦐")).toBeInTheDocument();
+        expect(screen.getByText("مساعد AQUAVO الذكي")).toBeInTheDocument();
     });
 
     it("يعرض رسالة الترحيب عند الفتح", async () => {
@@ -328,7 +117,7 @@ describe("AIChatBot Component — واجهة الجات بوت", () => {
         expect(screen.getByText(/شلون أنظف الحوض/i)).toBeInTheDocument();
     });
 
-    it("يُعبئ حقل الإدخال عند الضغط على سؤال سريع", async () => {
+    it("يرسل السؤال السريع مرة وحدة وبدون إرسال الترحيب", async () => {
         const user = userEvent.setup();
         render(<AIChatBot />);
 
@@ -337,8 +126,39 @@ describe("AIChatBot Component — واجهة الجات بوت", () => {
         const quickBtn = screen.getByText(/شلون أنظف الحوض/i);
         await user.click(quickBtn);
 
-        const input = screen.getByPlaceholderText(/اكتب سؤالك/i);
-        expect((input as HTMLInputElement).value).toContain("شلون أنظف الحوض");
+        expect(mockFetch).toHaveBeenCalledTimes(1);
+        expect(JSON.parse(mockFetch.mock.calls[0][1].body)).toEqual({
+            message: "شلون أنظف الحوض؟", history: [],
+        });
+    });
+
+    it("يعرض مراجع العناية المعتمدة بعد الجواب الكامل فقط وبدون تكرار", async () => {
+        const known = shrimpCareSources.waterQuality;
+        mockFetch.mockResolvedValue(buildSSEStream([
+            { type: "chunk", text: "افحص جودة المي", sources: [shrimpCareSources.powerOutages] },
+            { type: "done", products: [], sources: [known, known, "https://example.com", known + "?tracking=1", "javascript:alert(1)", shrimpCareSources.waterClarity] },
+        ]));
+        const user = userEvent.setup();
+        render(<AIChatBot />);
+        await user.click(screen.getByRole("button", { name: /فتح مساعد AQUAVO الذكي/i }));
+        await user.click(screen.getByText(/شلون أنظف الحوض/i));
+        const summary = await screen.findByText("مراجع العناية");
+        await user.click(summary);
+        expect(screen.getAllByRole("link").map(link => link.getAttribute("href"))).toEqual([known, shrimpCareSources.waterClarity]);
+        expect(screen.getByRole("link", { name: /RSPCA/ })).toHaveAttribute("rel", "noopener noreferrer");
+    });
+
+    it("يخفي قسم المراجع عند غياب مصادر موثوقة", async () => {
+        mockFetch.mockResolvedValue(buildSSEStream([
+            { type: "chunk", text: "افحص المي" },
+            { type: "done", products: [], sources: ["https://example.com", null, { url: shrimpCareSources.waterQuality }] },
+        ]));
+        const user = userEvent.setup();
+        render(<AIChatBot />);
+        await user.click(screen.getByRole("button", { name: /فتح مساعد AQUAVO الذكي/i }));
+        await user.click(screen.getByText(/شلون أنظف الحوض/i));
+        expect(await screen.findByText("افحص المي")).toBeInTheDocument();
+        expect(screen.queryByText("مراجع العناية")).not.toBeInTheDocument();
     });
 
     it("يغلق النافذة عند الضغط على X", async () => {
@@ -414,7 +234,7 @@ describe("AIChatBot Component — واجهة الجات بوت", () => {
                 "/api/ai/chat/stream",
                 expect.objectContaining({
                     method: "POST",
-                    headers: { "Content-Type": "application/json" },
+                    headers: expect.objectContaining({ "Content-Type": "application/json", "x-locale": "ar" }),
                     credentials: "include",
                     body: expect.stringContaining("شنو احسن فلتر للحوض؟"),
                 })
@@ -477,6 +297,28 @@ describe("AIChatBot Component — واجهة الجات بوت", () => {
         expect(container.textContent).not.toContain("يمكنني مساعدتك");
     });
 
+    it.each([true, false])("يراجع بيانات المنتج الحالية قبل الإضافة، خيارات متعددة %s", async hasVariants => {
+        const card = { id: "item-1", slug: "test-filter", name: "فلتر تجريبي", price: 10000,
+            priceDisplay: "10,000–15,000 د.ع", image: "/photo", rating: null };
+        const current = { id: card.id, slug: card.slug, name: card.name, hasVariants, price: 11000, stock: 2 };
+        mockFetch.mockResolvedValueOnce(buildSSEStream([{ type: "chunk", text: "الفلتر" }, { type: "done", products: [card] }]));
+        mockFetch.mockResolvedValueOnce(new Response(JSON.stringify(current), { status: 200 }));
+        const user = userEvent.setup();
+        const { addItem } = vi.mocked(useCart)();
+        const [, navigate] = vi.mocked(useLocation)();
+        render(<AIChatBot />);
+        await user.click(screen.getByRole("button", { name: /فتح مساعد AQUAVO الذكي/ }));
+        await user.click(screen.getByText("شلون أنظف الحوض؟"));
+        expect(await screen.findByText(card.priceDisplay)).toBeInTheDocument();
+        await user.click(screen.getByRole("button", { name: /أضف فلتر تجريبي للسلة/ }));
+        if (hasVariants) {
+            expect(navigate).toHaveBeenCalledWith("/products/test-filter");
+            expect(addItem).not.toHaveBeenCalled();
+        } else {
+            expect(addItem).toHaveBeenCalledWith(current);
+        }
+    });
+
     it("يعرض رسالة خطأ عند فشل الـ fetch", async () => {
         const user = userEvent.setup();
         mockFetch.mockResolvedValue({ ok: false, body: null } as unknown as Response);
@@ -489,8 +331,101 @@ describe("AIChatBot Component — واجهة الجات بوت", () => {
         await user.keyboard("{Enter}");
 
         await waitFor(() => {
-            expect(screen.getByText(/❌/)).toBeInTheDocument();
+            expect(screen.getByText(/انقطع الاتصال/)).toBeInTheDocument();
+            expect(input).toBeEnabled();
         });
+    });
+
+    it("يستعيد السؤال بعد انقطاع الشبكة ويستثني الرد الفاشل من السياق", async () => {
+        mockFetch.mockRejectedValueOnce(new TypeError("Network failed"));
+        const user = userEvent.setup();
+        render(<AIChatBot />);
+        await user.click(screen.getByRole("button", { name: /فتح مساعد AQUAVO الذكي/ }));
+        await user.click(screen.getByText("شلون أنظف الحوض؟"));
+        const input = screen.getByPlaceholderText(/اكتب سؤالك/);
+        await waitFor(() => expect(input).toBeEnabled());
+        expect(input).toHaveValue("شلون أنظف الحوض؟");
+        expect(screen.queryByRole("button", { name: "رد غير مفيد" })).toBeNull();
+        await user.click(screen.getByRole("button", { name: /إرسال الرسالة/ }));
+        expect(JSON.parse(mockFetch.mock.calls[1][1].body).history).toEqual([]);
+    });
+
+    it("يرسل تقييم واحد ويتأكد من وصوله ويسمح بالمحاولة بعد الفشل", async () => {
+        const product = { id: "1", name: "فلتر تجريبي", price: "54900", image: "/photo", rating: null };
+        mockFetch.mockResolvedValueOnce(buildSSEStream([{ type: "chunk", text: "هذا فلتر مناسب." }, { type: "done", products: [product] }]));
+        mockFetch.mockResolvedValueOnce({ ok: false });
+        mockFetch.mockResolvedValueOnce({ ok: true });
+        const user = userEvent.setup();
+        render(<StrictMode><AIChatBot /></StrictMode>);
+        await user.click(screen.getByRole("button", { name: /فتح مساعد AQUAVO الذكي/ }));
+        await user.click(screen.getByText("شلون أنظف الحوض؟"));
+        expect(await screen.findByText(/54,900/)).toBeInTheDocument();
+        await user.click(screen.getByRole("button", { name: "رد غير مفيد" }));
+        expect(screen.queryByText("وصلت ملاحظتك")).toBeNull();
+        await user.click(screen.getByRole("button", { name: "رد غير مفيد" }));
+        expect(await screen.findByText("وصلت ملاحظتك")).toBeInTheDocument();
+        const requests = mockFetch.mock.calls.filter(([url]) => url === "/api/ai/feedback");
+        expect(requests).toHaveLength(2);
+        expect(JSON.parse(requests[1][1].body)).toMatchObject({ userMessage: "شلون أنظف الحوض؟", aiResponse: "هذا فلتر مناسب." });
+    });
+
+    it("يلغي الرد القديم عند تبديل الحساب حتى لو نفس الاسم", async () => {
+        const auth = vi.mocked(useAuth);
+        const base = auth();
+        const named = { id: "first", fullName: "Jaafar", email: "demo@example.com", role: "user" };
+        auth.mockReturnValue({ ...base, user: named });
+        try {
+            mockFetch.mockImplementationOnce(() => new Promise(() => {}));
+            const user = userEvent.setup();
+            const { rerender } = render(<AIChatBot />);
+            await user.click(screen.getByRole("button", { name: /فتح مساعد AQUAVO الذكي/ }));
+            await user.click(screen.getByText("شلون أنظف الحوض؟"));
+            const signal = mockFetch.mock.calls[0][1].signal as AbortSignal;
+            auth.mockReturnValue({ ...base, user: { ...named, id: "second" } });
+            rerender(<AIChatBot />);
+            expect(signal.aborted).toBe(true);
+            await user.click(screen.getByRole("button", { name: /فتح مساعد AQUAVO الذكي/ }));
+            expect(screen.getByText("أسئلة سريعة")).toBeInTheDocument();
+            expect(screen.getByPlaceholderText(/اكتب سؤالك/)).toBeEnabled();
+        } finally {
+            auth.mockReturnValue(base);
+        }
+    });
+
+    it("يحافظ على السياق وعلى أسماء المنتجات والأرقام ونصوص اللغات مثل ما وصلت", async () => {
+        const answer = "1. **YEE Filter**\n- بێدەنگ\nالسعر 54,900 د.ع";
+        mockFetch.mockResolvedValueOnce(buildSSEStream([{ type: "chunk", text: answer }, { type: "done", products: [] }]));
+        const user = userEvent.setup();
+        render(<AIChatBot />);
+        await user.click(screen.getByRole("button", { name: /فتح مساعد AQUAVO الذكي/ }));
+        await user.click(screen.getByText("شلون أنظف الحوض؟"));
+        expect((await screen.findByText("YEE Filter")).tagName).toBe("STRONG");
+        expect(screen.getByText("بێدەنگ")).toBeInTheDocument();
+        expect(screen.getByText("السعر 54,900 د.ع")).toBeInTheDocument();
+        const input = screen.getByPlaceholderText(/اكتب سؤالك/);
+        await user.type(input, "ومقاسه؟{Enter}");
+        expect(JSON.parse(mockFetch.mock.calls[1][1].body).history).toEqual([
+            { role: "user", content: "شلون أنظف الحوض؟" },
+            { role: "assistant", content: answer },
+        ]);
+    });
+
+    it("يجمع البث المقسوم على أكثر من دفعة ويتجاوز الحدث التالف", async () => {
+        const bytes = new TextEncoder().encode(
+            'data: broken\n\ndata: {"type":"chunk","text":"نظف "}\n\n' +
+            'data: {"type":"chunk","text":"الكزاز"}\n\ndata: {"type":"done","products":[]}'
+        );
+        mockFetch.mockResolvedValueOnce({ ok: true, body: new ReadableStream({
+            start(controller) {
+                for (const byte of bytes) controller.enqueue(Uint8Array.of(byte));
+                controller.close();
+            },
+        }) });
+        const user = userEvent.setup();
+        render(<AIChatBot />);
+        await user.click(screen.getByRole("button", { name: /فتح مساعد AQUAVO الذكي/ }));
+        await user.click(screen.getByText("شلون أنظف الحوض؟"));
+        expect(await screen.findByText("نظف الكزاز")).toBeInTheDocument();
     });
 
     it("يُفرغ حقل الإدخال بعد الإرسال", async () => {
@@ -519,117 +454,5 @@ describe("AIChatBot Component — واجهة الجات بوت", () => {
 
         // fetch should NOT have been called
         expect(mockFetch).not.toHaveBeenCalled();
-    });
-});
-
-// ─────────────────────────────────────────────────────────────
-// SUITE 4: Dialect Rules — قواعد اللهجة العراقية
-// ─────────────────────────────────────────────────────────────
-
-describe("قواعد اللهجة العراقية — التحقق من الكلمات الممنوعة", () => {
-    // Test the WORD_MAP and PHRASE_MAP logic inline (mirrors normalizeToIraqiDialect)
-    const WORD_MAP: Record<string, string> = {
-        "يمكنني": "اكدر", "أستطيع": "اكدر",
-        "يمكنك": "تكدر", "تستطيع": "تكدر",
-        "كيف": "شلون", "لماذا": "ليش",
-        "ماذا": "شنو", "الآن": "هسه",
-        "يوجد": "اكو", "توجد": "اكو", "هناك": "اكو",
-        "جداً": "هواية", "جدا": "هواية",
-        "يجب": "لازم", "ينبغي": "لازم",
-        "الأفضل": "احسن", "أفضل": "احسن",
-        "أيضاً": "بعد", "أيضا": "بعد",
-        "مرحباً": "هلا", "أهلاً": "هلا",
-        // New additions
-        "جيد": "خوش", "جيدة": "خوشة", "جيدين": "خوشين",
-        "ممتاز": "خوش هواية", "ممتازة": "خوشة هواية",
-        "خاطئ": "غلط", "خاطئة": "غلط",
-        "بينما": "بس",
-        "عندما": "لمن", "حين": "لمن",
-        "إذن": "فـ", "إذاً": "فـ",
-    };
-
-    const PHRASE_MAP: [string, string][] = [
-        ["لا يوجد", "ماكو"],
-        ["لا توجد", "ماكو"],
-        ["بالإضافة إلى ذلك", "وبعد"],
-        ["في الوقت الحالي", "هسه"],
-        ["يمكنني أن", "اكدر"],
-        ["يجب عليك أن", "لازم"],
-    ];
-
-    function normalize(text: string): string {
-        let result = text;
-        for (const [from, to] of PHRASE_MAP) {
-            result = result.split(from).join(to);
-        }
-        const AR_SEP = /([\ \t\n\r،؛:؟!،,.()[\]{}"'\/\\<>؟\-])/;
-        return result.split(AR_SEP).map((t) => WORD_MAP[t] ?? t).join("");
-    }
-
-    const bannedWords = [
-        ["يمكنني", "اكدر"],
-        ["كيف", "شلون"],
-        ["لماذا", "ليش"],
-        ["ماذا", "شنو"],
-        ["الآن", "هسه"],
-        ["يوجد", "اكو"],
-        ["هناك", "اكو"],
-        ["جداً", "هواية"],
-        ["يجب", "لازم"],
-        ["الأفضل", "احسن"],
-        ["أيضاً", "بعد"],
-        ["مرحباً", "هلا"],
-        // New additions (found in real test output)
-        ["جيدة", "خوشة"],
-        ["جيد", "خوش"],
-        ["خاطئة", "غلط"],
-        ["بينما", "بس"],
-        ["عندما", "لمن"],
-        ["إذن", "فـ"],
-    ];
-
-    bannedWords.forEach(([fusha, iraqi]) => {
-        it(`"${fusha}" → "${iraqi}"`, () => {
-            const result = normalize(`الكلمة هي ${fusha} هنا`);
-            expect(result).not.toContain(fusha);
-            expect(result).toContain(iraqi);
-        });
-    });
-
-    const bannedPhrases = [
-        ["لا يوجد", "ماكو"],
-        ["لا توجد", "ماكو"],
-        ["بالإضافة إلى ذلك", "وبعد"],
-        ["في الوقت الحالي", "هسه"],
-        ["يمكنني أن", "اكدر"],
-    ];
-
-    bannedPhrases.forEach(([fusha, iraqi]) => {
-        it(`عبارة: "${fusha}" → "${iraqi}"`, () => {
-            const result = normalize(`${fusha} نواصل`);
-            expect(result).not.toContain(fusha);
-            expect(result).toContain(iraqi);
-        });
-    });
-
-    it("لا يغير الكلمات العراقية الأصلية", () => {
-        const pure = "هلا حبي! اكو سمك هواية هسه؟ لازم تشتري فلتر.";
-        expect(normalize(pure)).toBe(pure);
-    });
-
-    it("يتعامل مع نص مختلط (فصحى + عراقي)", () => {
-        const mixed = "هلا! يمكنني مساعدتك هسه بالفلتر";
-        const result = normalize(mixed);
-        expect(result).not.toContain("يمكنني");
-        expect(result).toContain("هلا");
-        expect(result).toContain("هسه");
-    });
-
-    it("لا يمس علامات الترقيم", () => {
-        const text = "السعر **25,000 د.ع** — هلا!";
-        const result = normalize(text);
-        expect(result).toContain("**");
-        expect(result).toContain("د.ع");
-        expect(result).toContain("—");
     });
 });

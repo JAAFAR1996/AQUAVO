@@ -1,4 +1,31 @@
 {
+  "payment-summary": {
+    "total": "Order total",
+    "methodLabel": "Payment method",
+    "statusLabel": "Payment status",
+    "method": {
+      "wayl": "Online payment via Wayl",
+      "alqaseh": "Online payment via Alqaseh",
+      "cod": "Cash on delivery",
+      "online": "Online payment",
+      "unknown": "Not recorded"
+    },
+    "state": {
+      "online_pending": "Awaiting online payment confirmation",
+      "online_confirmed": "Online payment confirmed",
+      "cash_received": "Cash receipt recorded",
+      "cash_unconfirmed": "Cash receipt not confirmed",
+      "confirmed": "Payment confirmed",
+      "unconfirmed": "Payment not confirmed",
+      "failed": "Payment unsuccessful",
+      "expired": "Payment expired",
+      "cancelled": "Payment or order cancelled",
+      "refunded": "Payment refunded",
+      "partially_refunded": "Payment partially refunded",
+      "disputed": "Payment disputed — review required",
+      "review": "Payment details require review"
+    }
+  },
   "order-confirmation": {
     "s1": "Pending",
     "s2": "Confirmed",

@@ -75,7 +75,18 @@ describe("visible presence lifecycle", () => {
     expect(vi.getTimerCount()).toBe(0);
     expect(presence.enter).not.toHaveBeenCalled();
     expect(presence.heartbeat).not.toHaveBeenCalled();
-    expect(presence.leave).toHaveBeenCalledTimes(1);
+    expect(presence.leave).not.toHaveBeenCalled();
+  });
+
+  it("sends no leave on quick navigation before the page reported presence", () => {
+    const presence = mount();
+    vi.advanceTimersByTime(299);
+    presence.cleanup();
+    vi.advanceTimersByTime(60_000);
+    expect(presence.enter).not.toHaveBeenCalled();
+    expect(presence.heartbeat).not.toHaveBeenCalled();
+    expect(presence.leave).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("pauses on hide and resumes once despite duplicate visible/pageshow events", () => {
@@ -123,7 +134,7 @@ describe("visible presence lifecycle", () => {
     vi.advanceTimersByTime(20_000);
     expect(presence.enter).not.toHaveBeenCalled();
     expect(presence.heartbeat).not.toHaveBeenCalled();
-    expect(presence.leave).toHaveBeenCalledTimes(1);
+    expect(presence.leave).not.toHaveBeenCalled();
     expect(vi.getTimerCount()).toBe(0);
   });
 

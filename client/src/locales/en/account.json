@@ -365,19 +365,21 @@
   },
   "forgot-password": {
     "s1": "An error occurred",
-    "s2": "Link sent",
+    "s2": "Request received",
     "s3": "Check your email",
     "s4": "Check your inbox",
     "s5": "Forgot your password?",
     "s6": "If the email is registered, you will receive a message containing a reset link",
     "s7": "Enter your email and we will send you a reset link",
-    "s8": "We sent a password reset link to:",
+    "s8": "If this email is registered, you will receive a password reset link:",
     "s9": "Didn't receive the message? Check your spam folder",
     "s10": "Send again",
     "s11": "Return to login",
     "s12": "Email",
     "s13": "Sending...",
-    "s14": "Send reset link"
+    "s14": "Send reset link",
+    "failure": "Could not send your reset request. Check your connection and try again.",
+    "rateLimit": "Too many attempts in a short time. Please wait before trying again."
   },
   "notification-bell": {
     "s1": "Now",
@@ -441,5 +443,21 @@
     "s3": "🎉 Congratulations! You won the Family Album!",
     "s4": "Thank you for your wonderful participation - your prize:",
     "s5": "Hide"
+  },
+  "reset-password": {
+    "title": "Reset your password",
+    "description": "Choose a new password for your account, then sign in again.",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm new password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "submit": "Save new password",
+    "submitting": "Saving password...",
+    "successTitle": "Password changed",
+    "successBody": "You can now sign in with your new password.",
+    "invalidLink": "This reset link is missing, expired or already used. Reopen the link from your email or request a new one.",
+    "requestNewLink": "Request a new link",
+    "failure": "Could not save your password. Check your connection and try again.",
+    "rateLimit": "Too many attempts in a short time. Please wait before trying again."
   }
 }

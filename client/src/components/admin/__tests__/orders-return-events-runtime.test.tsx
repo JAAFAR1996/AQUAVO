@@ -122,6 +122,8 @@ const pendingPaymentOrder = {
   customerEmail: "online@example.com",
   status: "pending_payment",
   paymentStatus: "pending",
+  paymentMethod: "wayl",
+  paymentRecordStatus: "pending",
   orderNumber: "FH-PAYMENT-PENDING",
 };
 
@@ -214,8 +216,8 @@ describe("OrdersManagement operational return events runtime", () => {
     render(<OrdersManagement />);
 
     await screen.findByText("FH-PAYMENT-PENDING");
-    expect(screen.getAllByText("بانتظار الدفع الإلكتروني 💳").length).toBeGreaterThan(0);
-    expect(screen.getByText("بانتظار دفع الزبون 💳")).toBeInTheDocument();
+    expect(screen.getAllByText("بانتظار تأكيد الدفع الإلكتروني").length).toBeGreaterThan(0);
+    expect(screen.getByText("بانتظار تأكيد الدفع")).toBeInTheDocument();
     expect(screen.queryByText("بدء التجهيز ⚡")).not.toBeInTheDocument();
     expect(screen.queryByText("receipt")).not.toBeInTheDocument();
     expect(screen.queryByText("trash")).not.toBeInTheDocument();
@@ -223,5 +225,9 @@ describe("OrdersManagement operational return events runtime", () => {
     fireEvent.click(screen.getByText("view-order"));
     expect(await screen.findByText(/التجهيز متوقف إلى أن تؤكد Wayl نجاح الدفع/)).toBeInTheDocument();
     expect(screen.queryByText("fulfillment-panel")).not.toBeInTheDocument();
+    expect(screen.getByTestId("admin-order-payment-summary")).toHaveTextContent("إجمالي الطلب");
+    expect(screen.getByTestId("admin-order-payment-summary")).toHaveTextContent("دفع إلكتروني عبر Wayl");
+    expect(screen.getByTestId("admin-order-payment-summary")).toHaveTextContent("بانتظار تأكيد الدفع الإلكتروني");
+    expect(screen.queryByText(/المبلغ المدفوع نقداً|الدفع الإلكتروني مؤكد/)).not.toBeInTheDocument();
   });
 });

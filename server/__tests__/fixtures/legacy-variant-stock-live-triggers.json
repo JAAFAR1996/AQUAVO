@@ -1,0 +1,142 @@
+{
+  "capturedAt": "2026-12-01",
+  "source": "fishweb production read-only pg_get_triggerdef / pg_get_functiondef",
+  "triggers": [
+    {
+      "table_name": "inventory",
+      "trigger_name": "inventory_z_legacy_mirror_readonly",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER inventory_z_legacy_mirror_readonly BEFORE INSERT OR DELETE OR UPDATE ON public.inventory FOR EACH ROW EXECUTE FUNCTION reject_direct_legacy_inventory_write()"
+    },
+    {
+      "table_name": "inventory_movements",
+      "trigger_name": "inventory_movements_immutable",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER inventory_movements_immutable BEFORE DELETE OR UPDATE ON public.inventory_movements FOR EACH ROW EXECUTE FUNCTION reject_inventory_movement_mutation()"
+    },
+    {
+      "table_name": "inventory_movements",
+      "trigger_name": "inventory_movements_owner_reconciliation_review",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER inventory_movements_owner_reconciliation_review AFTER INSERT ON public.inventory_movements FOR EACH ROW EXECUTE FUNCTION flag_owner_stock_reconciliation_for_accounting()"
+    },
+    {
+      "table_name": "inventory_movements",
+      "trigger_name": "inventory_movements_payment_reservation_guard",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER inventory_movements_payment_reservation_guard BEFORE INSERT ON public.inventory_movements FOR EACH ROW WHEN ((new.quantity_delta < 0)) EXECUTE FUNCTION enforce_payment_stock_reservations()"
+    },
+    {
+      "table_name": "inventory_movements",
+      "trigger_name": "inventory_movements_prevent_negative",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER inventory_movements_prevent_negative BEFORE INSERT ON public.inventory_movements FOR EACH ROW EXECUTE FUNCTION prevent_negative_inventory_balance()"
+    },
+    {
+      "table_name": "inventory_movements",
+      "trigger_name": "inventory_movements_project_product_stock",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER inventory_movements_project_product_stock AFTER INSERT ON public.inventory_movements FOR EACH ROW EXECUTE FUNCTION project_inventory_movement_to_product_stock()"
+    },
+    {
+      "table_name": "inventory_movements",
+      "trigger_name": "inventory_movements_purchase_wac_apply",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER inventory_movements_purchase_wac_apply AFTER INSERT ON public.inventory_movements FOR EACH ROW EXECUTE FUNCTION apply_purchase_receipt_weighted_cost()"
+    },
+    {
+      "table_name": "inventory_movements",
+      "trigger_name": "inventory_movements_purchase_wac_prepare",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER inventory_movements_purchase_wac_prepare BEFORE INSERT ON public.inventory_movements FOR EACH ROW EXECUTE FUNCTION prepare_purchase_receipt_weighted_cost()"
+    },
+    {
+      "table_name": "inventory_movements",
+      "trigger_name": "inventory_movements_received_quantity_context",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER inventory_movements_received_quantity_context AFTER INSERT ON public.inventory_movements FOR EACH ROW EXECUTE FUNCTION arm_purchase_received_quantity_internal_context()"
+    },
+    {
+      "table_name": "products",
+      "trigger_name": "products_a_enforce_variant_stock_projection",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER products_a_enforce_variant_stock_projection BEFORE INSERT OR UPDATE OF variants, has_variants ON public.products FOR EACH ROW EXECUTE FUNCTION enforce_product_stock_from_variants()"
+    },
+    {
+      "table_name": "products",
+      "trigger_name": "products_sync_legacy_inventory_mirror",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER products_sync_legacy_inventory_mirror AFTER UPDATE OF stock, low_stock_threshold, price, name, deleted_at, cost_price, cost_price_resolution ON public.products FOR EACH ROW EXECUTE FUNCTION sync_product_to_legacy_inventory_mirror()"
+    },
+    {
+      "table_name": "products",
+      "trigger_name": "products_sync_legacy_inventory_mirror_insert",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER products_sync_legacy_inventory_mirror_insert AFTER INSERT ON public.products FOR EACH ROW EXECUTE FUNCTION sync_product_to_legacy_inventory_mirror()"
+    },
+    {
+      "table_name": "products",
+      "trigger_name": "products_sync_variant_reconciliation",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER products_sync_variant_reconciliation AFTER INSERT OR UPDATE OF variants ON public.products FOR EACH ROW EXECUTE FUNCTION sync_product_variant_reconciliation()"
+    },
+    {
+      "table_name": "products",
+      "trigger_name": "products_validate_variants_json",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER products_validate_variants_json BEFORE INSERT OR UPDATE OF variants, has_variants ON public.products FOR EACH ROW EXECUTE FUNCTION validate_product_variants_json()"
+    },
+    {
+      "table_name": "products",
+      "trigger_name": "products_z_guard_inventory_direct_write",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER products_z_guard_inventory_direct_write BEFORE UPDATE OF stock, variants ON public.products FOR EACH ROW EXECUTE FUNCTION guard_products_inventory_direct_write()"
+    }
+  ],
+  "functions": [
+    {
+      "proname": "catalog_variant_price_is_valid",
+      "definition_md5": "1f7604739bd6c907229cae99ec86b4cc"
+    },
+    {
+      "proname": "catalog_variant_stock_is_valid",
+      "definition_md5": "0cc5ec894b6e9146a924a0ec65a28d9e"
+    },
+    {
+      "proname": "enforce_payment_stock_reservations",
+      "definition_md5": "b07559fc931a8afae53540d8fea547ce"
+    },
+    {
+      "proname": "enforce_product_stock_from_variants",
+      "definition_md5": "730172702b224a658db7ba7caa1ac03e"
+    },
+    {
+      "proname": "guard_products_inventory_direct_write",
+      "definition_md5": "8e1e4d8b283d1589f96fa35956c686a6"
+    },
+    {
+      "proname": "prevent_negative_inventory_balance",
+      "definition_md5": "9ac8e291e2f247040a44043391fd91a6"
+    },
+    {
+      "proname": "project_inventory_movement_to_product_stock",
+      "definition_md5": "d389af4de2aba1c3c6ed210196603556"
+    },
+    {
+      "proname": "reject_direct_legacy_inventory_write",
+      "definition_md5": "ee734ed3defe45fad7d5580ef66c2b28"
+    },
+    {
+      "proname": "sync_product_to_legacy_inventory_mirror",
+      "definition_md5": "f70ffb7aa0d3de45d872525046305472"
+    },
+    {
+      "proname": "sync_product_variant_reconciliation",
+      "definition_md5": "260d6cb3303bca768fec0e3c24462318"
+    },
+    {
+      "proname": "validate_product_variants_json",
+      "definition_md5": "67c39c9808a8308ce8c2ccee36e2c215"
+    }
+  ]
+}

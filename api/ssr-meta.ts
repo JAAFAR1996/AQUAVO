@@ -15,6 +15,7 @@ import { getSeoMetaOverride } from "./_seo-content.js";
 import { AQUAVO_FAQ_ITEMS } from "../shared/faq-content.js";
 import { toPublicProduct, toPublicVariant } from "../shared/public-product.js";
 import { buildProductSeoMeta } from "../shared/product-seo.js";
+import { buildProductSocialImage } from "../shared/social-image.js";
 import { buildArticleSeoMeta } from "../shared/article-seo.js";
 export { buildProductMetaTitle, buildProductMetaDescription } from "../shared/product-seo.js";
 import { buildEntityStructuredData, buildProductStructuredData, withSiteEntities } from "./_seo-structured-data.js";
@@ -47,6 +48,7 @@ import { applyLocaleToHtml, SHELL_META } from "./_locale-meta.js";
 import { getLocalizedStaticMeta } from "./_static-meta-i18n.js";
 import { getStaticSearchMeta } from "./_static-search-meta.js";
 import { isPageTranslated } from "./_page-i18n.js";
+import { PASSWORD_RECOVERY_HEADERS, passwordRecoveryLocale, renderPasswordRecoveryHtml, renderPasswordRecoveryMarkdown } from "../server/utils/password-recovery-page.js";
 
 // ─── DB Setup (lightweight, no Drizzle overhead) ────────────────────────────
 neonConfig.webSocketConstructor = ws;
@@ -973,7 +975,13 @@ export function injectMeta(html: string, meta: PageMeta & { url: string; image: 
 
   // Validate + escape URLs before they land in href/src/content attributes (XSS / scheme injection guard)
   const safeUrl = escapeHtml(safeHttpUrl(meta.url, BASE));
-  const safeImage = escapeHtml(safeHttpUrl(meta.image, DEFAULT_IMAGE));
+  const sourceImage = safeHttpUrl(meta.image, DEFAULT_IMAGE);
+  // Social cards use their own lightweight asset. Keep meta.image intact for
+  // the gallery's responsive preload and the Product structured data below.
+  const socialImage: ReturnType<typeof buildProductSocialImage> = meta.ogType === "product"
+    ? buildProductSocialImage(sourceImage)
+    : { url: sourceImage };
+  const safeImage = escapeHtml(socialImage.url);
 
   let result = html
     .replace(/__META_TITLE__/g, escapeHtml(meta.title))
@@ -982,6 +990,17 @@ export function injectMeta(html: string, meta: PageMeta & { url: string; image: 
     .replace(/__META_URL__/g, safeUrl)
     .replace(/__META_IMAGE__/g, safeImage)
     .replace(/__META_OG_TYPE__/g, escapeHtml(meta.ogType || "website"));
+
+  if (meta.ogType === "product") {
+    result = result.replace(/\s*<meta\b[^>]*\bproperty=["']og:image:(?:secure_url|type|width|height)["'][^>]*>/gi, "");
+    if (socialImage.type && socialImage.width && socialImage.height) {
+      result = result.replace(/<meta\b[^>]*\bproperty=["']og:image["'][^>]*>/i, (tag) => `${tag}
+  <meta property="og:image:secure_url" content="${safeImage}">
+  <meta property="og:image:type" content="${socialImage.type}">
+  <meta property="og:image:width" content="${socialImage.width}">
+  <meta property="og:image:height" content="${socialImage.height}">`);
+    }
+  }
 
   if (meta.ogTitle) {
     const escapedOgTitle = escapeHtml(meta.ogTitle);
@@ -1250,6 +1269,29 @@ function commerceCacheControl(pathname: string): string {
 
 // ─── Handler ────────────────────────────────────────────────────────────────
 export default async function handler(req: VercelRequest, res: VercelResponse) {
+  const recoveryLocale = passwordRecoveryLocale(req.url || "/");
+  if (recoveryLocale) {
+    for (const [key, value] of Object.entries(PASSWORD_RECOVERY_HEADERS)) res.setHeader(key, value);
+    res.setHeader("Content-Language", recoveryLocale);
+    try {
+      if ((req.headers.accept || "").toLowerCase().includes("text/markdown")) {
+        res.setHeader("Content-Type", "text/markdown; charset=utf-8");
+        return res.status(200).send(renderPasswordRecoveryMarkdown(recoveryLocale));
+      }
+      res.setHeader("Content-Type", "text/html; charset=utf-8");
+      return res.status(200).send(renderPasswordRecoveryHtml(getTemplate(), recoveryLocale));
+    } catch {
+      // A legacy reset URL can carry a secret. Never log the request or an
+      // arbitrary thrown error, and never fall back to the tracked storefront.
+      console.error("Password recovery page could not be rendered");
+      if (res.headersSent) {
+        if (!res.writableEnded) res.destroy();
+        return;
+      }
+      res.setHeader("Content-Type", "text/plain; charset=utf-8");
+      return res.status(503).send("Password recovery is temporarily unavailable. Please try again.");
+    }
+  }
   try {
     const rawUrl = req.url || "/";
     const requestPath = rawUrl.split("?")[0];

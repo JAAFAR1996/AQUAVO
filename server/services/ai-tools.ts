@@ -5,10 +5,11 @@
 
 import { getDb } from "../db.js";
 import * as schema from "../../shared/schema.js";
-import { eq, ilike, and, or, desc, sql } from "drizzle-orm";
+import { eq, ilike, and, or, desc, isNull, sql } from "drizzle-orm";
 // Canonical money primitives — the AI must never quote a figure derived by a
 // local formula. `toMoney` replaces scattered parseFloat() on price columns
 // (NaN-safe); `orderCollectedAmount` is the ONE "what the customer paid" rule.
+import { catalogAliases, isCatalogModelCode, toAssistantOffer, type AssistantOffer, type CatalogRequest } from "./assistant-catalog.js";
 import { toMoney, orderCollectedAmount } from "../../shared/order-financials.js";
 
 // ============================================================
@@ -115,190 +116,57 @@ export const AI_TOOLS = [
 // TOOL IMPLEMENTATIONS - تنفيذ الأدوات
 // ============================================================
 
-// English-to-Arabic keyword map for tool calling compatibility
-const EN_TO_AR_MAP: Record<string, string[]> = {
-    "filter": ["فلتر", "فلاتر"],
-    "aquarium": ["حوض", "أحواض"],
-    "tank": ["حوض", "أحواض"],
-    "food": ["طعام", "غذاء", "أكل"],
-    "fish": ["سمك", "أسماك", "سمكة"],
-    "heater": ["سخان", "سخانات"],
-    "light": ["إضاءة", "ضوء", "led"],
-    "lighting": ["إضاءة", "ضوء", "led"],
-    "decoration": ["ديكور", "ديكورات", "زينة"],
-    "pump": ["مضخة", "مضخات"],
-    "air pump": ["مضخة هواء"],
-    "treatment": ["معالج", "معالجات", "علاج", "دواء"],
-    "plant": ["نبات", "نباتات"],
-    "gravel": ["حصى", "رمل"],
-    "substrate": ["حصى", "رمل"],
-    "cleaning": ["تنظيف", "صيانة"],
-    "maintenance": ["صيانة", "تنظيف"],
-    "net": ["شبكة"],
-    "thermometer": ["ميزان حرارة"],
-    "water": ["ماء", "مياه"],
-    "brush": ["فرشاة"],
-    "magnetic": ["مغناطيس"],
-    "incubator": ["حاضنة"],
-    "sponge": ["اسفنج", "سفنج"],
-    "cotton": ["قطن"],
-    "betta": ["بيتا"],
-    "goldfish": ["ذهبية", "جولد فش"],
-    "shrimp": ["روبيان", "جمبري"],
-    "koi": ["كوي"],
-    "algae": ["طحالب"],
-    "ammonia": ["أمونيا"],
-    "test": ["فحص", "اختبار"],
+const catalogFields = {
+    id: schema.products.id, name: schema.products.name, slug: schema.products.slug,
+    brand: schema.products.brand, category: schema.products.category, currency: schema.products.currency,
+    price: schema.products.price, originalPrice: schema.products.originalPrice, stock: schema.products.stock,
+    rating: schema.products.rating, thumbnail: schema.products.thumbnail, images: schema.products.images, description: schema.products.description,
+    hasVariants: schema.products.hasVariants, variants: schema.products.variants,
+    specifications: schema.products.specifications, deletedAt: schema.products.deletedAt,
 };
-
-/**
- * Expand English query to include Arabic equivalents
- */
-function expandQuery(query: string): string[] {
-    const lower = query.toLowerCase().trim();
-    const queries = [query]; // Always include original
-
-    // Check if query is English and map to Arabic
-    for (const [en, arList] of Object.entries(EN_TO_AR_MAP)) {
-        if (lower.includes(en)) {
-            queries.push(...arList);
-        }
-    }
-
-    // If query contains ?, it's corrupted Arabic - skip it
-    if (query.includes("?")) {
-        return Object.values(EN_TO_AR_MAP).flat().slice(0, 3); // Return generic terms
-    }
-
-    return [...new Set(queries)];
-}
 
 export class AIToolsExecutor {
     private db = getDb();
 
-    /**
-     * البحث عن منتجات
-     */
-    async searchProducts(params: {
-        query: string;
-        category?: string;
-        brand?: string;
-        limit?: number;
-    }) {
+    async searchProducts(params: CatalogRequest & { category?: string; brand?: string; limit?: number }) {
         try {
-            const db = this.db;
-            if (!db) return { success: false, error: "Database not available" };
-
-            const limit = params.limit || 8;
-            const query = params.query;
-            const expandedQueries = expandQuery(query);
-
-            // Multi-field search with English-to-Arabic expansion
-            const searchConditions = expandedQueries.flatMap(q => [
-                ilike(schema.products.name, `%${q}%`),
-                ilike(schema.products.description, `%${q}%`),
-                ilike(schema.products.category, `%${q}%`),
-                ilike(schema.products.brand, `%${q}%`),
-            ]);
-
-            let products = await db
-                .select({
-                    id: schema.products.id,
-                    name: schema.products.name,
-                    slug: schema.products.slug,
-                    brand: schema.products.brand,
-                    category: schema.products.category,
-                    price: schema.products.price,
-                    originalPrice: schema.products.originalPrice,
-                    stock: schema.products.stock,
-                    thumbnail: schema.products.thumbnail,
-                    rating: schema.products.rating,
-                    description: schema.products.description,
-                    hasVariants: schema.products.hasVariants,
-                    variants: schema.products.variants,
-                })
-                .from(schema.products)
-                .where(
-                    and(
-                        or(...searchConditions),
-                        params.category ? ilike(schema.products.category, `%${params.category}%`) : undefined,
-                        params.brand ? ilike(schema.products.brand, `%${params.brand}%`) : undefined
-                    )
-                )
-                .orderBy(desc(schema.products.rating))
-                .limit(limit);
-
-            // If no results, try semantic search via embeddings
-            if (products.length === 0) {
-                try {
-                    const { embeddingGenerator } = await import("./embedding-generator.js");
-                    const semanticResults = await embeddingGenerator.semanticSearch(query, limit);
-                    const relevant = semanticResults.filter(r => r.similarity > 0.5);
-
-                    if (relevant.length > 0) {
-                        const semanticProducts = await Promise.all(
-                            relevant.slice(0, limit).map(async (r) => {
-                                const [p] = await db.select({
-                                    id: schema.products.id,
-                                    name: schema.products.name,
-                                    slug: schema.products.slug,
-                                    brand: schema.products.brand,
-                                    category: schema.products.category,
-                                    price: schema.products.price,
-                                    originalPrice: schema.products.originalPrice,
-                                    stock: schema.products.stock,
-                                    thumbnail: schema.products.thumbnail,
-                                    rating: schema.products.rating,
-                                    description: schema.products.description,
-                                }).from(schema.products).where(eq(schema.products.id, r.productId));
-                                return p;
-                            })
-                        );
-                        products = semanticProducts.filter(Boolean) as typeof products;
-                    }
-                } catch {
-                    // Semantic search is optional fallback
+            if (!this.db) return { success: false, error: "Database not available" };
+            const limit = Math.min(12, Math.max(1, params.limit ?? 6));
+            const pattern = (term: string) => "%" + term.replace(/[\\%_]/g, "\\$&") + "%";
+            const where = and(
+                isNull(schema.products.deletedAt),
+                params.query ? or(...catalogAliases(params.query).flatMap(term => [
+                    ilike(schema.products.name, pattern(term)),
+                    ilike(schema.products.brand, pattern(term)),
+                    ilike(schema.products.category, pattern(term)),
+                    ilike(schema.products.subcategory, pattern(term)),
+                    ilike(schema.products.slug, pattern(term)),
+                ]), isCatalogModelCode(params.query) ? sql`EXISTS (
+                    SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(${schema.products.variants}) = 'array'
+                        THEN ${schema.products.variants} ELSE '[]'::jsonb END) AS option
+                    WHERE option->>'id' ILIKE ${pattern(params.query)}
+                       OR option->>'sku' ILIKE ${pattern(params.query)}
+                       OR option->>'label' ILIKE ${pattern(params.query)}
+                )` : undefined) : undefined,
+                params.category ? ilike(schema.products.category, pattern(params.category)) : undefined,
+                params.brand ? ilike(schema.products.brand, pattern(params.brand)) : undefined,
+            );
+            // Filter before limiting: a highly rated but sold-out row or an archived
+            // variant must never hide a lower-ranked purchasable option.
+            const offers: AssistantOffer[] = [];
+            const pageSize = 48;
+            for (let offset = 0; ; offset += pageSize) {
+                const rows = await this.db.select(catalogFields).from(schema.products).where(where)
+                    .orderBy(desc(schema.products.rating), schema.products.id).limit(pageSize).offset(offset);
+                for (const row of rows) {
+                    const offer = toAssistantOffer(row, params);
+                    if (offer) offers.push(offer);
                 }
+                if (rows.length < pageSize || (!params.cheapest && offers.length >= limit)) break;
             }
-
-            // Return clean data for AI (trim description to save tokens)
-            const cleanProducts = products.map(p => {
-                // For products with variants, expose the price range so AI can answer price queries
-                let priceDisplay = p.price;
-                let variantPrices: string | null = null;
-                if (p.hasVariants && Array.isArray(p.variants) && p.variants.length > 0) {
-                    const prices = (p.variants as any[]).map(v => toMoney(v.price)).filter(n => n > 0);
-                    if (prices.length > 0) {
-                        const minP = Math.min(...prices);
-                        const maxP = Math.max(...prices);
-                        priceDisplay = String(minP);
-                        variantPrices = prices.length > 1
-                            ? `${minP.toLocaleString()} - ${maxP.toLocaleString()} د.ع (حسب الخيار)`
-                            : `${minP.toLocaleString()} د.ع`;
-                    }
-                }
-                return {
-                    id: p.id,
-                    name: p.name,
-                    slug: p.slug,
-                    brand: p.brand,
-                    category: p.category,
-                    price: priceDisplay,
-                    priceDisplay: variantPrices ?? (toMoney(p.price) > 0 ? `${Math.round(toMoney(p.price)).toLocaleString()} د.ع` : "اتصل للسعر"),
-                    stock: p.stock,
-                    rating: p.rating,
-                    thumbnail: p.thumbnail,
-                    hasVariants: p.hasVariants,
-                    description: p.description ? p.description.slice(0, 150) + "..." : null,
-                    hasDiscount: !!p.originalPrice && toMoney(p.originalPrice) > toMoney(p.price),
-                };
-            });
-
-            return {
-                success: true,
-                data: cleanProducts,
-                count: cleanProducts.length,
-            };
+            if (params.cheapest) offers.sort((a, b) => Number(a.price) - Number(b.price));
+            const data = offers.slice(0, limit);
+            return { success: true, data, count: data.length };
         } catch (error) {
             console.error("searchProducts error:", error);
             return { success: false, error: "Search failed" };
@@ -659,53 +527,7 @@ export class AIToolsExecutor {
      * العروض والتخفيضات الحالية
      */
     async getDeals(params: { limit?: number }) {
-        try {
-            const db = this.db;
-            if (!db) return { success: false, error: "Database not available" };
-
-            const limit = params.limit || 5;
-
-            // Products with originalPrice > price (discounted)
-            const deals = await db
-                .select({
-                    id: schema.products.id,
-                    name: schema.products.name,
-                    slug: schema.products.slug,
-                    price: schema.products.price,
-                    originalPrice: schema.products.originalPrice,
-                    category: schema.products.category,
-                    thumbnail: schema.products.thumbnail,
-                    stock: schema.products.stock,
-                })
-                .from(schema.products)
-                .where(
-                    and(
-                        sql`${schema.products.originalPrice}::numeric > ${schema.products.price}::numeric`,
-                        sql`${schema.products.stock} > 0`
-                    )
-                )
-                .orderBy(sql`(${schema.products.originalPrice}::numeric - ${schema.products.price}::numeric) / ${schema.products.originalPrice}::numeric DESC`)
-                .limit(limit);
-
-            const dealsWithDiscount = deals.map(d => ({
-                ...d,
-                discountPercent: toMoney(d.originalPrice) > 0
-                    ? Math.round(((toMoney(d.originalPrice) - toMoney(d.price)) / toMoney(d.originalPrice)) * 100)
-                    : 0,
-            }));
-
-            return {
-                success: true,
-                data: dealsWithDiscount,
-                count: dealsWithDiscount.length,
-                message: dealsWithDiscount.length > 0
-                    ? `عدنا ${dealsWithDiscount.length} عروض حالياً! 🔥`
-                    : "لا توجد عروض حالياً",
-            };
-        } catch (error) {
-            console.error("getDeals error:", error);
-            return { success: false, error: "Failed to get deals" };
-        }
+        return this.searchProducts({ query: "", dealsOnly: true, limit: params.limit ?? 5 });
     }
 
     /**

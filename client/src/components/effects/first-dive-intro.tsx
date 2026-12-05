@@ -8,6 +8,7 @@
  */
 export function startFirstDiveIntro(markSource = "/brand/aquavo-v2-icon.svg"): void {
   // Keep this function self-contained: Vite also embeds it directly in HTML.
+  if (/(?:^|\/)reset-password\/?$/.test(window.location.pathname)) return;
   const FIRST_DIVE_KEY = "aquavo_first_dive_seen_v2";
   try {
     if (window.localStorage.getItem(FIRST_DIVE_KEY) === "1") return;

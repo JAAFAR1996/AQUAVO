@@ -5,10 +5,10 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
+import { addCsrfHeader } from "@/lib/csrf";
 import {
   Brain,
   Trash2,
-  AlertTriangle,
   CheckCircle,
   Clock,
   ThumbsDown,
@@ -30,7 +30,7 @@ interface AiLearning {
   severity: string | null;
   applied: boolean;
   appliedAt: string | null;
-  metadata: Record<string, any> | null;
+  metadata: Record<string, unknown> | null;
 }
 
 interface Stats {
@@ -83,43 +83,20 @@ export function AiLearningsPanel() {
   useEffect(() => { fetchStats(); }, [fetchStats]);
   useEffect(() => { fetchLearnings(); }, [fetchLearnings]);
 
-  const toggleApplied = async (id: number, currentValue: boolean) => {
+  const updateLearning = async (id: number, changes: { applied: boolean } | { rule: string }) => {
     try {
       const res = await fetch(`/api/admin/ai-learnings/${id}`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: addCsrfHeader({ "Content-Type": "application/json" }),
         credentials: "include",
-        body: JSON.stringify({ applied: !currentValue }),
+        body: JSON.stringify(changes),
       });
-      if (res.ok) {
-        setLearnings(prev => prev.map(l =>
-          l.id === id ? { ...l, applied: !currentValue } : l
-        ));
-        fetchStats();
-        toast({ title: !currentValue ? "تم التفعيل" : "تم التعطيل" });
-      }
+      if (!res.ok) throw new Error("Learning update failed");
+      setEditingId(null);
+      await Promise.all([fetchLearnings(), fetchStats()]);
+      toast({ title: "rule" in changes ? "تم حفظ القاعدة" : changes.applied ? "تم تفعيل القاعدة" : "تم تعطيل القاعدة" });
     } catch {
-      toast({ title: "فشل التحديث", variant: "destructive" });
-    }
-  };
-
-  const saveRule = async (id: number) => {
-    try {
-      const res = await fetch(`/api/admin/ai-learnings/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ rule: editRule }),
-      });
-      if (res.ok) {
-        setLearnings(prev => prev.map(l =>
-          l.id === id ? { ...l, rule: editRule } : l
-        ));
-        setEditingId(null);
-        toast({ title: "تم الحفظ" });
-      }
-    } catch {
-      toast({ title: "فشل الحفظ", variant: "destructive" });
+      toast({ title: "تعذر حفظ التغيير. حاول مرة ثانية.", variant: "destructive" });
     }
   };
 
@@ -127,12 +104,15 @@ export function AiLearningsPanel() {
     try {
       const res = await fetch(`/api/admin/ai-learnings/${id}`, {
         method: "DELETE",
+        headers: addCsrfHeader(),
         credentials: "include",
       });
       if (res.ok) {
         setLearnings(prev => prev.filter(l => l.id !== id));
         fetchStats();
         toast({ title: "تم الحذف" });
+      } else {
+        toast({ title: "فشل الحذف", variant: "destructive" });
       }
     } catch {
       toast({ title: "فشل الحذف", variant: "destructive" });
@@ -206,7 +186,7 @@ export function AiLearningsPanel() {
         <div className="text-center py-8 text-muted-foreground">جاري التحميل...</div>
       ) : learnings.length === 0 ? (
         <div className="text-center py-8 text-muted-foreground">
-          ما اكو دروس بعد. لمن الزبون يعطي 👎 البوت يتعلم تلقائيا.
+          ماكو دروس بهالقائمة. ملاحظات الزبائن تنتظر مراجعتك قبل التفعيل.
         </div>
       ) : (
         <div className="space-y-3">
@@ -228,7 +208,9 @@ export function AiLearningsPanel() {
                   <div className="flex items-center gap-2">
                     <Switch
                       checked={learning.applied}
-                      onCheckedChange={() => toggleApplied(learning.id, learning.applied)}
+                      aria-label="تفعيل القاعدة"
+                      disabled={!learning.applied && (!learning.rule?.trim() || learning.rule.trim().length > 300)}
+                      onCheckedChange={applied => void updateLearning(learning.id, { applied })}
                     />
                     <Button
                       size="icon"
@@ -267,12 +249,13 @@ export function AiLearningsPanel() {
                     <div className="flex gap-2 items-start mt-1">
                       <Textarea
                         value={editRule}
+                        maxLength={300}
                         onChange={e => setEditRule(e.target.value)}
                         className="text-xs min-h-[60px]"
                         placeholder="القاعدة المستفادة..."
                       />
                       <div className="flex flex-col gap-1">
-                        <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => saveRule(learning.id)}>
+                        <Button size="icon" variant="ghost" className="h-6 w-6" aria-label="حفظ القاعدة" disabled={!editRule.trim() || editRule.trim().length > 300} onClick={() => void updateLearning(learning.id, { rule: editRule.trim() })}>
                           <Save className="w-3 h-3" />
                         </Button>
                         <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => setEditingId(null)}>
@@ -283,11 +266,12 @@ export function AiLearningsPanel() {
                   ) : (
                     <div className="flex items-center gap-1">
                       <span className="text-green-600 font-medium">القاعدة: </span>
-                      <span>{learning.rule || "—"}</span>
+                      <span>{learning.rule || "اكتب قاعدة حتى تكدر تفعّلها."}</span>
                       <Button
                         size="icon"
                         variant="ghost"
                         className="h-5 w-5 mr-1"
+                        aria-label="تعديل القاعدة"
                         onClick={() => { setEditingId(learning.id); setEditRule(learning.rule || ""); }}
                       >
                         <Pencil className="w-2.5 h-2.5" />

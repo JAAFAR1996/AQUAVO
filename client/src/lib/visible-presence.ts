@@ -8,7 +8,7 @@ type PresenceCallbacks = {
 export function startVisiblePresence(callbacks: PresenceCallbacks): () => void {
   let enterTimer: number | undefined;
   let heartbeatTimer: number | undefined;
-  let active = false;
+  let reportedPresence = false;
   let pageActive = true;
   let disposed = false;
 
@@ -16,23 +16,28 @@ export function startVisiblePresence(callbacks: PresenceCallbacks): () => void {
     !disposed && pageActive && document.visibilityState === "visible";
 
   const stop = () => {
-    const wasActive = active;
-    active = false;
     window.clearTimeout(enterTimer);
     window.clearInterval(heartbeatTimer);
     enterTimer = undefined;
     heartbeatTimer = undefined;
-    if (wasActive) callbacks.leave();
+    if (reportedPresence) {
+      reportedPresence = false;
+      callbacks.leave();
+    }
   };
 
   const start = () => {
-    if (!canSend() || active) return;
-    active = true;
+    if (!canSend() || heartbeatTimer !== undefined) return;
 
     // Preserve the existing enter debounce and heartbeat cadence.
     enterTimer = window.setTimeout(() => {
       enterTimer = undefined;
-      if (active && canSend()) callbacks.enter();
+      if (!canSend()) {
+        stop();
+        return;
+      }
+      reportedPresence = true;
+      callbacks.enter();
     }, 300);
     heartbeatTimer = window.setInterval(() => {
       // Also guard queued callbacks if the browser's lifecycle event is delayed.
@@ -40,7 +45,7 @@ export function startVisiblePresence(callbacks: PresenceCallbacks): () => void {
         stop();
         return;
       }
-      if (active) callbacks.heartbeat();
+      if (reportedPresence) callbacks.heartbeat();
     }, 20_000);
   };
 

@@ -3,7 +3,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Badge } from "@/components/ui/badge";
 import { motion, AnimatePresence } from "framer-motion";
 import { useLocation } from "wouter";
 import { useAuth } from "@/contexts/auth-context";
@@ -16,10 +15,8 @@ import {
     Bot,
     User,
     Loader2,
-    Sparkles,
     Minimize2,
     Fish,
-    ExternalLink,
     Star,
     ShoppingCart,
     ThumbsUp,
@@ -29,16 +26,20 @@ import {
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import { WHATSAPP_URL } from "@/lib/constants/shipping";
+import { addCsrfHeader } from "@/lib/csrf";
+import { fetchProduct } from "@/lib/api";
+import { formatPrice } from "@/lib/format";
 import { openWhatsApp } from "@/lib/whatsapp";
 import { useTranslation } from "react-i18next";
 import { i18next } from "@/i18n";
+import { shrimpCareSources, trustedShrimpCareSources, type ShrimpCareSource } from "@shared/shrimp-care-sources";
 
 interface Product {
     id: string;
     slug?: string;
     name: string;
-    price: string;
+    price: string | number;
+    priceDisplay?: string;
     image: string;
     category: string;
     rating: number | null;
@@ -49,7 +50,10 @@ interface ChatMessage {
     content: string;
     timestamp: Date;
     products?: Product[];
+    sources?: ShrimpCareSource[];
     feedback?: "up" | "down" | null;
+    feedbackPending?: boolean;
+    failed?: boolean;
 }
 
 // ============================================================
@@ -136,9 +140,11 @@ const ChatProductCard = memo(function ChatProductCard({
 }: {
     product: Product;
     onView: () => void;
-    onAddToCart: () => void;
+    onAddToCart: () => Promise<void>;
 }) {
-  const { t } = useTranslation("tools");
+    const { t } = useTranslation("tools");
+    const [adding, setAdding] = useState(false);
+    const price = product.priceDisplay || (Number(product.price) > 0 ? formatPrice(product.price) : t("ai-chat-bot.s1"));
     return (
         <div className="flex items-center gap-2 p-1.5 rounded-lg bg-background/50 border border-border/50 hover:border-primary/40 hover:bg-background/80 transition-all group">
             <img
@@ -153,13 +159,13 @@ const ChatProductCard = memo(function ChatProductCard({
                     {product.name}
                 </h4>
                 <div className="flex items-center gap-1.5">
-                    {product.rating && (
+                    {Number(product.rating) > 0 && (
                         <span className="text-[10px] text-amber-400 flex items-center gap-0.5">
                             <Star className="w-2.5 h-2.5 fill-amber-400" />
                             {product.rating}
                         </span>
                     )}
-                    <span className="text-[11px] font-bold text-purple-500">{t("ai-chat-bot.s1")}</span>
+                    <span className="text-[11px] font-bold text-primary">{price}</span>
                 </div>
             </div>
             {/* 🛒 Add to Cart — 2026 Conversational Commerce */}
@@ -167,7 +173,11 @@ const ChatProductCard = memo(function ChatProductCard({
                 size="icon"
                 variant="ghost"
                 className="h-7 w-7 flex-shrink-0 hover:bg-primary/20 hover:text-primary"
-                onClick={(e) => { e.stopPropagation(); onAddToCart(); }}
+                disabled={adding}
+                onClick={async () => {
+                    setAdding(true);
+                    try { await onAddToCart(); } finally { setAdding(false); }
+                }}
                 aria-label={t("ai-chat-bot.s2", { v0: product.name })}
             >
                 <ShoppingCart className="w-3.5 h-3.5" />
@@ -181,9 +191,11 @@ const ChatProductCard = memo(function ChatProductCard({
 // ============================================================
 const FeedbackButtons = memo(function FeedbackButtons({
     feedback,
+    pending,
     onFeedback,
 }: {
     feedback?: "up" | "down" | null;
+    pending?: boolean;
     onFeedback: (type: "up" | "down") => void;
 }) {
   const { t } = useTranslation("tools");
@@ -198,11 +210,12 @@ const FeedbackButtons = memo(function FeedbackButtons({
     }
 
     return (
-        <div className="flex items-center gap-0.5 mt-1 opacity-0 group-hover:opacity-100 transition-opacity">
+        <div className="flex items-center gap-0.5 mt-1 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
             <Button
                 size="icon"
                 variant="ghost"
                 className="h-5 w-5 hover:bg-green-500/20 hover:text-green-400"
+                disabled={pending}
                 onClick={() => onFeedback("up")}
                 aria-label={t("ai-chat-bot.s5")}
             >
@@ -212,6 +225,7 @@ const FeedbackButtons = memo(function FeedbackButtons({
                 size="icon"
                 variant="ghost"
                 className="h-5 w-5 hover:bg-red-500/20 hover:text-red-400"
+                disabled={pending}
                 onClick={() => onFeedback("down")}
                 aria-label={t("ai-chat-bot.s6")}
             >
@@ -227,20 +241,20 @@ const FeedbackButtons = memo(function FeedbackButtons({
 async function streamChatMessage(
     message: string,
     history: ChatMessage[],
-    userName: string | undefined,
+    signal: AbortSignal,
     onChunk: (text: string) => void,
-    onDone: (products: Product[], normalizedText?: string) => void,
+    onDone: (products: Product[], normalizedText: string | undefined, sources: ShrimpCareSource[]) => void,
     onError: (msg: string) => void,
     onCartAction?: (productId: string, productName: string) => void
 ): Promise<void> {
     const response = await fetch("/api/ai/chat/stream", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: addCsrfHeader({ "Content-Type": "application/json" }),
+        signal,
         credentials: "include",
         body: JSON.stringify({
             message,
             history: history.map(m => ({ role: m.role, content: m.content })),
-            userName,
         }),
     });
 
@@ -253,41 +267,40 @@ async function streamChatMessage(
     const decoder = new TextDecoder();
     let buffer = "";
 
-    while (true) {
+    while (!signal.aborted) {
         const { done, value } = await reader.read();
-        if (done) break;
-
-        buffer += decoder.decode(value, { stream: true });
+        if (signal.aborted) return;
+        buffer += decoder.decode(value, { stream: !done });
         const lines = buffer.split("\n");
-        buffer = lines.pop() ?? ""; // Keep incomplete line in buffer
+        buffer = done ? "" : lines.pop() ?? "";
 
         for (const line of lines) {
             if (!line.startsWith("data: ")) continue;
             const data = line.slice(6).trim();
-            if (data === "[DONE]") return;
-
-            try {
-                const event = JSON.parse(data);
-                if (event.type === "chunk") {
-                    onChunk(event.text);
-                } else if (event.type === "cart_action") {
-                    onCartAction?.(event.productId, event.productName);
-                } else if (event.type === "done") {
-                    onDone(event.products || [], event.normalizedText);
-                } else if (event.type === "error") {
-                    onError(event.message || i18next.t("tools:ai-chat-bot.s8"));
-                }
-            } catch {
-                // Ignore malformed events
+            if (data === "[DONE]") break;
+            let event;
+            try { event = JSON.parse(data); } catch { continue; }
+            if (event?.type === "chunk" && typeof event.text === "string") {
+                onChunk(event.text);
+            } else if (event?.type === "cart_action") {
+                onCartAction?.(event.productId, event.productName);
+            } else if (event?.type === "done") {
+                onDone(event.products || [], event.normalizedText, trustedShrimpCareSources(event.sources));
+                return;
+            } else if (event?.type === "error") {
+                onError(i18next.t("tools:ai-chat-bot.s8"));
+                return;
             }
         }
+        if (done) break;
     }
+    if (!signal.aborted) onError(i18next.t("tools:ai-chat-bot.s7"));
 }
 
 // ============================================================
 // Proactive Chat Triggers (2026 Predictive Automation)
 // ============================================================
-function useProactiveChat(isOpen: boolean, setIsOpen: (v: boolean) => void, messages: ChatMessage[], setMessages: React.Dispatch<React.SetStateAction<ChatMessage[]>>) {
+function useProactiveChat(isOpen: boolean) {
     const [hasTriggered, setHasTriggered] = useState(false);
     const [showProactiveHint, setShowProactiveHint] = useState(false);
 
@@ -329,13 +342,21 @@ function useProactiveChat(isOpen: boolean, setIsOpen: (v: boolean) => void, mess
 // ============================================================
 // Main Chat Component — 2026 Edition
 // ============================================================
-export function AIChatBot() {
-  const { t } = useTranslation("tools");
+interface ChatEntryProps {
+    openRequest?: number;
+    mobileLauncher?: boolean;
+}
+
+export function AIChatBot(props: ChatEntryProps) {
     const { user } = useAuth();
+    return <ChatSession key={user?.id ?? "guest"} {...props} />;
+}
+
+function ChatSession({ openRequest = 0, mobileLauncher = true }: ChatEntryProps) {
+    const { t } = useTranslation("tools");
     const { addItem, refetchCart } = useCart();
     const { toast } = useToast();
     const [, setLocation] = useLocation();
-    const userName = user?.fullName || user?.email?.split('@')[0];
 
     const [isOpen, setIsOpen] = useState(false);
     const [isMinimized, setIsMinimized] = useState(false);
@@ -343,160 +364,139 @@ export function AIChatBot() {
     const [input, setInput] = useState("");
     const [isStreaming, setIsStreaming] = useState(false);
     const scrollRef = useRef<HTMLDivElement>(null);
-    const streamingIndexRef = useRef<number>(-1);
+    const activeStream = useRef<AbortController | null>(null);
+    const session = useRef<AbortController | null>(null);
+    const pendingFeedback = useRef(new Set<number>());
+    const { showProactiveHint, setShowProactiveHint } = useProactiveChat(isOpen);
 
-    // Proactive chat triggers
-    const { showProactiveHint, setShowProactiveHint } = useProactiveChat(isOpen, setIsOpen, messages, setMessages);
-
-    // Personalized greeting
     useEffect(() => {
-        const greeting = userName
-            ? t("ai-chat-bot.s9", { v0: userName })
-            : t("ai-chat-bot.s10");
-
-        setMessages([{
-            role: "assistant",
-            content: greeting,
-            timestamp: new Date(),
-        }]);
-    }, [userName]);
-
-    // Smooth auto-scroll on new content
-    useEffect(() => {
-        if (scrollRef.current) {
-            const el = scrollRef.current;
-            requestAnimationFrame(() => {
-                el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
-            });
+        if (openRequest) {
+            setIsMinimized(false);
+            setIsOpen(true);
         }
-    }, [messages]);
+    }, [openRequest]);
 
-    const handleSend = useCallback(async () => {
-        if (!input.trim() || isStreaming) return;
-
-        const userMessage = input.trim();
-        setInput("");
-        setIsStreaming(true);
-
-        // Add user message
-        setMessages(prev => [...prev, {
-            role: "user",
-            content: userMessage,
-            timestamp: new Date(),
-        }]);
-
-        // Add empty assistant message (will be filled by streaming)
-        const assistantMsgIndex = messages.length + 1;
-        streamingIndexRef.current = assistantMsgIndex;
-        setMessages(prev => [...prev, {
-            role: "assistant",
-            content: "",
-            timestamp: new Date(),
-            feedback: null,
-        }]);
-
-        let accumulatedText = "";
-
-        await streamChatMessage(
-            userMessage,
-            messages,
-            userName,
-            // onChunk: append text as it arrives
-            (chunk) => {
-                accumulatedText += chunk;
-                setMessages(prev => {
-                    const updated = [...prev];
-                    const lastIdx = updated.length - 1;
-                    if (updated[lastIdx]?.role === "assistant") {
-                        updated[lastIdx] = { ...updated[lastIdx], content: accumulatedText };
-                    }
-                    return updated;
-                });
-            },
-            // onDone: attach products + apply dialect correction if needed
-            (products, normalizedText) => {
-                setMessages(prev => {
-                    const updated = [...prev];
-                    const lastIdx = updated.length - 1;
-                    if (updated[lastIdx]?.role === "assistant") {
-                        updated[lastIdx] = {
-                            ...updated[lastIdx],
-                            products,
-                            // Replace with normalized text if dialect was corrected
-                            ...(normalizedText && { content: normalizedText }),
-                        };
-                    }
-                    return updated;
-                });
-                setIsStreaming(false);
-            },
-            // onError
-            (errMsg) => {
-                setMessages(prev => {
-                    const updated = [...prev];
-                    const lastIdx = updated.length - 1;
-                    if (updated[lastIdx]?.role === "assistant") {
-                        updated[lastIdx] = { ...updated[lastIdx], content: `❌ ${errMsg}` };
-                    }
-                    return updated;
-                });
-                setIsStreaming(false);
-            },
-            // onCartAction
-            (_productId, productName) => {
-                refetchCart();
-                toast({
-                    title: t("ai-chat-bot.s11"),
-                    description: t("ai-chat-bot.s12", { v0: productName }),
-                    swipeCart: true,
-                    cartAction: true,
-                });
-            }
-        );
-
-        // Safety: ensure streaming is marked done
-        setIsStreaming(false);
-    }, [input, isStreaming, messages, userName]);
-
-    // Handle feedback
-    const handleFeedback = useCallback((messageIndex: number, type: "up" | "down") => {
-        setMessages(prev => {
-            const updated = prev.map((msg, i) =>
-                i === messageIndex ? { ...msg, feedback: type } : msg
-            );
-
-            // Extract user message + AI response for learning
-            const aiResponse = updated[messageIndex]?.content;
-            const userMessage = messageIndex > 0 ? updated[messageIndex - 1]?.content : undefined;
-
-            // Send feedback to server (fire-and-forget)
-            fetch("/api/ai/feedback", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                credentials: "include",
-                body: JSON.stringify({
-                    type,
-                    messageIndex,
-                    userMessage: userMessage,
-                    aiResponse: aiResponse,
-                }),
-            }).catch(() => { /* best-effort */ });
-
-            return updated;
-        });
+    useEffect(() => {
+        session.current = new AbortController();
+        return () => {
+            session.current?.abort();
+            activeStream.current?.abort();
+        };
     }, []);
 
-    // Handle add to cart from chat
-    const handleAddToCart = useCallback((product: Product) => {
-        // addItem emits the shared swipe toast after stock validation succeeds.
-        void addItem(product as unknown as Parameters<typeof addItem>[0]);
-    }, [addItem]);
+    useEffect(() => {
+        const viewport = scrollRef.current?.querySelector("[data-radix-scroll-area-viewport]");
+        if (viewport) viewport.scrollTop = viewport.scrollHeight;
+    }, [messages, isOpen, isMinimized]);
+
+    const handleSend = async (value: string) => {
+        const question = value.trim();
+        if (!question || activeStream.current) return;
+
+        const controller = new AbortController();
+        activeStream.current = controller;
+        setInput("");
+        setIsStreaming(true);
+        const answerIndex = messages.length + 1;
+        setMessages(prev => [
+            ...prev,
+            { role: "user", content: question, timestamp: new Date() },
+            { role: "assistant", content: "", timestamp: new Date() },
+        ]);
+        const updateAnswer = (changes: Partial<ChatMessage>) => {
+            if (!controller.signal.aborted) {
+                setMessages(prev => prev.map((msg, i) => i === answerIndex ? { ...msg, ...changes } : msg));
+            }
+        };
+        const fail = (content: string) => {
+            updateAnswer({ content, failed: true });
+            if (!controller.signal.aborted) setInput(question);
+        };
+        // Only completed, real turns inform the next answer. UI copy and
+        // transport errors are never examples of how the assistant should reply.
+        const history = messages.filter((msg, i) =>
+            msg.role === "user" ? !messages[i + 1]?.failed : !msg.failed
+        ).slice(-20);
+        let answer = "";
+        try {
+            await streamChatMessage(question, history, controller.signal,
+                chunk => {
+                    answer += chunk;
+                    updateAnswer({ content: answer });
+                },
+                (products, normalizedText, sources) => {
+                    const content = normalizedText || answer;
+                    if (!content.trim()) return fail(t("ai-chat-bot.s8"));
+                    updateAnswer({ content, products, sources });
+                },
+                fail,
+                (_productId, productName) => {
+                    void refetchCart();
+                    toast({
+                        title: t("ai-chat-bot.s11"),
+                        description: t("ai-chat-bot.s12", { v0: productName }),
+                        swipeCart: true, cartAction: true,
+                    });
+                }
+            );
+        } catch {
+            fail(t("ai-chat-bot.s7"));
+        } finally {
+            activeStream.current = null;
+            if (!controller.signal.aborted) setIsStreaming(false);
+        }
+    };
+
+    const handleFeedback = async (index: number, type: "up" | "down") => {
+        const answer = messages[index];
+        const signal = session.current?.signal;
+        if (!signal || !answer?.content || answer.failed || answer.feedback || pendingFeedback.current.has(index)) return;
+        pendingFeedback.current.add(index);
+        const updateFeedback = (changes: Partial<ChatMessage>) => {
+            if (!signal.aborted) setMessages(prev => prev.map((msg, i) => i === index ? { ...msg, ...changes } : msg));
+        };
+        updateFeedback({ feedbackPending: true });
+        try {
+            const res = await fetch("/api/ai/feedback", {
+                method: "POST",
+                headers: addCsrfHeader({ "Content-Type": "application/json" }),
+                credentials: "include",
+                signal,
+                body: JSON.stringify({ type, messageIndex: index, userMessage: messages[index - 1].content, aiResponse: answer.content }),
+            });
+            if (!res.ok) throw new Error("Feedback request failed");
+            updateFeedback({ feedback: type });
+        } catch {
+            if (!signal.aborted) toast({ title: t("ai-chat-bot.feedbackFailed"), variant: "destructive" });
+        } finally {
+            pendingFeedback.current.delete(index);
+            updateFeedback({ feedbackPending: false });
+        }
+    };
+
+    const handleAddToCart = async (product: Product) => {
+        const signal = session.current?.signal;
+        try {
+            // Chat cards carry a summary. Guest cart stock checks and variant
+            // selection need the current full product from the storefront.
+            const current = await fetchProduct(product.id);
+            if (!signal || signal.aborted) return;
+            if (current.hasVariants) {
+                setLocation(`/products/${current.slug || current.id}`);
+                setIsOpen(false);
+            } else {
+                await addItem(current);
+            }
+        } catch {
+            if (!signal?.aborted) toast({ title: t("ai-chat-bot.productFailed"), variant: "destructive" });
+        }
+    };
 
     // Handle contact support
     const handleContactSupport = useCallback(() => {
         // Open WhatsApp or Instagram
         openWhatsApp({ source: "chatbot", message: t("ai-chat-bot.s13") });
-    }, []);
+    }, [t]);
 
     // Quick questions
     const quickQuestions = [
@@ -514,7 +514,7 @@ export function AIChatBot() {
                         initial={{ opacity: 0, y: 10, x: -10 }}
                         animate={{ opacity: 1, y: 0, x: 0 }}
                         exit={{ opacity: 0, y: 10 }}
-                        className="fixed bottom-[88px] left-6 z-50"
+                        className="fixed bottom-[88px] left-6 z-50 hidden md:block"
                     >
                         <div
                             className="bg-card border border-primary/30 rounded-2xl rounded-bl-none shadow-xl px-4 py-3 max-w-[260px] cursor-pointer hover:border-primary/60 transition-all"
@@ -542,7 +542,7 @@ export function AIChatBot() {
                         initial={{ scale: 0 }}
                         animate={{ scale: 1 }}
                         exit={{ scale: 0 }}
-                        className="fixed bottom-6 left-6 z-50"
+                        className={cn("fixed bottom-6 left-6 z-50", !mobileLauncher && "hidden md:block")}
                     >
                         <Button
                             onClick={() => { setIsOpen(true); setShowProactiveHint(false); }}
@@ -567,7 +567,7 @@ export function AIChatBot() {
                         exit={{ opacity: 0, y: 20, scale: 0.95 }}
                         transition={{ type: "spring", stiffness: 300, damping: 25 }}
                         className={cn(
-                            "fixed z-50",
+                            "fixed z-[60]",
                             "inset-0 sm:inset-auto",
                             "sm:bottom-6 sm:left-6 sm:w-[420px] sm:max-w-[calc(100vw-32px)]"
                         )}
@@ -586,16 +586,11 @@ export function AIChatBot() {
                                         <div>
                                             <CardTitle className="text-sm font-bold">{t("ai-chat-bot.s20")}</CardTitle>
                                             <div className="flex items-center gap-1">
-                                                <span className="w-2 h-2 bg-green-400 rounded-full animate-pulse" />
                                                 <span className="text-xs opacity-80">{t("ai-chat-bot.s21")}</span>
                                             </div>
                                         </div>
                                     </div>
                                     <div className="flex items-center gap-1">
-                                        <Badge variant="secondary" className="text-xs gap-1 bg-card/20 text-white border-none">
-                                            <Sparkles className="w-3 h-3" />
-                                            AI
-                                        </Badge>
                                         {/* 📞 Contact Support — 2026 Hybrid Handoff */}
                                         <Button
                                             variant="ghost"
@@ -635,7 +630,12 @@ export function AIChatBot() {
                                     {/* Messages */}
                                     <ScrollArea className="flex-1 sm:h-[420px] p-3" ref={scrollRef}>
                                         <div className="space-y-3">
+                                            <div className="flex gap-2 items-start">
+                                                <Bot className="w-5 h-5 mt-1 text-primary" aria-hidden="true" />
+                                                <p className="bg-muted rounded-2xl px-3 py-2 text-xs leading-relaxed">{t("ai-chat-bot.s10")}</p>
+                                            </div>
                                             {messages.map((message, messageIndex) => (
+                                                message.content &&
                                                 <div
                                                     key={`${message.timestamp.getTime()}-${message.role}`}
                                                     className={cn(
@@ -676,7 +676,20 @@ export function AIChatBot() {
                                                             )}
                                                         </div>
 
-                                                        {/* Product Cards — 2026 Conversational Commerce */}
+                                                        {message.role === "assistant" && message.sources && message.sources.length > 0 && (
+                                                            <details className="mt-2 text-xs">
+                                                                <summary className="cursor-pointer py-1.5 text-muted-foreground">{t("ai-chat-bot.careSources.heading")}</summary>
+                                                                <ul className="mt-1 space-y-1">
+                                                                    {message.sources.map(source => (
+                                                                        <li key={source}>
+                                                                            <a href={shrimpCareSources[source]} target="_blank" rel="noopener noreferrer" className="block py-1 text-primary underline underline-offset-2">
+                                                                                {t(`ai-chat-bot.careSources.${source}`)}
+                                                                            </a>
+                                                                        </li>
+                                                                    ))}
+                                                                </ul>
+                                                            </details>
+                                                        )}
                                                         {message.role === "assistant" && message.products && message.products.length > 0 && (
                                                             <div className="mt-1.5 space-y-1">
                                                                 {message.products
@@ -697,8 +710,9 @@ export function AIChatBot() {
                                                         )}
 
                                                         {/* 👍/👎 Feedback — 2026 Data-Driven Improvement */}
-                                                        {message.role === "assistant" && messageIndex > 0 && (
+                                                        {message.role === "assistant" && !message.failed && !(isStreaming && messageIndex === messages.length - 1) && (
                                                             <FeedbackButtons
+                                                                pending={message.feedbackPending}
                                                                 feedback={message.feedback}
                                                                 onFeedback={(type) => handleFeedback(messageIndex, type)}
                                                             />
@@ -729,7 +743,7 @@ export function AIChatBot() {
                                     </ScrollArea>
 
                                     {/* Quick Questions */}
-                                    {messages.length <= 1 && (
+                                    {messages.length === 0 && (
                                         <div className="p-3 border-t bg-muted/30 flex-shrink-0">
                                             <p className="text-[10px] text-muted-foreground mb-2">{t("ai-chat-bot.s27")}</p>
                                             <div className="flex flex-wrap gap-1.5">
@@ -739,7 +753,7 @@ export function AIChatBot() {
                                                         variant="outline"
                                                         size="sm"
                                                         className="text-[10px] h-6 px-2"
-                                                        onClick={() => setInput(q)}
+                                                        onClick={() => void handleSend(q)}
                                                     >
                                                         {q}
                                                     </Button>
@@ -749,7 +763,7 @@ export function AIChatBot() {
                                     )}
 
                                     {/* Contact Support Banner — 2026 Hybrid Handoff */}
-                                    {messages.length > 4 && (
+                                    {messages.length >= 4 && (
                                         <div className="px-3 py-1.5 border-t bg-muted/20 flex-shrink-0">
                                             <button
                                                 onClick={handleContactSupport}
@@ -763,18 +777,18 @@ export function AIChatBot() {
                                     )}
 
                                     {/* Input */}
-                                    <div className="p-3 border-t flex-shrink-0">
+                                    <div className="p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t flex-shrink-0">
                                         <div className="flex gap-2">
                                             <Input
                                                 value={input}
                                                 onChange={(e) => setInput(e.target.value)}
-                                                onKeyDown={(e) => e.key === "Enter" && handleSend()}
+                                                onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && void handleSend(input)}
                                                 placeholder={t("ai-chat-bot.s29")}
                                                 disabled={isStreaming}
                                                 className="flex-1 h-9 text-xs"
                                             />
                                             <Button
-                                                onClick={handleSend}
+                                                onClick={() => void handleSend(input)}
                                                 disabled={!input.trim() || isStreaming}
                                                 size="icon"
                                                 className="h-9 w-9"

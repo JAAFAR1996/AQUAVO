@@ -8,6 +8,7 @@ import {
   canonicalUrlFor,
 } from "@shared/seo-contract";
 import { articleAuthorEntity } from "@shared/editorial-author";
+import { buildProductSocialImage } from "@shared/social-image";
 import { DEFAULT_LOCALE, LOCALES, SUPPORTED_LOCALES, localizePath, splitLocaleFromPath, type Locale } from "@shared/i18n/locales";
 import { RELEASED_LOCALES, isLocaleReleased } from "@shared/i18n/release";
 import { indexableAlternatesFor, isTranslatedEntityPath } from "@shared/i18n/alternate-paths";
@@ -226,7 +227,19 @@ export function MetaTags({
 
     setMetaTag("og:title", fullTitle, true);
     setMetaTag("og:description", description.slice(0, 200), true);
-    setMetaTag("og:image", image, true);
+    const socialImage: ReturnType<typeof buildProductSocialImage> = type === "product"
+      ? buildProductSocialImage(image)
+      : { url: image };
+    setMetaTag("og:image", socialImage.url, true);
+    // A new route may use a local image or the site logo. Do not carry the
+    // previous product's dimensions/type onto an asset we have not transformed.
+    removeMeta('meta[property="og:image:secure_url"], meta[property="og:image:type"], meta[property="og:image:width"], meta[property="og:image:height"]');
+    if (socialImage.type && socialImage.width && socialImage.height) {
+      setMetaTag("og:image:secure_url", socialImage.url, true);
+      setMetaTag("og:image:type", socialImage.type, true);
+      setMetaTag("og:image:width", String(socialImage.width), true);
+      setMetaTag("og:image:height", String(socialImage.height), true);
+    }
     setMetaTag("og:image:alt", title, true);
     setMetaTag("og:type", type === "product" ? "product" : type === "article" ? "article" : "website", true);
     setMetaTag("og:url", canonical, true);
@@ -247,7 +260,7 @@ export function MetaTags({
     setMetaTag("twitter:card", "summary_large_image");
     setMetaTag("twitter:title", fullTitle);
     setMetaTag("twitter:description", description.slice(0, 200));
-    setMetaTag("twitter:image", image);
+    setMetaTag("twitter:image", socialImage.url);
     setMetaTag("twitter:site", "@aquavoiq");
 
     if (type === "product" && typeof price === "number" && price > 0) {

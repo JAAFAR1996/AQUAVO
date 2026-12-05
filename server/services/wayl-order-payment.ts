@@ -37,7 +37,7 @@ const ORDER_NUMBER_MAX_ATTEMPTS = 3;
 const PAYMENT_CURRENCY = "IQD";
 export const PAYMENT_METHOD = "wayl";
 
-export type AquavoPaymentStatus = "pending" | "paid" | "failed" | "cancelled" | "expired";
+export type AquavoPaymentStatus = "pending" | "paid" | "failed" | "cancelled" | "expired" | "refunded" | "partially_refunded";
 
 export interface OnlineCheckoutItemInput {
   productId: string;
@@ -95,6 +95,7 @@ export interface VerifiedOnlinePaymentState {
 
 interface FinalizeResult {
   order: Order;
+  paymentStatus: "paid" | "refunded" | "partially_refunded";
   loyaltyResult: TransactionalOrderLoyaltyResult | null;
   newlyFinalized: boolean;
   sessionId?: string;
@@ -163,37 +164,31 @@ async function upsertReservationLines(tx: any, orderId: string, lines: OrderLine
   }
 }
 
-async function ensureOrderReservation(orderId: string): Promise<void> {
-  const db = dbOrThrow();
-  await db.transaction(async (tx) => {
-    await tx.execute(sql`SELECT id FROM orders WHERE id=${orderId} FOR UPDATE`);
-    const [order] = await tx.select().from(orders).where(eq(orders.id, orderId)).limit(1);
-    if (!order) throw Object.assign(new Error("Order not found"), { status: 404 });
-    if (order.status === "cancelled" || order.paymentStatus === "cancelled") {
-      throw Object.assign(new Error("هذا الطلب ملغي ولا يمكن إعادة فتح حجز الدفع أو المخزون له."), { status: 409 });
-    }
-    const lines = Array.isArray(order.items) ? order.items : [];
-    if (lines.length === 0) throw Object.assign(new Error("Order has no items"), { status: 409 });
+// Runs inside the link-claim transaction, after terminal-state guards and under
+// the shared order -> payment -> products lock order. A rejected claim must not
+// leave behind a renewed stock reservation.
+async function ensureOrderReservation(tx: Parameters<typeof lockProductRowForUpdate>[0], order: Order): Promise<void> {
+  const lines = Array.isArray(order.items) ? order.items : [];
+  if (lines.length === 0) throw Object.assign(new Error("Order has no items"), { status: 409 });
 
-    for (const line of normalizeCheckoutLines(lines)) {
-      const product = await lockProductRowForUpdate(tx, line.productId);
-      if (!product || (product.hasVariants && !line.variantId) || (!product.hasVariants && line.variantId)) {
-        throw Object.assign(new Error(STOCK_ERROR_INSUFFICIENT), { status: 409 });
-      }
-      const quantity = Number(line.quantity);
-      const reservedElsewhere = await activeReservedQuantity(tx, line.productId, line.variantId, orderId);
-      if (line.variantId) {
-        const variants = Array.isArray(product.variants) ? product.variants : [];
-        const variant = variants.find((candidate: any) => candidate.id === line.variantId);
-        if (!isVariantPurchasable(variant, quantity) || Number(variant?.stock ?? 0) - reservedElsewhere < quantity) {
-          throw Object.assign(new Error(STOCK_ERROR_INSUFFICIENT), { status: 409 });
-        }
-      } else if (Number(product.stock ?? 0) - reservedElsewhere < quantity) {
-        throw Object.assign(new Error(STOCK_ERROR_INSUFFICIENT), { status: 409 });
-      }
+  for (const line of normalizeCheckoutLines(lines)) {
+    const product = await lockProductRowForUpdate(tx, line.productId);
+    if (!product || (product.hasVariants && !line.variantId) || (!product.hasVariants && line.variantId)) {
+      throw Object.assign(new Error(STOCK_ERROR_INSUFFICIENT), { status: 409 });
     }
-    await upsertReservationLines(tx, order.id, lines);
-  });
+    const quantity = Number(line.quantity);
+    const reservedElsewhere = await activeReservedQuantity(tx, line.productId, line.variantId, order.id);
+    if (line.variantId) {
+      const variants = Array.isArray(product.variants) ? product.variants : [];
+      const variant = variants.find((candidate: any) => candidate.id === line.variantId);
+      if (!isVariantPurchasable(variant, quantity) || Number(variant?.stock ?? 0) - reservedElsewhere < quantity) {
+        throw Object.assign(new Error(STOCK_ERROR_INSUFFICIENT), { status: 409 });
+      }
+    } else if (Number(product.stock ?? 0) - reservedElsewhere < quantity) {
+      throw Object.assign(new Error(STOCK_ERROR_INSUFFICIENT), { status: 409 });
+    }
+  }
+  await upsertReservationLines(tx, order.id, lines);
 }
 
 async function releaseOrderReservation(orderId: string, reason: string): Promise<void> {
@@ -252,6 +247,18 @@ function snapshotFromStoredLine(line: OrderLineItem, at: Date): ProductCostSnaps
 
 function normalizeStatus(status: string): string {
   return String(status || "").trim().toLowerCase();
+}
+
+type RefundStatus = "refunded" | "partially_refunded";
+
+function storedRefundStatus(
+  order: { paymentStatus?: string | null },
+  payment: { status?: string | null },
+): RefundStatus | null {
+  const statuses = [normalizeStatus(order.paymentStatus || ""), normalizeStatus(payment.status || "")];
+  if (statuses.includes("refunded")) return "refunded";
+  return statuses.some((status) => status === "partially_refunded" || status === "partial_refund")
+    ? "partially_refunded" : null;
 }
 
 /**
@@ -574,9 +581,20 @@ async function claimLinkAttempt(
     if (!order || !payment || payment.method !== PAYMENT_METHOD) {
       throw Object.assign(new Error("Online payment not found for this order"), { status: 404 });
     }
+    if (storedRefundStatus(order, payment)) {
+      throw Object.assign(new Error("يوجد استرجاع مالي لهذا الطلب. لا يمكن إعادة الدفع من رابط الطلب القديم."), { status: 409 });
+    }
     if (order.paymentStatus === "paid" || payment.status === "completed") {
       throw Object.assign(new Error("هذا الطلب مدفوع بالفعل ولا يمكن إنشاء عملية دفع جديدة له."), { status: 409 });
     }
+    // Provider Cancelled is a retryable payment result, represented by a failed
+    // payment row on a pending_payment order. A cancelled order/payment row is
+    // the administrator's durable closure and must never be reopened here.
+    if (order.status !== "pending_payment" || payment.status === "cancelled") {
+      throw Object.assign(new Error("هذا الطلب مغلق ولا يمكن إعادة فتح حجز الدفع أو المخزون له."), { status: 409 });
+    }
+
+    await ensureOrderReservation(tx, order);
 
     const previous = safeProviderResponse(payment.providerResponse);
     const attempts: any[] = Array.isArray(previous.attempts) ? [...previous.attempts] : [];
@@ -594,6 +612,9 @@ async function claimLinkAttempt(
         // Abandoned claim: the previous process died between claim and record.
         attempts.splice(attempts.indexOf(currentAttempt), 1);
       } else if (!options.forceNew && currentAttempt.url) {
+        if (isTerminalNonPaidWaylStatus(String(currentAttempt.status || ""))) {
+          throw Object.assign(new Error("انتهت محاولة الدفع السابقة. أعد المحاولة من صفحة حالة الدفع."), { status: 409 });
+        }
         return {
           orderId: order.id,
           orderNumber: order.orderNumber || order.id,
@@ -621,7 +642,10 @@ async function claimLinkAttempt(
       const subtotal = (Array.isArray(order.items) ? order.items : [])
         .reduce((sum, line) => sum + Number(line.priceAtPurchase) * Number(line.quantity), 0);
       await eligibleCoupon(tx, coupon.code, { userId: order.userId ?? null, subtotal, excludeOrderId: order.id });
-      // This durable hold is committed with the claim, not after provider I/O.
+    }
+    if (options.forceNew) {
+      // Reopen only the payment attempt after its provider-terminal state was
+      // verified. This also reacquires coupon capacity before provider I/O.
       await tx.update(orders).set({ paymentStatus: "pending", updatedAt: new Date() } as any)
         .where(eq(orders.id, order.id));
     }
@@ -665,7 +689,7 @@ async function recordLinkAttempt(
     // create-link response. The persisted claim still lets a signed webhook be
     // reconciled to payment_review if money later arrives.
     if (currentOrder.status==="cancelled" || currentOrder.paymentStatus==="cancelled"
-      || currentOrder.paymentStatus==="refunded" || payment.status==="cancelled" || payment.status==="refunded") return;
+      || storedRefundStatus(currentOrder, payment) || payment.status==="cancelled") return;
     const previous = safeProviderResponse(payment.providerResponse);
     const attempts: any[] = Array.isArray(previous.attempts) ? [...previous.attempts] : [];
     const index = attempts.findIndex((entry: any) => entry?.referenceId === claim.referenceId);
@@ -707,8 +731,6 @@ export async function startWaylPaymentForOrder(
   urls: { redirectUrl: string; webhookUrl: string },
   options: { forceNew?: boolean } = {},
 ): Promise<StartedWaylPayment> {
-  await ensureOrderReservation(orderId);
-
   const claimed = await claimLinkAttempt(orderId, options);
   if ("redirectUrl" in claimed) return claimed;
 
@@ -738,8 +760,7 @@ export async function startWaylPaymentForOrder(
   await recordLinkAttempt(claimed, { link });
   const current = await getOrderAndPayment(orderId);
   if (current.order.status === "cancelled" || current.order.paymentStatus === "cancelled"
-    || current.order.paymentStatus === "refunded" || current.payment.status === "cancelled"
-    || current.payment.status === "refunded") {
+    || storedRefundStatus(current.order, current.payment) || current.payment.status === "cancelled") {
     throw Object.assign(new Error("تم إيقاف هذا الطلب. لا تكمل الدفع؛ تواصل مع الدعم."), { status: 409 });
   }
 
@@ -785,6 +806,7 @@ async function recordVerifiedWaylCapture(
   }
 
   const eventKey = `delivery:${order.id}:wayl_capture`;
+  // PostgreSQL cannot infer bind types inside variadic jsonb_build_object.
   await tx.execute(sql`
     INSERT INTO public.payment_events(
       order_id,event_type,status,amount,currency,method,provider,
@@ -794,12 +816,12 @@ async function recordVerifiedWaylCapture(
       ${referenceId},${eventKey},now(),
       jsonb_build_object(
         'source','verified_wayl_api',
-        'payment_record_id',${payment.id},
-        'reference_id',${referenceId},
-        'provider_status',${context.status},
+        'payment_record_id',${payment.id}::text,
+        'reference_id',${referenceId}::text,
+        'provider_status',${context.status}::text,
         'verified_at',now()
       ),
-      jsonb_build_object('gross_collected',${gross},'currency','IQD','payment_method','wayl'),
+      jsonb_build_object('gross_collected',${gross}::numeric,'currency','IQD','payment_method','wayl'),
       'wayl_payment_finalizer'
     ) ON CONFLICT(idempotency_key) DO NOTHING
   `);
@@ -832,9 +854,15 @@ async function finalizePaidOrder(
       if (!order || !payment) throw new Error("Order payment record disappeared during finalization");
       const providerMeta = safeProviderResponse(payment.providerResponse);
 
+      const refundStatus = storedRefundStatus(order, payment);
+      if (refundStatus) {
+        return { order, paymentStatus: refundStatus, loyaltyResult: null, newlyFinalized: false };
+      }
+
       if (order.paymentStatus === "paid" && payment.status === "completed") {
         return {
           order,
+          paymentStatus: "paid",
           loyaltyResult: null,
           newlyFinalized: false,
           sessionId: typeof providerMeta.sessionId === "string" ? providerMeta.sessionId : undefined,
@@ -943,6 +971,7 @@ async function finalizePaidOrder(
 
       return {
         order: updatedOrder,
+        paymentStatus: "paid",
         loyaltyResult,
         newlyFinalized: true,
         sessionId,
@@ -969,7 +998,8 @@ async function recordPaidInventoryReview(
     const [order]=await tx.select().from(orders).where(eq(orders.id,orderId)).limit(1);
     const [payment]=await tx.select().from(payments).where(eq(payments.orderId,orderId)).limit(1);
     if (!order || !payment) throw new Error("Order payment unavailable");
-    if (order.paymentStatus==="paid" || payment.status==="completed") return false;
+    if (order.paymentStatus==="paid" || payment.status==="completed"
+      || storedRefundStatus(order, payment)) return false;
     const meta=safeProviderResponse(payment.providerResponse);
     // Even a cancelled / out-of-stock paid order must have ledger evidence
     // before being marked paid and flagged for refund/inventory review.
@@ -1044,32 +1074,67 @@ export async function verifyAndSyncWaylPayment(
 
   const mappedStatus = mapWaylLinkStatus(context.status);
   let finalOrder = order;
+  let finalPaymentStatus = mappedStatus;
   let newlyFinalized = false;
   let inventoryReview = false;
 
-  // Monotonic guard: once an order has been securely verified as paid, no later
-  // provider status (Delivered, Returned, or anything else) can move it back to
-  // unpaid. If a *different* link for the same order also reports Complete, the
-  // customer may have been charged twice — flag it for a refund review.
-  const locallyPaid = order.paymentStatus === "paid" && payment.status === "completed";
-  if (locallyPaid) {
+  // Re-read terminal accounting state after provider I/O under the same locks
+  // as finalization. A refund may have committed while the request was away.
+  const terminal = await dbOrThrow().transaction(async (tx) => {
+    await tx.execute(sql`SELECT id FROM orders WHERE id=${order.id} FOR UPDATE`);
+    await tx.execute(sql`SELECT id FROM payments WHERE order_id=${order.id} FOR UPDATE`);
+    const [latestOrder] = await tx.select().from(orders).where(eq(orders.id, order.id)).limit(1);
+    const [latestPayment] = await tx.select().from(payments).where(eq(payments.orderId, order.id)).limit(1);
+    if (!latestOrder || !latestPayment) throw new Error("Order payment unavailable");
+    if (storedRefundStatus(latestOrder, latestPayment)
+      || (latestOrder.paymentStatus === "paid" && latestPayment.status === "completed")) {
+      if (!isVerifiedPaymentContext(context, {
+        referenceId, amount: paymentAmount(latestPayment), currency: String(latestPayment.currency || PAYMENT_CURRENCY),
+      })) throw Object.assign(new Error("Payment verification mismatch"), { status: 409 });
+      return { order: latestOrder, payment: latestPayment };
+    }
+    return null;
+  });
+  if (terminal) {
+    const { order, payment } = terminal;
     if (mappedStatus === "paid" && payment.transactionId && payment.transactionId !== referenceId) {
       await sendTelegramMessage(
         `⚠️ <b>احتمال دفع مكرر عبر Wayl</b>\nالطلب: <code>${order.id}</code>\nالرابط المدفوع أولاً: <code>${payment.transactionId}</code>\nرابط ثانٍ مكتمل: <code>${referenceId}</code>\nراجع الحسابات ونفّذ الاسترجاع للمحاولة الثانية حسب الإجراء المعتمد.`,
       ).catch(() => {});
     }
-    return {
-      orderId: order.id,
-      orderNumber: order.orderNumber || order.id,
-      amount,
-      currency,
-      paymentId: payment.transactionId || referenceId,
-      paymentStatus: "paid",
-      providerStatus: context.status,
-      orderStatus: order.status,
-      inventoryReview: order.status === "payment_review",
-      newlyFinalized: false,
-    };
+    // Refund is a separate, authoritative local accounting transition. Wayl can
+    // continue reporting the original Complete capture; that must not reopen the
+    // order or replay fulfillment/loyalty. The transaction below repeats this
+    // guard for refunds committed while the provider request was in flight.
+    const refundStatus = storedRefundStatus(order, payment);
+    if (refundStatus) {
+      return {
+        orderId: order.id, orderNumber: order.orderNumber || order.id, amount, currency,
+        paymentId: payment.transactionId || referenceId, paymentStatus: refundStatus,
+        providerStatus: context.status, orderStatus: order.status,
+        inventoryReview: false, newlyFinalized: false,
+      };
+    }
+
+    // Monotonic guard: once an order has been securely verified as paid, no later
+    // provider status (Delivered, Returned, or anything else) can move it back to
+    // unpaid. If a *different* link for the same order also reports Complete, the
+    // customer may have been charged twice — flag it for a refund review.
+    const locallyPaid = order.paymentStatus === "paid" && payment.status === "completed";
+    if (locallyPaid) {
+      return {
+        orderId: order.id,
+        orderNumber: order.orderNumber || order.id,
+        amount,
+        currency,
+        paymentId: payment.transactionId || referenceId,
+        paymentStatus: "paid",
+        providerStatus: context.status,
+        orderStatus: order.status,
+        inventoryReview: order.status === "payment_review",
+        newlyFinalized: false,
+      };
+    }
   }
 
   if (isPostPaymentWaylStatus(context.status)) {
@@ -1085,10 +1150,13 @@ export async function verifyAndSyncWaylPayment(
     try {
       const finalized = await finalizePaidOrder(order.id, referenceId, context);
       finalOrder = finalized.order;
+      finalPaymentStatus = finalized.paymentStatus;
       newlyFinalized = finalized.newlyFinalized;
-      await processPaymentOutboxForOrder(order.id).catch((error) =>
-        console.error("[AQUAVO Wayl] durable outbox immediate drain failed:", error),
-      );
+      if (finalized.paymentStatus === "paid") {
+        await processPaymentOutboxForOrder(order.id).catch((error) =>
+          console.error("[AQUAVO Wayl] durable outbox immediate drain failed:", error),
+        );
+      }
     } catch (error) {
       if (!(error instanceof PaidOrderInventoryConflict) && !(error instanceof CancelledOrderPaidConflict)) throw error;
       const reviewReason = error instanceof CancelledOrderPaidConflict
@@ -1097,6 +1165,8 @@ export async function verifyAndSyncWaylPayment(
       await recordPaidInventoryReview(order.id, referenceId, context, reviewReason);
       const refreshed = await getOrderAndPayment(order.id);
       finalOrder = refreshed.order;
+      finalPaymentStatus = storedRefundStatus(finalOrder, refreshed.payment)
+        ?? finalOrder.paymentStatus as AquavoPaymentStatus;
       inventoryReview = finalOrder.status === "payment_review";
     }
   } else {
@@ -1108,16 +1178,27 @@ export async function verifyAndSyncWaylPayment(
       const [latestOrder]=await tx.select().from(orders).where(eq(orders.id,order.id)).limit(1);
       const [latestPayment]=await tx.select().from(payments).where(eq(payments.orderId,order.id)).limit(1);
       if (!latestOrder || !latestPayment) throw new Error("Order payment unavailable");
-      if (latestOrder.paymentStatus==="paid" || latestPayment.status==="completed"
-        || latestOrder.paymentStatus==="refunded" || latestPayment.status==="refunded") return latestOrder;
-      if (latestPayment.transactionId!==referenceId) return latestOrder;
+      const refundStatus=storedRefundStatus(latestOrder,latestPayment);
+      if (refundStatus) {
+        finalPaymentStatus=refundStatus;
+        return latestOrder;
+      }
+      if (latestOrder.paymentStatus==="paid" || latestPayment.status==="completed") {
+        finalPaymentStatus="paid";
+        return latestOrder;
+      }
+      if (latestPayment.transactionId!==referenceId) {
+        finalPaymentStatus=latestOrder.paymentStatus as AquavoPaymentStatus;
+        return latestOrder;
+      }
       if (!isVerifiedPaymentContext(context,{referenceId,amount:paymentAmount(latestPayment),currency:String(latestPayment.currency || PAYMENT_CURRENCY)})) {
         throw Object.assign(new Error("Payment verification mismatch"),{status:409});
       }
       const latestMeta=safeProviderResponse(latestPayment.providerResponse);
       const latestAttempts=Array.isArray(latestMeta.attempts)?latestMeta.attempts:[];
-      const locallyCancelled=latestOrder.status==="cancelled" || latestOrder.paymentStatus==="cancelled" || latestPayment.status==="cancelled";
+      const locallyCancelled=latestOrder.status==="cancelled" || latestPayment.status==="cancelled";
       const nextStatus=locallyCancelled?"cancelled":mappedStatus;
+      finalPaymentStatus=nextStatus;
       await tx.update(payments).set({
         status:locallyCancelled?"cancelled":mappedStatus==="pending"?"pending":"failed",
         providerResponse:{...latestMeta,attempts:latestAttempts.map((entry:any)=>entry?.referenceId===referenceId?{...entry,status:context.status}:entry),
@@ -1139,7 +1220,7 @@ export async function verifyAndSyncWaylPayment(
     amount,
     currency,
     paymentId: referenceId,
-    paymentStatus: mappedStatus === "paid" ? "paid" : (finalOrder.paymentStatus as AquavoPaymentStatus) || mappedStatus,
+    paymentStatus: finalPaymentStatus,
     providerStatus: context.status,
     orderStatus: finalOrder.status,
     inventoryReview: inventoryReview || finalOrder.status === "payment_review",
@@ -1161,7 +1242,7 @@ export async function retryWaylPayment(
   // documented states in which it can no longer charge the customer. Created,
   // Pending, Processing, Delivered, Returned and unknown states all refuse.
   const verified = await verifyAndSyncWaylPayment(currentPaymentId, orderId);
-  if (verified.paymentStatus === "paid") return verified;
+  if (["paid", "refunded", "partially_refunded"].includes(verified.paymentStatus)) return verified;
   if (!isTerminalNonPaidWaylStatus(verified.providerStatus)) {
     throw Object.assign(new Error("عملية الدفع ما زالت قيد التحقق لدى Wayl. انتظر قليلاً قبل إعادة المحاولة."), { status: 409 });
   }
@@ -1193,13 +1274,14 @@ export async function recordWaylVerificationDiagnostic(
   // raw webhook body or complete exception objects.
   const message = (error instanceof Error ? error.message : String(error))
     .slice(0, 320).replace(/(sk[_-][A-Za-z0-9_-]{8,}|Bearer\s+[^\s]+)/g, "[redacted]");
+  // Keep diagnostics writable even when the failed operation was a SQL error.
   await db.execute(sql`
     UPDATE payments
        SET provider_response=jsonb_set(
          COALESCE(provider_response,'{}'::jsonb),
          '{lastVerificationFailure}',
          jsonb_build_object(
-           'stage',${stage},'kind',${kind},'message',${message},
+           'stage',${stage}::text,'kind',${kind}::text,'message',${message}::text,
            'occurredAt',now()
          ),true)
      WHERE order_id=${orderId} AND method='wayl'

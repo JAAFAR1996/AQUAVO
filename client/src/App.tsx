@@ -183,7 +183,7 @@ function DeferredOnboardingTour() {
   return <OnboardingTour />;
 }
 
-function IdleMount({ children, timeout = 5000 }: { children: ReactNode; timeout?: number }) {
+function IdleMount({ children, timeout = 5000, requested = false }: { children: ReactNode; timeout?: number; requested?: boolean }) {
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -200,7 +200,7 @@ function IdleMount({ children, timeout = 5000 }: { children: ReactNode; timeout?
     };
   }, [timeout]);
 
-  if (!mounted) return null;
+  if (!requested && !mounted) return null;
   return <>{children}</>;
 }
 
@@ -1034,6 +1034,7 @@ function AppShell() {
   useDeviceDetection();
   const [location] = useLocation();
   const group = layoutGroup(location);
+  const [chatRequest, setChatRequest] = useState(0);
 
   // Initialize Meta Pixel (deferred to idle callback for performance)
   useMetaPixelInit();
@@ -1114,14 +1115,14 @@ function AppShell() {
                     </Suspense>
                   )}
                   {!isStandalonePage && (
-                    <IdleMount timeout={30000}>
+                    <IdleMount timeout={30000} requested={chatRequest > 0}>
                       <Suspense fallback={null}>
-                        <AIChatBot />
+                        <AIChatBot openRequest={chatRequest} mobileLauncher={group === 'bare'} />
                       </Suspense>
                     </IdleMount>
                   )}
                   <div className="flex min-h-screen flex-col" style={{ ['--aq-header-h' as string]: group === 'bare' ? '0px' : '4rem' }}>
-                    {group !== 'bare' && <Navbar />}
+                    {group !== 'bare' && <Navbar onOpenAssistant={isStandalonePage ? undefined : () => setChatRequest(n => n + 1)} />}
                     {/* Pages without the global navbar (guides, checkout, wizard) still
                         need a reachable language control; keep it out of the admin
                         app and invoices, which are not customer-facing. */}

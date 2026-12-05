@@ -11,6 +11,7 @@ import { DELIVERY_FEE, WHATSAPP_URL } from "@/lib/constants/shipping";
 import { WhatsAppLink } from "@/components/whatsapp-link";
 import { useTranslation } from "react-i18next";
 import { isolateNumericRanges as bidi, isolateNumericRangesInHtml } from "@shared/i18n/bidi";
+import { getOrderPaymentPresentation } from "@shared/order-payment-presentation";
 // Local item type — simpler than CartItem, works for order history too
 interface InvoiceItem {
   id: string;
@@ -46,6 +47,8 @@ interface InvoiceDialogProps {
     status?: string;
     paymentStatus?: string;
     paymentMethod?: string;
+    paymentRecordStatus?: string | null;
+    codReceived?: boolean | null;
     orderNumber: string;
     orderDate: Date;
   } | null;
@@ -63,8 +66,10 @@ export function InvoiceDialog({ open, onOpenChange, orderData }: InvoiceDialogPr
   const pointsEarned = orderData?.pointsEarned ?? 0;
   const cashbackEarned = orderData?.cashbackEarned ?? 0;
   const orderStatus = orderData?.status ?? 'pending';
-  const isOnlinePayment = orderData?.paymentMethod === 'alqaseh' || orderData?.paymentMethod === 'wayl';
-  const paymentMethodLabel = isOnlinePayment ? t("invoice-dialog.s1") : t("invoice-dialog.s2");
+  const payment = getOrderPaymentPresentation(orderData ?? {});
+  const paymentMethodLabel = t(`payment-summary.method.${payment.method}`);
+  const paymentStatusLabel = t(`payment-summary.state.${payment.state}`);
+  const paymentSummaryLabel = `${t("payment-summary.methodLabel")}: ${paymentMethodLabel} · ${t("payment-summary.statusLabel")}: ${paymentStatusLabel}`;
 
   // ⚠️ roundedTotal من الباكند = ceil((grandTotal - cashbackUsed) / 250) * 250
   // لذلك الباقي = roundedTotal - (grandTotal - cashbackUsed)
@@ -146,14 +151,14 @@ export function InvoiceDialog({ open, onOpenChange, orderData }: InvoiceDialogPr
 
     const shortNum = orderData.orderNumber.length > 20 ? orderData.orderNumber.slice(0, 8).toUpperCase() : orderData.orderNumber;
 
-    printWindow.document.write(t("invoice-dialog.s13", { v0: orderData.orderNumber, v1: shortNum, v2: formatDate(orderData.orderDate), v3: orderData.customerInfo.name ? `<p style="font-weight:600;">${orderData.customerInfo.name}</p>` : '', v4: orderData.customerInfo.phone ? `<p style="color:#64748b;direction:ltr;text-align:right;">📞 ${orderData.customerInfo.phone}</p>` : '', v5: orderData.customerInfo.address ? `<p style="color:#64748b;">📍 ${orderData.customerInfo.address}</p>` : '', v6: orderData.items.length, v7: itemsRows, v8: totalsHTML, v9: isOnlinePayment ? t("invoice-dialog.s65") : t("invoice-dialog.s66"), v10: formatIQD(actualPayAmount), v11: paymentMethodLabel, v12: rewardsHTML }));
+    printWindow.document.write(t("invoice-dialog.s13", { v0: orderData.orderNumber, v1: shortNum, v2: formatDate(orderData.orderDate), v3: orderData.customerInfo.name ? `<p style="font-weight:600;">${orderData.customerInfo.name}</p>` : '', v4: orderData.customerInfo.phone ? `<p style="color:#64748b;direction:ltr;text-align:right;">📞 ${orderData.customerInfo.phone}</p>` : '', v5: orderData.customerInfo.address ? `<p style="color:#64748b;">📍 ${orderData.customerInfo.address}</p>` : '', v6: orderData.items.length, v7: itemsRows, v8: totalsHTML, v9: t("payment-summary.total"), v10: formatIQD(actualPayAmount), v11: paymentSummaryLabel, v12: rewardsHTML }));
 
     printWindow.document.close();
     setTimeout(() => {
       printWindow.focus();
       printWindow.print();
     }, 250);
-  }, [orderData, toast, grandTotal, roundedTotal, roundingDiff, calculatedSubtotal, deliveryFee, discount, cashbackUsed, pointsEarned, cashbackEarned, actualPayAmount]);
+  }, [orderData, toast, t, paymentSummaryLabel, grandTotal, roundedTotal, roundingDiff, calculatedSubtotal, deliveryFee, discount, cashbackUsed, pointsEarned, cashbackEarned, actualPayAmount]);
 
   // Early return AFTER all hooks
   if (!orderData) return null;
@@ -382,10 +387,11 @@ export function InvoiceDialog({ open, onOpenChange, orderData }: InvoiceDialogPr
 
                 {/* حالة وطريقة الدفع الفعلية */}
                 <div className="total-row grand flex justify-between items-center">
-                  <span className="text-lg font-semibold">{isOnlinePayment ? t("invoice-dialog.s45") : t("invoice-dialog.s46")}</span>
+                  <span className="text-lg font-semibold">{t("payment-summary.total")}:</span>
                   <div className="text-left">
                     <p className="text-2xl font-bold text-primary">{formatIQD(actualPayAmount)}</p>
-                    <p className="payment-method text-xs text-muted-foreground">{paymentMethodLabel}</p>
+                    <p className="payment-method text-xs text-muted-foreground">{t("payment-summary.methodLabel")}: {paymentMethodLabel}</p>
+                    <p className="payment-status text-xs text-muted-foreground">{t("payment-summary.statusLabel")}: {paymentStatusLabel}</p>
                   </div>
                 </div>
               </div>

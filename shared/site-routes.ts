@@ -75,6 +75,7 @@ const STATIC_SITE_PATHS = new Set([
   "/register",
   "/profile",
   "/forgot-password",
+  "/reset-password",
   "/admin/login",
   "/admin/finance",
   "/admin/finance/report",

@@ -12,6 +12,9 @@
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
     (function () {
+      // Recovery URLs contain bearer tokens. This document has an isolated boot
+      // and must never initialize a third-party tag, even after URL cleanup.
+      if (/(?:^|\/)reset-password\/?$/.test(window.location.pathname)) return;
       var hostname = window.location.hostname.toLowerCase();
       var isUniqueVercelDeployment =
         hostname.endsWith('.vercel.app') && hostname !== 'aquavo.vercel.app';

@@ -105,9 +105,12 @@ describe("the setup that must not be deferred", () => {
     const queued = queue.map((args) => args[1]);
     expect(queued).toContain("ViewContent");
     expect(queued).toContain("AddToCart");
-    // init is queued too, and must come first so the events attach to a pixel.
-    expect(queue[0][0]).toBe("init");
-    expect(queue[0][1]).toBe(PIXEL_ID);
+    // Manual Only must be configured before init, even while the library is
+    // deferred. Otherwise inferred metadata can conflict with explicit values.
+    expect(queue.slice(0, 2)).toEqual([
+      ["set", "autoConfig", false, PIXEL_ID],
+      ["init", PIXEL_ID],
+    ]);
   });
 
   it("seeds _fbp immediately, so the first CAPI call carries it", async () => {
@@ -227,5 +230,28 @@ describe("nothing loads when tracking is not allowed", () => {
     expect(window.fbq).toBeUndefined();
     expect(cookieValue("_fbp")).toBeUndefined();
     expect(scriptTags()).toHaveLength(0);
+  });
+
+  it("still configures Manual Only before init when tracking becomes allowed later", async () => {
+    vi.resetModules();
+    vi.stubEnv("VITE_META_PIXEL_ID", PIXEL_ID);
+    let allowed = false;
+    vi.doMock("../tracking-environment", () => ({ isTrackingAllowed: () => allowed }));
+    const { initMetaPixel, trackMetaPageView } = await import("../meta-pixel");
+
+    initMetaPixel();
+    expect(window.fbq).toBeUndefined();
+
+    allowed = true;
+    initMetaPixel();
+    trackMetaPageView();
+    initMetaPixel(); // A repeated boot must not reset the queued events.
+
+    const queue = (window.fbq as unknown as { queue: unknown[][] }).queue;
+    expect(queue).toEqual([
+      ["set", "autoConfig", false, PIXEL_ID],
+      ["init", PIXEL_ID],
+      ["track", "PageView"],
+    ]);
   });
 });

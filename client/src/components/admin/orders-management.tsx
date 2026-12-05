@@ -41,6 +41,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { OrderReturnAdjustmentModal } from "@/components/admin/order-return-adjustment-modal";
 import { OrderShipCarrierDialog } from "@/components/admin/order-ship-carrier-dialog";
 import { OrderFulfillmentPanel } from "@/components/admin/fulfillment";
+import { useTranslation } from "react-i18next";
+import { getOrderPaymentPresentation } from "@shared/order-payment-presentation";
 
 interface OrderItem {
   productId: string;
@@ -71,6 +73,9 @@ interface Order {
   totalAmount?: number;
   roundedTotal?: number;
   status: string;
+  paymentStatus?: string | null;
+  paymentMethod?: string | null;
+  paymentRecordStatus?: string | null;
   shippingAddress?: string | ShippingAddress;
   trackingNumber?: string;
   orderNumber?: string;
@@ -92,7 +97,7 @@ interface Order {
 }
 
 const ORDER_STATUSES = {
-  pending_payment: { label: "بانتظار الدفع الإلكتروني 💳", color: "bg-amber-500 hover:bg-amber-600 text-black" },
+  pending_payment: { label: "بانتظار تأكيد الدفع الإلكتروني", color: "bg-amber-500 hover:bg-amber-600 text-black" },
   payment_review: { label: "الدفع مؤكد — مراجعة المخزون ⚠️", color: "bg-fuchsia-600 hover:bg-fuchsia-700 text-white" },
   pending: { label: "قيد الانتظار", color: "bg-red-500 hover:bg-red-600" },
   confirmed: { label: "تم التأكيد", color: "bg-blue-500 hover:bg-blue-600" },
@@ -107,6 +112,8 @@ const ORDER_STATUSES = {
 };
 
 const PAYMENT_LOCKED_STATUSES = new Set(["pending_payment", "payment_review"]);
+
+const PRODUCT_IMAGE_PLACEHOLDER = "/placeholder-product.svg";
 
 const CANCELLABLE_STATUSES = new Set(["pending_payment", "pending", "confirmed", "processing"]);
 
@@ -142,11 +149,13 @@ const getDisplayTotal = (order: Order) => {
 };
 
 export function OrdersManagement() {
+  const { t } = useTranslation("orders");
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("active");
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+  const selectedPayment = selectedOrder ? getOrderPaymentPresentation(selectedOrder) : null;
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const { toast } = useToast();
 
@@ -655,7 +664,7 @@ export function OrdersManagement() {
                                 className="text-amber-700 dark:text-amber-300 font-semibold px-3 py-1 border border-amber-300 dark:border-amber-700 rounded-md bg-amber-50 dark:bg-amber-950/30"
                                 title="لا يبدأ التجهيز قبل تأكيد الدفع من Wayl"
                               >
-                                بانتظار دفع الزبون 💳
+                                بانتظار تأكيد الدفع
                               </span>
                             )}
 
@@ -833,7 +842,63 @@ export function OrdersManagement() {
 
       {/* Order Detail Dialog */}
       <Dialog open={isDetailOpen} onOpenChange={setIsDetailOpen}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" dir="rtl">
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" dir="rtl" data-admin-invoice-print>
+          {/* Mounted only with this portal: printing another page is unaffected. */}
+          <style>{`
+            @media print {
+              @page aquavoOrderInvoice { size: A4; margin: 12mm; }
+              html:has([data-admin-invoice-print]),
+              body:has([data-admin-invoice-print]) {
+                height: auto !important;
+                overflow: visible !important;
+                margin: 0 !important;
+                background: white !important;
+              }
+              body:has([data-admin-invoice-print]) > :not([data-admin-invoice-print]):not(:has([data-admin-invoice-print])) {
+                display: none !important;
+              }
+              [data-admin-invoice-print] {
+                page: aquavoOrderInvoice;
+                position: static !important;
+                inset: auto !important;
+                transform: none !important;
+                translate: none !important;
+                display: block !important;
+                width: 100% !important;
+                max-width: none !important;
+                height: auto !important;
+                max-height: none !important;
+                overflow: visible !important;
+                /* Cairo glyphs extend beyond the first and last line boxes. */
+                padding: 0.5rem 0 !important;
+                margin: 0 !important;
+                border: 0 !important;
+                border-radius: 0 !important;
+                box-shadow: none !important;
+                animation: none !important;
+              }
+              [data-admin-invoice-print], [data-admin-invoice-print] * {
+                color: #111 !important;
+                background-color: transparent !important;
+                box-shadow: none !important;
+              }
+              [data-admin-invoice-print] button,
+              [data-admin-invoice-print] [data-admin-invoice-screen-only] {
+                display: none !important;
+              }
+              [data-admin-invoice-print] [data-admin-invoice-items],
+              [data-admin-invoice-print] [data-admin-invoice-items] > div {
+                overflow: visible !important;
+              }
+              [data-admin-invoice-print] table { width: 100% !important; }
+              [data-admin-invoice-print] thead { display: table-header-group; }
+              [data-admin-invoice-print] tr,
+              [data-admin-invoice-print] [data-testid="admin-order-payment-summary"],
+              [data-admin-invoice-print] [data-testid="admin-order-invoice-footer"] {
+                break-inside: avoid;
+              }
+            }
+          `}</style>
           <DialogHeader className="border-b pb-4">
             <div className="flex justify-between items-start">
               <div>
@@ -895,7 +960,7 @@ export function OrdersManagement() {
                 <h3 className="font-semibold mb-3 flex items-center gap-2">
                   <Package className="h-5 w-5" /> المنتجات
                 </h3>
-                <div className="border rounded-lg overflow-hidden">
+                <div className="border rounded-lg overflow-hidden" data-admin-invoice-items>
                   <Table>
                     <TableHeader className="bg-muted/50">
                       <TableRow>
@@ -912,10 +977,23 @@ export function OrdersManagement() {
                           <TableRow key={i}>
                             <TableCell className="font-medium">
                               <div className="flex items-center gap-2">
-                                {item.image && (
-                                  <img src={item.image} alt={item.productName} className="w-9 h-9 rounded object-cover border" loading="lazy" />
-                                )}
-                                <div>
+                                <img
+                                  src={item.image?.trim() || PRODUCT_IMAGE_PLACEHOLDER}
+                                  alt={item.image?.trim() ? item.productName : `صورة غير متوفرة: ${item.productName}`}
+                                  width={56}
+                                  height={56}
+                                  className="h-10 w-10 shrink-0 rounded-md border bg-white p-1 object-contain sm:h-14 sm:w-14"
+                                  loading="lazy"
+                                  decoding="async"
+                                  onError={(event) => {
+                                    const image = event.currentTarget;
+                                    if (image.getAttribute("src") !== PRODUCT_IMAGE_PLACEHOLDER) {
+                                      image.src = PRODUCT_IMAGE_PLACEHOLDER;
+                                      image.alt = `صورة غير متوفرة: ${item.productName}`;
+                                    }
+                                  }}
+                                />
+                                <div className="min-w-0 break-words">
                                   <span>{item.productName}</span>
                                   {item.variantLabel && (
                                     <span className="block text-xs text-muted-foreground">الخيار: {item.variantLabel}</span>
@@ -985,13 +1063,25 @@ export function OrdersManagement() {
                   </div>
                 )}
 
-                <div className="border-t pt-3 mt-2">
+                <div className="border-t pt-3 mt-2" data-testid="admin-order-payment-summary">
                   <div className="flex justify-between items-center">
-                    <span className="font-bold text-lg">💵 المبلغ المدفوع نقداً:</span>
+                    <span className="font-bold text-lg">{t("payment-summary.total")}:</span>
                     <span className="text-2xl font-bold text-primary">
                       {getDisplayTotal(selectedOrder).toLocaleString()} د.ع
                     </span>
                   </div>
+                  {selectedPayment && (
+                    <dl className="mt-3 space-y-2 text-sm">
+                      <div className="flex justify-between gap-3">
+                        <dt>{t("payment-summary.methodLabel")}:</dt>
+                        <dd className="font-medium">{t(`payment-summary.method.${selectedPayment.method}`)}</dd>
+                      </div>
+                      <div className="flex justify-between gap-3">
+                        <dt>{t("payment-summary.statusLabel")}:</dt>
+                        <dd className="font-medium">{t(`payment-summary.state.${selectedPayment.state}`)}</dd>
+                      </div>
+                    </dl>
+                  )}
                 </div>
 
                 {Number(selectedOrder.pointsEarned ?? 0) > 0 && (
@@ -1076,17 +1166,19 @@ export function OrdersManagement() {
                 </div>
               )}
 
-              {PAYMENT_LOCKED_STATUSES.has(selectedOrder.status) ? (
-                <div className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
-                  {selectedOrder.status === "pending_payment"
-                    ? "التجهيز متوقف إلى أن تؤكد Wayl نجاح الدفع. بعد التأكيد ينتقل الطلب تلقائياً إلى قيد الانتظار ويظهر زر بدء التجهيز."
-                    : "الدفع مؤكد، لكن تنفيذ الطلب متوقف بسبب مراجعة مخزون مطلوبة. لا تبدأ التجهيز قبل حل المراجعة."}
-                </div>
-              ) : (
-                <OrderFulfillmentPanel orderId={selectedOrder.id} />
-              )}
+              <div data-admin-invoice-screen-only>
+                {PAYMENT_LOCKED_STATUSES.has(selectedOrder.status) ? (
+                  <div className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
+                    {selectedOrder.status === "pending_payment"
+                      ? "التجهيز متوقف إلى أن تؤكد Wayl نجاح الدفع. بعد التأكيد ينتقل الطلب تلقائياً إلى قيد الانتظار ويظهر زر بدء التجهيز."
+                      : "الدفع مؤكد، لكن تنفيذ الطلب متوقف بسبب مراجعة مخزون مطلوبة. لا تبدأ التجهيز قبل حل المراجعة."}
+                  </div>
+                ) : (
+                  <OrderFulfillmentPanel orderId={selectedOrder.id} />
+                )}
+              </div>
 
-              <div className="text-center text-xs text-muted-foreground border-t pt-4">
+              <div className="text-center text-xs text-muted-foreground border-t pt-4" data-testid="admin-order-invoice-footer">
                 <p>شكراً لتسوقكم من AQUAVO</p>
                 <p>📞 +964 774 788 0673</p>
               </div>
