@@ -42,6 +42,22 @@ export function directShrimpReply(message: string, history: ChatMessage[], local
     }
 }
 
+// The store's Arabic filter guide (journey.flow.mechanical, biological and note)
+// describes both functions. Only a complete comparison question qualifies here.
+export function filterMediaFallback(message: string, locale: Locale): string | undefined {
+    if (locale !== "ar") return;
+    const question = normalizeQuestion(message.trim())
+        .replace(/[؟?!.،,]/gu, " ").replace(/\s+/gu, " ").trim()
+        .replace(/ (?:اشرحلي|وضحلي) الفرق (?:بجملتين|باختصار)$/u, "")
+        .replace(/ (?:بالحوض|بالفلتر)$/u, "")
+        .replace(/(?:ال)?اسفنج(?:ة|ه)?(?: الفلتر)?/gu, "اسفنج")
+        .replace(/(?:حلقات )?(?:ال)?سيراميك/gu, "سيراميك");
+    const pair = /^(?:(?:شنو|ما|ما هو) الفرق بين|(?:شنو|ما) (?:وظيف[ةه]|دور)) (اسفنج|سيراميك) و\s*(?:(?:شنو|ما) (?:وظيف[ةه]|دور) )?(اسفنج|سيراميك)$/u.exec(question);
+    if (pair && pair[1] !== pair[2]) {
+        return "إسفنجة الفلتر تمسك الوسخ العالق بالمي، وهم تعيش عليها بكتيريا نافعة. حلقات السيراميك شغلها الأساسي توفر سطح تنمو عليه هالبكتيريا، وهي تحوّل الأمونيا إلى نتريت وبعدين إلى نترات.";
+    }
+}
+
 export const temporaryFailure: Record<Locale, string> = {
     ar: "ما كدرت أكمّل الجواب هسه. جرّب ترسل سؤالك مرة ثانية.",
     en: "I couldn’t finish that reply. Please send your question again.",

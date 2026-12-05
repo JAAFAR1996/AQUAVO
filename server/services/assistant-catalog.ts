@@ -56,18 +56,22 @@ export interface CatalogRequest {
 
 type CatalogIntent = { kind: "none" | "clarify" } | { kind: "search"; request: CatalogRequest };
 
-const shopping = /(?:سعر|اسعار|بشكد|بكم|بجم|متوفر|موجود|عدكم|عندكم|تبيع|اشتري|للبيع|رشحلي|تنصحني ب|ارخص|عروض|تخفيض|منتجات|مستلزمات|ابي اشتري|بەردەست|نرخی|بە چەند|هەرزانترین|داشکاندن|\b(?:price|cost|buy|sell|cheapest|recommend|available|stock|deals?|discounts?)\b)/;
+// Match complete words after normalization: «بجم» asks a price, «بجملتين» requests two sentences.
+const dialectPriceWord = /^و?(?:بشكد|بكم|بجم)(?:ها|هم|هن|ه)?$/u;
+const hasDialectPriceQuestion = (text: string) => text.split(" ").some(word => dialectPriceWord.test(word));
+
+const shopping = /(?:سعر|اسعار|متوفر|موجود|عدكم|عندكم|تبيع|اشتري|للبيع|رشحلي|تنصحني ب|ارخص|عروض|تخفيض|منتجات|مستلزمات|ابي اشتري|بەردەست|نرخی|بە چەند|هەرزانترین|داشکاندن|\b(?:price|cost|buy|sell|cheapest|recommend|available|stock|deals?|discounts?)\b)/;
 const want = /(?:اريد|احتاج|محتاج|انسب|احسن|افضل|مناسب|تنصح|تقترح|گونجاو|پێشنیار|\b(?:want|need|best|suitable)\b)/;
 const care = /(?:شلون|كيف|ليش|ليه|شكد ابدل|انظف|اغسل|انضف|انصب|استعمل|استخدم|ينظف|يعيش|مريض|تلهث|ينقطع|عطلان|خربان|ما يشتغل|چۆن|پاک بکەم|\b(?:how|why|clean|broken|sick|gasping)\b)/;
 const dealWords = /(?:عروض|تخفيض|خصومات|داشکاندن|\b(?:sale|deals?|discounts?)\b)/;
 const excludedTopics = /(?:التوصيل|سعر الشحن|سعر توصيل|طلباتي|طلبيتي|كوبون|\b(?:shipping|delivery|coupon|my order)\b)/;
 const liveAnimal = /(?:سمك|سمچ|اسماك|روبيان|شريمب|فايتر|بيتا|سلحفاه|نباتات حيه|نباتات طبيعيه|\b(?:live fish|live plants?|betta|guppies|shrimp)\b)/;
-const referenceWords = new Set("و هو هي اي شنو كم شكد بشكد بكم بجم سعره وسعره سعرها وسعرها سعر هذا هاي متوفر موجود الاول الثاني الثالث هسه how much is it the price of first second third one available".split(" "));
-const itemReference = /(?:سعره|سعرها|بشكد|بكم|بجم|الاول|الثاني|الثالث|متوفر|موجود|\b(?:how much|price|first|second|third|available)\b)/;
+const referenceWords = new Set("و هو هي اي شنو كم شكد سعره وسعره سعرها وسعرها سعر هذا هاي متوفر موجود الاول الثاني الثالث هسه how much is it the price of first second third one available".split(" "));
+const itemReference = /(?:سعره|سعرها|الاول|الثاني|الثالث|متوفر|موجود|\b(?:how much|price|first|second|third|available)\b)/;
 const namedBrands: [RegExp, string][] = [[/سن سن|صن صن/, "sunsun"], [/هيجر|هايجر|هيغر/, "hygger"], [/(?:^|\s)يي(?=\s|$)/, "yee"]];
 // Price/stock questions may include an Arabic model, colour or material.
 // A named attribute must survive retrieval just like a Latin model number.
-const simpleCommerceWords = new Set("شنو كم شكد شو بشكد بكم بجم سعر اسعار السعر سعره سعرها ارخص عدكم عندكم متوفر متوفره موجود موجوده اكو هل اريد من ماركه نوع موديل حاليا هسه اليوم للحوض حوضي لحوضي واط وات لتر".split(" "));
+const simpleCommerceWords = new Set("شنو كم شكد شو سعر اسعار السعر سعره سعرها ارخص عدكم عندكم متوفر متوفره موجود موجوده اكو هل اريد من ماركه نوع موديل حاليا هسه اليوم للحوض حوضي لحوضي واط وات لتر".split(" "));
 const latinStop = new Set("what which how much is are do you have sell price cost buy for the with of in stock available it its this that first second third model i a an want need best suitable my cheapest recommend me any show please deals deal or and liter liters litre litres l w watt watts".split(" "));
 
 function catalogSubject(message: string): CatalogRequest | undefined {
@@ -82,16 +86,17 @@ function catalogSubject(message: string): CatalogRequest | undefined {
     const dealsOnly = dealWords.test(text);
     const brandTokens = namedBrands.filter(([pattern]) => pattern.test(text)).map(([,brand]) => brand);
     const words = text.split(" ");
-    const specificPriceQuestion = family && /سعر|بشكد|بكم|عدكم|عندكم|متوفر/.test(text)
+    const specificPriceQuestion = family && (hasDialectPriceQuestion(text) || /سعر|عدكم|عندكم|متوفر/.test(text))
         && !care.test(text) && !want.test(text) && !volume && !dealsOnly
         && !/(?:مناسب|(?:^|\s)و(?!اط(?:\s|$)|ات(?:\s|$)))/.test(text)
         && !/[ەێۆڕڵ]/.test(text);
     const details = specificPriceQuestion ? words.filter(word =>
         /^[\u0621-\u064A]{2,}$/.test(word)
-        && !simpleCommerceWords.has(word) && !equipment.some(group => group.some(alias => hasWord(word, alias)))
+        && !dialectPriceWord.test(word) && !simpleCommerceWords.has(word) && !equipment.some(group => group.some(alias => hasWord(word, alias)))
         && !namedBrands.some(([pattern]) => pattern.test(text) && (pattern.test(word) || ["سن", "صن"].includes(word)))) : [];
     // Free-form Arabic names can be searched even when they are outside the equipment dictionary.
-    const named = text.replace(/^(?:(?:شنو|كم|شكد|بشكد|سعر|عدكم|عندكم|متوفر|اريد|اشتري|عندي سوال عن)\s+)+/, "");
+    const subject = dialectPriceWord.test(words[0]) ? words.slice(1).join(" ") : text;
+    const named = subject.replace(/^(?:(?:شنو|كم|شكد|سعر|عدكم|عندكم|متوفر|اريد|اشتري|عندي سوال عن)\s+)+/, "");
     const browse = /^(?:شنو (?:عدكم|عندكم|تبيعون)|شتبيعون|منتجاتكم|(?:what do you sell|show me your products))$/.test(text);
     const query = browse ? "" : family?.[0] ?? latin[0] ?? (!dealsOnly && named !== text && named.length >= 3 ? named : "");
     if (!query && !dealsOnly && !browse) return;
@@ -107,7 +112,8 @@ function catalogSubject(message: string): CatalogRequest | undefined {
 export function getCatalogIntent(message: string, history: readonly HistoryTurn[] = []): CatalogIntent {
     const text = normalize(message);
     if (!text || excludedTopics.test(text)) return { kind: "none" };
-    const sale = shopping.test(text) || /how much|الاول|الثاني|الثالث/.test(text);
+    const dialectPrice = hasDialectPriceQuestion(text);
+    const sale = dialectPrice || shopping.test(text) || /how much|الاول|الثاني|الثالث/.test(text);
     if (!sale && care.test(text)) return { kind: "none" };
     const explicitEquipment = equipment.some(group => group.some(term => hasWord(text, term)));
     if (!explicitEquipment && liveAnimal.test(text)) return { kind: "none" };
@@ -121,11 +127,11 @@ export function getCatalogIntent(message: string, history: readonly HistoryTurn[
             return { kind: "search", request: { ...prior, litres: Number(volumeAnswer[1]) } };
         }
     }
-    const request = text.split(" ").every(word => referenceWords.has(word)) ? undefined : catalogSubject(message);
+    const request = text.split(" ").every(word => referenceWords.has(word) || dialectPriceWord.test(word)) ? undefined : catalogSubject(message);
     const bareProduct = equipment.some(group => group.some(term => normalize(term) === text))
         || /^[a-z]{2,}(?:-?\d+)[a-z0-9-]*$/.test(text);
     if (request && (sale || want.test(text) || bareProduct)) return { kind: "search", request };
-    if (sale && itemReference.test(text)) {
+    if (dialectPrice || (sale && itemReference.test(text))) {
         const previous = history[history.length - 1];
         if (previous?.role === "assistant") {
             const named = Array.from(previous.content.matchAll(/\*\*([^*\n]{3,150})\*\*/g), match => match[1].trim())
@@ -224,10 +230,13 @@ type LookupStatus = "clarify" | "failed" | "complete";
 /** Keep compound questions, comparisons and care decisions on the conversational path. */
 export function catalogDirectReply(message: string, locale: Locale, status: LookupStatus, offers: AssistantOffer[] = []): string | undefined {
     const text = normalize(message);
-    const priceOrStock = /سعر|اسعار|بشكد|بكم|بجم|متوفر|موجود|عدكم|عندكم|نرخی|بەردەست|بە چەند|\b(?:price|how much|cost|available|stock)\b/.test(text);
+    const priceOrStock = hasDialectPriceQuestion(text) || /سعر|اسعار|متوفر|موجود|عدكم|عندكم|نرخی|بەردەست|بە چەند|\b(?:price|how much|cost|available|stock)\b/.test(text);
+    // A leading «و» in «وبجمها؟» continues the previous turn; interior conjunctions
+    // still keep a multi-part question on the conversational path.
+    const question = dialectPriceWord.test(text.split(" ")[0]) ? text.replace(/^و/u, "") : text;
     if (!priceOrStock || text.split(" ").length > 15
         || /(?:[؟?].+\S|[،,;؛].*[^\d٠-٩])/.test(message)
-        || /(?:شلون|ليش|مناسب|يناسب|رايك|احسن|افضل|ارخص|مقارنه|قارن|الفرق|ميزانيت|بديل|تنصح|حراره الحوض|علاج|عطل|توصيل|ضمان|(?:^|\s)و(?!اط(?:\s|$)|ات(?:\s|$))|(?:^|\s)لو(?:\s|$)|چۆن|گونجاو|باشتر|\b(?:and|or|why|choose|compare|cheaper|best|suitable|fit|recommend|budget|under|warranty|delivery)\b)/.test(text)) return;
+        || /(?:شلون|ليش|مناسب|يناسب|رايك|احسن|افضل|ارخص|مقارنه|قارن|الفرق|ميزانيت|بديل|تنصح|حراره الحوض|علاج|عطل|توصيل|ضمان|(?:^|\s)و(?!اط(?:\s|$)|ات(?:\s|$))|(?:^|\s)لو(?:\s|$)|چۆن|گونجاو|باشتر|\b(?:and|or|why|choose|compare|cheaper|best|suitable|fit|recommend|budget|under|warranty|delivery)\b)/.test(question)) return;
     const copy = catalogReplyCopy[locale];
     if (status === "clarify") return copy.clarify;
     if (status === "failed") return copy.failed;

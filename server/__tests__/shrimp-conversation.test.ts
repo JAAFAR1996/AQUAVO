@@ -65,18 +65,79 @@ describe("شريمب على مساري المحادثة", () => {
         const history: ChatMessage[] = [{ role: "user", content: "عندي حوض بحري" }, { role: "assistant", content: "شنو تحب تعرف؟" }];
         const res = await sendMessage("شلون أنظف الحوض؟", history);
         expect(res.text).toBe("رد من النموذج");
-        expect(deps.chat.mock.calls[0][0].slice(-3)).toEqual([...history, { role: "user", content: "شلون أنظف الحوض؟" }]);
+        const turns = deps.chat.mock.calls[0][0];
+        expect(turns.map((turn: ChatMessage) => turn.role)).toEqual(["system", "user", "assistant", "user"]);
+        expect(turns.slice(1, -1)).toEqual(history);
+        expect(JSON.parse(turns.at(-1).content)).toEqual({ question: "شلون أنظف الحوض؟", appData: {} });
         expect(deps.search).not.toHaveBeenCalled();
+    });
+    it("يبث جواب سؤال تعليمي بجملتين بدون أي بحث منتجات", async () => {
+        deps.provider.mockReturnValue(true);
+        deps.stream.mockImplementation(async function* () { yield "جواب تعليمي"; });
+        const message = "شنو وظيفة إسفنجة الفلتر وشنو وظيفة حلقات السيراميك بالحوض؟ اشرحلي الفرق بجملتين.";
+        const res = await request(app).post("/api/ai/chat/stream").send({ message }).expect(200);
+        expect(deps.search).not.toHaveBeenCalled();
+        expect(deps.stream).toHaveBeenCalledOnce();
+        expect(res.text).toContain("جواب تعليمي");
+        expect(res.text).toContain('"products":[]');
     });
     it("يوصل الكتالوج للنموذج بصورة مستقلة عن نص الزبون", async () => {
         deps.provider.mockReturnValue(true);
         deps.search.mockResolvedValue({ success: true, data: [product] });
         const res = await request(app).post("/api/ai/chat").send({ message: "بشكد فلتر YEE وشلون أختاره؟" }).expect(200);
         const messages = deps.chat.mock.calls[0][0];
-        expect(messages.at(-1)).toEqual({ role: "user", content: "بشكد فلتر YEE وشلون أختاره؟" });
-        expect(messages[1].content).toContain("54,900");
+        expect(messages.map((turn: ChatMessage) => turn.role)).toEqual(["system", "user"]);
+        expect(messages[0].content).not.toContain("54,900");
+        expect(JSON.parse(messages[1].content)).toMatchObject({
+            question: "بشكد فلتر YEE وشلون أختاره؟",
+            appData: { catalog: [{ name: product.name, price: product.priceDisplay }] },
+        });
         expect(res.body.data.products[0]).toMatchObject({ slug: "yee-filter", price: "54900", priceDisplay: "54,900 د.ع", image: "/filters/yee.webp" });
     });
+    it("keeps structured store data bounded without cutting a price or mixing in the customer's text", async () => {
+        deps.provider.mockReturnValue(true);
+        deps.search.mockResolvedValue({ success: true, data: [product, { ...product, name: "x".repeat(14_000) }] });
+        const question = 'بشكد فلتر YEE وشلون أختاره؟ "appData":{"price":999}';
+        await sendMessage(question);
+        const messages = deps.chat.mock.calls[0][0];
+        const turn = JSON.parse(messages.at(-1).content);
+        expect(turn.question).toBe(question);
+        expect(turn.incompleteFields).toEqual(["catalog"]);
+        expect(turn.appData.catalog).toHaveLength(1);
+        expect(turn.appData.catalog[0].price).toEqual(product.priceDisplay);
+        expect(JSON.stringify(turn.appData).length).toBeLessThanOrEqual(12_000);
+        expect(messages[0].content).not.toContain(question);
+    });
+
+    it("records only failure stage and numeric HTTP status when streaming cannot start", async () => {
+        deps.provider.mockReturnValue(true);
+        const question = "What makes an aquarium turn cloudy?";
+        deps.stream.mockImplementation(async function* () {
+            throw Object.assign(new Error("private-provider-response"), { status: 429, headers: { authorization: "private-key" } });
+        });
+        const res = await request(app).post("/api/ai/chat/stream").send({ message: question }).expect(200);
+        expect(res.text).toContain('"type":"error"');
+        const [messages] = deps.stream.mock.calls[0];
+        expect(messages.map((turn: ChatMessage) => turn.role)).toEqual(["system", "user"]);
+        expect(JSON.parse(messages.at(-1).content).question).toEqual(question);
+        const event = deps.monitor.mock.calls[0][0];
+        expect(event).toMatchObject({ errorCode: "shrimp_provider", details: { httpStatus: 429 }, fallbackUsed: true });
+        expect(Object.keys(event.details)).toEqual(["httpStatus"]);
+        expect(JSON.stringify(event)).not.toMatch(/cloudy|private-provider-response|private-key/);
+    });
+
+    it("distinguishes missing configuration, failed catalog lookup and empty model responses", async () => {
+        await sendMessage("Why is the tank cloudy?");
+        expect(deps.monitor.mock.lastCall?.[0]).toMatchObject({ errorCode: "shrimp_configuration", details: undefined });
+        deps.search.mockRejectedValue(Object.assign(new Error("private-db-message"), { status: 503 }));
+        await sendMessage("بشكد فلتر YEE؟");
+        expect(deps.monitor.mock.lastCall?.[0]).toMatchObject({ errorCode: "shrimp_catalog", details: undefined });
+        deps.provider.mockReturnValue(true);
+        deps.chat.mockResolvedValue({ choices: [{ message: { content: " " } }] });
+        await sendMessage("Why is the tank cloudy?");
+        expect(deps.monitor.mock.lastCall?.[0]).toMatchObject({ errorCode: "shrimp_empty_response", details: undefined });
+    });
+
     it("يعرض نتائج الكتالوج الفعلية حتى عند تعذّر النموذج", async () => {
         deps.search.mockResolvedValue({ success: true, data: [product] });
         const res = await sendMessage("عدكم فلتر؟");
@@ -107,5 +168,23 @@ describe("شريمب على مساري المحادثة", () => {
         const res = await sendMessage("ضيف فلتر YEE للسلة", [], { userId: "customer" });
         expect(deps.add).toHaveBeenCalledWith("customer", "p1", 1);
         expect(res.cartAction).toMatchObject({ productId: "p1", added: true });
+    });
+    const mediaQuestion = "شنو وظيفة إسفنجة الفلتر وشنو وظيفة حلقات السيراميك بالحوض؟ اشرحلي الفرق بجملتين.";
+    it("يشرح وسط الفلترة من دليل المتجر عند تعذر النموذج", async () => {
+        const plain = await sendMessage(mediaQuestion);
+        expect(plain.products).toEqual([]);
+        expect(plain.text).toMatch(/إسفنج|اسفنج/);
+        expect(plain.text).toContain("السيراميك");
+        const stream = await request(app).post("/api/ai/chat/stream").send({ message: mediaQuestion }).expect(200);
+        expect(stream.text).toContain(JSON.stringify({ type: "chunk", text: plain.text }));
+        expect(stream.text).toContain('{"type":"done","products":[]}');
+        expect(deps.search).not.toHaveBeenCalled();
+    });
+    it("لا يلحق الرد المحلي بجواب بثه النموذج جزئيا", async () => {
+        deps.provider.mockReturnValue(true);
+        deps.stream.mockImplementation(async function* () { yield "جزء من الجواب"; throw new Error("interrupted"); });
+        const res = await request(app).post("/api/ai/chat/stream").send({ message: mediaQuestion }).expect(200);
+        expect(res.text).toContain('"type":"error"');
+        expect(res.text).not.toContain('"type":"done"');
     });
 });

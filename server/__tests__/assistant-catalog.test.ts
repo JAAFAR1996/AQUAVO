@@ -22,6 +22,29 @@ describe("شريمب grounds offers in the purchasable catalog", () => {
         expect(getCatalogIntent(text).kind).toBe("none");
     });
 
+    it.each(["اشرح دور فلتر الحوض بجملة", "اكتب وظيفة السيراميك بكلمتين", "شنو وظيفة إسفنجة الفلتر وشنو وظيفة حلقات السيراميك بالحوض؟ اشرحلي الفرق بجملتين."])(
+        "never interprets a requested answer length as a price question: %s", text => {
+            expect(getCatalogIntent(text).kind).toBe("none");
+            expect(catalogDirectReply(text, "ar", "complete")).toBeUndefined();
+        },
+    );
+
+    it.each(["بجم", "بشكد", "بكم", "وبجم"])("still verifies real prices for %s", word => {
+        const text = `${word} السخان؟`;
+        expect(getCatalogIntent(text)).toMatchObject({ kind: "search", request: { query: "سخان", qualifiers: [] } });
+        expect(catalogDirectReply(text, "ar", "complete")).toContain("ما لكيت بالكتالوج");
+    });
+
+    it("resolves an attached pronoun after a price follow-up and preserves compound questions", () => {
+        const history = [{ role: "assistant" as const, content: "متوفر **سخان YEE**" }];
+        expect(getCatalogIntent("وبجمها؟", history)).toMatchObject({ kind: "search", request: { query: "سخان YEE" } });
+        expect(getCatalogIntent("وبجمهم؟").kind).toBe("clarify");
+        expect(catalogDirectReply("وبجمهم؟", "ar", "clarify")).toContain("أي منتج");
+        const compound = "شنو الفرق بين فلتر داخلي وفلتر خارجي، وبجم الأول؟";
+        expect(getCatalogIntent(compound)).toMatchObject({ kind: "search", request: { query: "فلتر" } });
+        expect(catalogDirectReply(compound, "ar", "complete")).toBeUndefined();
+    });
+
     it("looks up the actual stock starters in each storefront language", () => {
         for (const text of ["عدكم سخانات متوفرة؟", "Which heaters are in stock?", "کام گەرمکەرەوەتان بەردەستە؟"]) {
             expect(getCatalogIntent(text)).toMatchObject({ kind: "search", request: { query: "سخان", qualifiers: [] } });
