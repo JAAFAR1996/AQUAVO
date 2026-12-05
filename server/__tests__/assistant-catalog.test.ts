@@ -209,6 +209,7 @@ describe("care conversations do not become product requests", () => {
         "Do I need a heater for goldfish?",
         "ما أريد أشتري سخان، بس شنو الحرارة الزينة؟",
         "هل أحتاج سخان لحوضي؟",
+        "لا تعرضلي موازين حرارة، بس جاوب على سؤالي",
     ])("leaves %s to the model without offers", question => {
         expect(getCatalogIntent(question, priorCare).kind).toBe("none");
     });
@@ -224,7 +225,7 @@ describe("care conversations do not become product requests", () => {
             { role: "assistant", content: "شكد حجم الحوض؟" },
         ]).kind).toBe("none");
     });
-    it.each(["زين أريد أشتري ميزان حرارة", "بشكد ميزان الحرارة؟", "عندي فلتر بحوضي، بشكد ميزان حرارة؟", "رشحلي ميزان حرارة", "Recommend a thermometer"])("retains the requested device in %s", question => {
+    it.each(["زين أريد أشتري ميزان حرارة", "بشكد ميزان الحرارة؟", "عندي فلتر بحوضي، بشكد ميزان حرارة؟", "رشحلي ميزان حرارة", "ممكن تعرضلي موازين حرارة؟", "Recommend a thermometer"])("retains the requested device in %s", question => {
         expect(getCatalogIntent(question, priorCare)).toMatchObject({ kind: "search", request: { query: "ميزان حرارة", qualifiers: [] } });
     });
     it("preserves tank size and budget when the customer describes a setup before asking to buy", () => {

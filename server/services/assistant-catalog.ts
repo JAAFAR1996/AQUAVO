@@ -14,7 +14,7 @@ const equipment = [
     ["اختبار", "فحص", "فحوصات", "تست", "test", "tests"],
     ["سيفون", "صوندة", "خرطوم", "siphon", "hose"],
     ["شبكة", "شبچة", "net"],
-    ["ميزان حرارة", "ميزان الحرارة", "مقياس حرارة", "مقياس الحرارة", "محرار", "ثرمومتر", "ترمومتر", "thermometer", "thermometers"],
+    ["ميزان حرارة", "ميزان الحرارة", "موازين حرارة", "موازين الحرارة", "مقياس حرارة", "مقياس الحرارة", "مقاييس حرارة", "مقاييس الحرارة", "محرار", "ثرمومتر", "ترمومتر", "thermometer", "thermometers"],
     ["رمل", "تربة", "حصى", "substrate", "sand", "gravel"],
     ["فرشاة", "فرشة", "brush"],
     ["إسفنج", "اسفنجة", "سفنجة", "sponge"],
@@ -78,7 +78,7 @@ const care = /شلون|كيف|ليش|ليه|شكد ابدل|انظف|اغسل|ا
 const equipmentNames = equipment.flat().map(normalize).sort((a, b) => b.length - a.length).join("|");
 const equipmentMention = new RegExp(`(^|\\s)(?:و?ب?(?:ال)?|لل)(?:${equipmentNames})(?=\\s|$)`, "gu");
 const equipmentRequests = [
-    /(?:^|\s)و?(?:اريد|احتاج|محتاج|انسب|احسن|افضل|رشحلي|تقترح|تنصحني|اكو|متوفر|موجود) (?:لي |نوع |موديل |اشتري )?@/u,
+    /(?:^|\s)و?(?:اريد|احتاج|محتاج|انسب|احسن|افضل|رشحلي|تعرضلي|اعرضلي|وريني|راويني|تقترح|تنصحني|اكو|متوفر|موجود) (?:لي |نوع |موديل |اشتري )?@/u,
     /^(?:(?:شنو|اي|اي نوع) )?@ (?:مناسب|تنصح|تقترح|متوفر|موجود)/u,
     /\b(?:want|need|best|suitable|recommend|show me) (?:me |an? |the |some |new )*@|(?:^| )@ (?:available|in stock)\b/u,
     /@ (?:پێشنيار|گونجاو|دەوێت)/u,
@@ -87,7 +87,7 @@ function asksForEquipment(text: string): boolean {
     const marked = text.replace(equipmentMention, "$1@");
     return equipmentRequests.some(pattern => pattern.test(marked));
 }
-const purchaseDeclined = /(?:ما|مو|لا) (?:اريد|احتاج|محتاج|اشتري|تقترح|ترشح)|بدون (?:منتجات|شراء|تسويق)|\b(?:don['’]?t|do not|not looking to) (?:want|need|buy|recommend|sell)|\bno (?:products|shopping|sales pitch)\b/;
+const purchaseDeclined = /(?:ما|مو|لا) (?:اريد|احتاج|محتاج|اشتري|تقترح|ترشح|تعرضلي|تراويني)|بدون (?:منتجات|شراء|تسويق)|\b(?:don['’]?t|do not|not looking to) (?:want|need|buy|recommend|sell)|\bno (?:products|shopping|sales pitch)\b/;
 const askingAboutNeed = /^(?:(?:هل|اني|اني لازم|لازم) (?:اشتري|احتاج)|do i (?:need|have) to buy|do i need|should i buy)\s/;
 const tankVolume = /(?:^|\s)(\d{1,4})\s*(?:لتر|litres?|liters?|l)(?=\s|$)/;
 const sizeDependentFamily = (query: string) => ["فلتر", "سخان", "مضخة"].includes(query);
