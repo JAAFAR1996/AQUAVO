@@ -1,0 +1,26 @@
+import { Loader2, MessageCircle } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { Button } from "@/components/ui/button";
+
+export function ShrimpLauncher({ onOpen, pending = false, description }: {
+    onOpen: () => void;
+    pending?: boolean;
+    description?: string;
+}) {
+    const { t } = useTranslation("nav");
+    const label = t("askShrimp");
+    return (
+        <Button
+            type="button"
+            data-testid="shrimp-launcher"
+            className="aq-shrimp-launcher fixed left-3 z-[45] h-11 gap-2 rounded-full px-4 shadow-lg md:left-6 md:h-12 print:hidden"
+            aria-label={description ? `${label} — ${description}` : label}
+            aria-busy={pending || undefined}
+            disabled={pending}
+            onClick={onOpen}
+        >
+            {pending ? <Loader2 className="size-5 animate-spin" aria-hidden="true" /> : <MessageCircle className="size-5" aria-hidden="true" />}
+            {label}
+        </Button>
+    );
+}

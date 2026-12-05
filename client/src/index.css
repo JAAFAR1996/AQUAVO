@@ -1336,6 +1336,25 @@ html[dir="ltr"] body {
   }
 }
 
+/* Keep chat within reach without covering the mobile navigation or purchase controls. */
+.aq-shrimp-launcher { bottom: 1.5rem; }
+body:has(.aq-shrimp-launcher) .aq-scroll-top { bottom: 5.25rem; }
+@media (max-width: 767px) {
+  .aq-shrimp-launcher { bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); }
+  body:has(.aq-mobile-bottom-nav, .aq-sticky-purchase, [data-testid="floating-language-switcher"]) .aq-shrimp-launcher {
+    bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+  }
+  body:has(.aq-compare-dock) .aq-shrimp-launcher {
+    bottom: calc(9.25rem + env(safe-area-inset-bottom, 0px));
+    z-index: 39;
+  }
+  body:has(.aq-shrimp-launcher) .aq-scroll-top {
+    left: auto;
+    right: 0.75rem;
+    bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
 /* Deliberately scoped motion opt-in: retain the static global fallback. */
 .aq-motion-hero .aq-title-phrase { display: inline-block; }
 .aq-motion-hero .aq-proof-window { border-color: rgb(11 147 166 / .28); }
