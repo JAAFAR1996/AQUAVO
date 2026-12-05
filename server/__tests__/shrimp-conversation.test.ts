@@ -181,11 +181,32 @@ describe("شريمب على مساري المحادثة", () => {
         expect(turn.appData.reviewedCare.guidance).toContain(guidance);
         expect(turn.appData.reviewedCare.sources.length).toBeGreaterThan(0);
     });
+    it("reviews the reported ten-in-ten reply before either transport exposes it", async () => {
+        const question = "عندي 10 كولد فش بحوض 10 لتر شكد حرارة مناسبة الها";
+        const reported = "الحرارة المناسبة لكولد فش بحوض 10 لتر تقريباً بين **22 °C و 26 °C**. حاول تحافظ على درجة ثابتة ضمن هالنطاق وتتفادى التغيّرات المفاجئة حتى تكون السمك مرتاح. إذا عندك مقياس حرارة، راقبه كل يوم وتضبط السخان أو المروحة حسب الحاجة.";
+        deps.provider.mockReturnValue(true);
+        deps.chat.mockResolvedValueOnce({ choices: [{ message: { content: reported } }] });
+        deps.stream.mockImplementationOnce(async function* () { yield reported.slice(0, 60); yield reported.slice(60); });
+        const json = await request(app).post("/api/ai/chat").set("X-Forwarded-For", "192.0.2.121").send({ message: question }).expect(200);
+        const sse = await request(app).post("/api/ai/chat/stream").set("X-Forwarded-For", "192.0.2.122").send({ message: question }).expect(200);
+        const events = sse.text.split("\n").filter(line => line.startsWith("data: {")).map(line => JSON.parse(line.slice(6)));
+        expect(events.filter(e => e.type === "chunk").map(e => e.text).join("")).toBe(json.body.data.response);
+        expect(json.body.data.response).toContain("الأمونيا والنتريت");
+        expect(json.body.data.response).toContain("20–22");
+        expect(json.body.data.response).toContain("١٠ گولد فش بحوض ١٠ لتر");
+        expect(sse.text).not.toContain("26 °C");
+        expect(deps.monitor).toHaveBeenCalledWith(expect.objectContaining({ errorCode: "shrimp_care_review" }));
+        expect(json.body.data).toMatchObject({ answerSource: "care_reference", products: [] });
+        expect(events.at(-1)).toMatchObject({ type: "done", answerSource: "care_reference", products: [] });
+        expect(deps.chat).toHaveBeenCalledTimes(1);
+        expect(deps.stream).toHaveBeenCalledTimes(1);
+    });
+
     it("carries the owner’s cleaning conversation into the ten-litre goldfish question, then quotes only the requested thermometer", async () => {
         const history: ChatMessage[] = [];
         const cleaning = "شلون أنظف الحوض؟";
         const goldfish = "عندي حوض 10 لتروبي 4 كولد فش شنو حرارة مناسبة الة";
-        const careAnswer = "الحوض ضيّق على الأربع. شنو قراءة حرارة المي هسه؟";
+        const careAnswer = "الحوض ضيّق على الأربع. 20–22 °م تناسب هواي گولد فش، لا تغيّرها فجأة. شغّل التهوية وافحص الأمونيا والنتريت ورتّب حوض أوسع. شنو حرارة المي هسه؟";
         const cleaningAnswer = "اسحب الوسخ من القاع بصوندة.";
         const thermometer = { ...product, id: "t2", name: "ميزان حرارة زجاجي", slug: "thermometer", price: "2000", maxPrice: 2000, priceDisplay: "2,000 د.ع" };
         deps.provider.mockReturnValue(true);

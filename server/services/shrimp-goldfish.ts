@@ -20,14 +20,49 @@ function normalize(text: string): string {
         .replace(/٫/gu, ".").trim();
 }
 
-// Only extract explicitly labelled tank capacity for the outage message. A
-// water-change quantity, a forecast upgrade or a second tank is not reliable.
-function statedSmallTank(text: string): boolean {
-    if (/بدل|تبديل|الحوضين|حوضين|راح|انوي|افكر|اخطط|ناوي|\b(?:change|replac\w*|buy|plan|upgrade|another|will|want|new)\b|دەگۆڕم|دەمەوێت/u.test(text)) return false;
-    const beforeUnit = /(?:حوض(?:ي|ه|نا|ەکەم)?|حەوزەکەم|tank|aquarium)\s+(?:(?:حجمه|سعته|مالتي|is|holds)\s+)?(\d+(?:\.\d+)?)\s*(?:لتر|لیتر|l\b|lit(?:er|re)s?\b)/u;
+// A volume used for a change, a planned upgrade or one of several tanks
+// is not enough evidence to publish a definitive stocking assessment.
+function smallTankLitres(text: string): number | undefined {
+    if (/بدل|تبديل|الحوضين|حوضين|راح|انوي|افكر|اخطط|ناوي|ل?كل سم|لكل (?:كولد|گولد)|للواحد|سابق|كان عندي|كانوا|نقلت|مو بحوض|مو حوض|ما عندي|مو \d|من حوض|اكو حوضين|مو عشرة|گالون|غالون|جالون|گالۆن|غدا|\b(?:change|replac\w*|buy|plan|upgrade|another|will|want|new|from|used to|not|hypothetical|per|each|gallons?|gal)\b|دەگۆڕم|دەمەوێت|بۆ هەر/u.test(text)) return;
+    const q = text.replace(/(?:عشرة|عشره|\bten\b|دە)\s+(?=ل[یي]?تر|lit(?:re|er)|l\b)/gu, "10 ");
+    const litres = /\d+(?:\.\d+)?[\s-]*(?:ل[یي]?تر|lit(?:re|er)s?\b|l\b)/gu;
+    if ([...q.matchAll(litres)].length !== 1) return;
+    const beforeUnit = /(?:حوض(?:ي|ه|نا|ەکەم)?|حەوز(?:ەکەم|ێکی|ی)|tank|aquarium)\s+(?:(?:حجمه|سعته|مالتي|is|holds)\s+)?(\d+(?:\.\d+)?)\s*(?:ل[یي]?تر|l\b|lit(?:er|re)s?\b)/u;
     const beforeTank = /(?:^|\s)(\d+(?:\.\d+)?)[\s-]*(?:l\b|lit(?:er|re)s?\b)[\s-]*(?:tank|aquarium)\b/u;
-    const capacity = beforeUnit.exec(text) ?? beforeTank.exec(text);
-    return !!capacity && Number(capacity[1]) > 0 && Number(capacity[1]) < 50;
+    const match = beforeUnit.exec(q) ?? beforeTank.exec(q);
+    const capacity = Number(match?.[1]);
+    return capacity > 0 && capacity < 50 ? capacity : undefined;
+}
+
+const housingRisk = /ضيق|صغير|ما يكفي|ما يكفيهم|ما يسع|ازدحام|مزدحم|زحم|مو كافي|حمولة|\b(?:too small|overcrowd\w*|overstock\w*|cramped|undersized|not enough (?:space|room))\b|بچووک|قەرەباڵغ/u;
+const waterAction = /تهوي|اكسجين|اوكسجين|حرك.{0,10}سطح|يحرك.{0,10}سطح|امونيا|نتريت|نيتريت|\b(?:aerat\w*|oxygen\w*|surface agitation|ammonia|nitrite)\b|هەوادان|ئۆکسجین|ئەمۆنیا|نیتریت/u;
+const action = /افحص|فحص|اختبر|تحقق|قيس|شغل|خلي|حافظ|زيد|عزز|وفر|حرك|وجه|راقب|\b(?:test|check|monitor|measure|keep|run|maintain|aerate|increase|boost|add|provide|agitate)\b|بپشکنە|تاقی بکەوە|بەکار بهێڵە|زیاد بکە/u;
+const noCrowding = /(?:مو|مش|غير|ليس|ماني)\s+(?:ب?م?زدحم|ضيق|صغير)|(?:ماكو|ما في)\s+(?:زحم|ازدحام)|\b(?:not|never|isn.t)\s+(?:too small|overcrowded|overstocked|cramped)|قەرەباڵغ نییە/u;
+const noWaterAction = /(?:ما (?:تحتاج|يحتاج|تطلب)|لا (?:تحتاج|تفحص|تفعل|تشغل)|بدون فحص)|\b(?:don.t|do not|no need|skip|unnecessary|unneeded)\b|پێویست نییە/u;
+const heatUnit = /°\s*[cمکسس]?|\b(?:celsius|degrees)\b|درج[ةه]|پلە/u;
+const observedOrDiscouraged = /(?:قست|قراء[ةه]|واصل[ةه]?|اذا (?:هسه|حرار|المي|كانت)|لا (?:ترفع|تضبط|تخلي|توصل)|مو هدف|تجنب|\b(?:current(?:ly)?|reading|reads|measured|avoid|don.t (?:heat|raise|aim)|do not (?:heat|raise|aim))\b|ئێستا|مەیگەیەنە)/u;
+const degrees = /(?<![\d.])(\d{2}(?:\.\d+)?)(?![\d.])(?!\s*(?:ل[یي]?تر|lit(?:er|re)|l\b|gallons?|سمچ|fish|سم\b|cm\b|واط|watts?|w\b))/gu;
+
+// For one confirmed small tank, withhold the draft until the crowding warning,
+// a water-quality action and a supported temperature are present. Compare only
+// temperatures, allowing measured or explicitly discouraged warm readings.
+export function coversSmallGoldfishTank(reply: string): boolean {
+    const text = normalize(reply).replace(/\*/g, "");
+    const clauses = text.split(/(?<!\d)\.|\.(?!\d)|[!?؟؛;\n،,]/u);
+    if (clauses.some(clause => noCrowding.test(clause) || (waterAction.test(clause) && noWaterAction.test(clause)))) return false;
+    if (!housingRisk.test(text) || !clauses.some(clause => waterAction.test(clause) && action.test(clause))) return false;
+    let suitableTarget = false;
+    for (const clause of clauses) {
+        if (!heatUnit.test(clause) && !temperature.test(clause)) continue;
+        const fahrenheit = /°\s*f\b|fahrenheit|فهرنهايت/u.test(clause);
+        for (const match of clause.matchAll(degrees)) {
+            const value = Number(match[1]);
+            const celsius = fahrenheit ? (value - 32) * 5 / 9 : value;
+            if (celsius >= 15 && celsius <= 24) suitableTarget = true;
+            if (celsius > 24 && celsius <= 48 && !observedOrDiscouraged.test(clause.slice(0, match.index))) return false;
+        }
+    }
+    return suitableTarget;
 }
 
 const evidence = {
@@ -43,16 +78,42 @@ const evidence = {
     },
 };
 
+// Use a count only if the customer put it immediately before the species name.
+const fishCount = new RegExp(`(?:^|[^\\p{L}\\d.])([1-9]\\d*|عشر[ةه]?|ten|دە)\\s+(?:${goldfish.source})`, "gu");
+function stockingSummary(question: string, litres: number, locale: Locale): string {
+    const counts = [...question.matchAll(fishCount)];
+    const digits = new Intl.NumberFormat(locale, { useGrouping: false, numberingSystem: locale === "ar" ? "arab" : locale === "ckb" ? "arabext" : "latn" });
+    const l = digits.format(litres);
+    if (counts.length !== 1 || /(?:او|الى|احتمال|تقريبا|حوالي)\s*$|\b(?:or|to|about|around)\s*$|یان\s*$/u.test(question.slice(0, counts[0].index))) {
+        if (locale === "en") return `A ${l}-litre tank is too small for goldfish.`;
+        if (locale === "ckb") return `حەوزێکی ${l} لیتری بۆ ماسیی زێڕین زۆر بچووکە.`;
+        return `حوض ${l} لتر ضيّق على الگولد فش.`;
+    }
+    const n = digits.format(Number(counts[0][1]) || 10);
+    if (locale === "en") return `${n} goldfish in ${l} litres is too crowded.`;
+    if (locale === "ckb") return `${n} ماسیی زێڕین لە ${l} لیتر زۆر قەرەباڵغە.`;
+    return `وجود ${n} گولد فش بحوض ${l} لتر يعني المكان ضيّق عليهم.`;
+}
+
 const smallTankFallback = {
-    ar: "هالحجم ضيّق على الگولد فش. خلّي الفلتر والتهوية شغّالين وافحص الأمونيا والنتريت اليوم. إذا ظهر واحد منهن، بدّل جزء من المي بمي معالج وقريب من حرارة الحوض، وأعد الفحص. رتّب إلهم مكان أوسع بفلتر ناضج.",
-    en: "That tank is too small for goldfish. Keep the filter and aeration running and check ammonia and nitrite today. If either is detectable, make a partial change using conditioned water at a similar temperature and retest. Arrange more space with established biological filtration.",
-    ckb: "ئەم حەوزە بۆ ماسیی زێڕین زۆر بچووکە. فلتەر و هەوادان بەکار بهێڵە و ئەمڕۆ ئەمۆنیا و نیتریت بپشکنە. ئەگەر هەریەکیان دۆزرایەوە، بەشێک لە ئاوەکە بە ئاوی بێ کلۆر و کلۆرامین بە هەمان گەرمی بگۆڕە و دووبارە بیپشکنەوە. شوێنێکی گەورەتر بە فلتەری بایۆلۆژیی جێگیر بۆیان دابین بکە.",
+    ar: "خلّي الفلتر والتهوية شغّالين وافحص الأمونيا والنتريت اليوم. إذا ظهر واحد منهن، بدّل جزء من المي بمي معالج من الكلور والكلورامين وقريب من حرارة الحوض، وأعد الفحص. رتّب إلهم مكان أوسع بفلتر ناضج.",
+    en: "Keep the filter and aeration running and check ammonia and nitrite today. If either is detectable, make a partial change using temperature-matched water conditioned for chlorine and chloramine and retest. Arrange more space with established biological filtration.",
+    ckb: "فلتەر و هەوادان بەکار بهێڵە و ئەمڕۆ ئەمۆنیا و نیتریت بپشکنە. ئەگەر هەریەکیان دۆزرایەوە، بەشێک لە ئاوەکە بە ئاوی بێ کلۆر و کلۆرامین بە هەمان گەرمی بگۆڕە و دووبارە بیپشکنەوە. شوێنێکی گەورەتر بە فلتەری بایۆلۆژیی جێگیر بۆیان دابین بکە.",
 };
 const temperatureFallback = {
     ar: "إذا النوع الدقيق بعده مجهول، حوالي 20–22 °م يناسب هواي گولد فش بحوض داخلي. إذا الحرارة مختلفة لا تغيّرها فجأة.",
     en: "Around 20–22 °C suits many indoor goldfish when the variety is unknown. Avoid sudden changes if your current reading differs.",
     ckb: "ئەگەر جۆرەکە دیار نییە، نزیکەی ٢٠–٢٢°س بۆ زۆر ماسیی زێڕینی ناو ماڵ گونجاوە. ئەگەر پلەکە جیاوازە، لەناکاو مەیگۆڕە.",
 };
+
+const currentTemperatureQuestion = {
+    ar: "شكد حرارة المي عندك هسه؟",
+    en: "What’s your water temperature now?",
+    ckb: "پلەی گەرمیی ئاوەکەت ئێستا چەندە؟",
+};
+function hasTemperatureReading(question: string): boolean {
+    return /\d\s*(?:°|درج[ةه]|پلە|degrees?|[cf]\b)|(?:حرار[ةه](?: المي| الماء| الحوض)?|قست|وصلت|هسه|currently|temperature(?: is)?|پلەکە|ئێستا)\s*\d/u.test(question);
+}
 
 export function goldfishCareFor(message: string, history: ChatMessage[], locale: Locale) {
     const q = normalize(message);
@@ -80,7 +141,10 @@ export function goldfishCareFor(message: string, history: ChatMessage[], locale:
     const guidance = [addressHeat && evidence.temperature[locale], addressHousing && evidence.housing[locale]].filter(Boolean).join(" ");
     const sources: string[] = [goldfishHousing, ...(addressHeat ? [fancyGoldfish] : []), ...(addressHousing ? [goldfishHusbandry] : [])];
     // Only offer a customer-facing fallback when a clear, current fact justifies it.
-    const fallbackGuidance = direct && statedSmallTank(q) && !changedSubject.test(q)
-        ? [heat && temperatureFallback[locale], smallTankFallback[locale]].filter(Boolean).join(" ") : undefined;
-    return { guidance, sources, urgent: false, canFallback: !!fallbackGuidance, fallbackGuidance };
+    const capacity = direct && !changedSubject.test(q) ? smallTankLitres(q) : undefined;
+    const fallbackGuidance = capacity !== undefined
+        ? [stockingSummary(q, capacity, locale), heat && temperatureFallback[locale], smallTankFallback[locale],
+            heat && !hasTemperatureReading(q) && !recent.some(hasTemperatureReading) && currentTemperatureQuestion[locale]].filter(Boolean).join(" ") : undefined;
+    const acceptsModelReply = heat && fallbackGuidance ? coversSmallGoldfishTank : undefined;
+    return { guidance, sources, urgent: false, canFallback: !!fallbackGuidance, fallbackGuidance, acceptsModelReply };
 }

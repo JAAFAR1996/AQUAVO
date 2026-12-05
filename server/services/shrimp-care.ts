@@ -92,12 +92,13 @@ const spill = /(?:رشيت|رشيته|طاح|وكع|دخل|ضفت|انكب|سك�
 const deniesSpill = /(?:ما |ماكو |مو |بدون |لم )(?:رشيت|طاح|دخل|ضفت|انكب)|\b(?:not|never) (?:spilled|sprayed|added)\b/u;
 const hazeOutsideWater = /(?:عين|عيون|عدس|كزاز|زجاج|عدسة|غيوم|سماء|\b(?:eyes?|glass|lens|sky)\b|چاو|شووشە)/u;
 
-interface ReviewedCare {
+export interface ReviewedCare {
     guidance: string;
     sources: string[];
     urgent: boolean;
     canFallback: boolean;
     fallbackGuidance?: string;
+    acceptsModelReply?: (answer: string) => boolean;
 }
 
 export function reviewedCareFor(message: string, history: ChatMessage[], locale: Locale): ReviewedCare | undefined {

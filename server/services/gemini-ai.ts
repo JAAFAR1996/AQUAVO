@@ -4,7 +4,7 @@ import { catalogDirectReply, catalogFallbackReply, getCatalogIntent, pricedOffer
 import { getAppliedLearnings } from "./ai-learning-rules.js";
 import { calculateWaterChange, waterChangeMathReply } from "./shrimp-water-math.js";
 import { reviewedPlantCare } from "./shrimp-plant-care.js";
-import { reviewedCareFor } from "./shrimp-care.js";
+import { reviewedCareFor, type ReviewedCare } from "./shrimp-care.js";
 import { reviewedVisualReply } from "./shrimp-visual-guidance.js";
 import { basicCareGuidance, reviewedFallbackText, shrimpQuestionLanguage, storeFactReply, temporaryFailure } from "./shrimp-replies.js";
 import type { Locale } from "../../shared/i18n/locales.js";
@@ -258,11 +258,12 @@ async function* answerTurn(message: string, history: ChatMessage[], context: Cha
     const start = Date.now();
     const locale = context.locale ?? "ar";
     const recent = history.slice(-20);
-    const reviewedCare = reviewedCareFor(message, recent, locale) ?? reviewedPlantCare(message, recent, locale);
+    const reviewedCare: ReviewedCare | undefined = reviewedCareFor(message, recent, locale) ?? reviewedPlantCare(message, recent, locale);
     const visual = reviewedVisualReply(message, recent, locale);
     const evidence = reviewedCare ?? (visual && { guidance: visual.text, sources: visual.sources })
         ?? (!context.fishPatients?.length ? basicCareGuidance(message, recent, locale) : undefined);
     const catalogIntent = getCatalogIntent(message, recent);
+    const reviewModelReply = catalogIntent.kind === "none" && !context.fishPatients?.length ? reviewedCare?.acceptsModelReply : undefined;
     const waterChange = catalogIntent.kind === "none" ? calculateWaterChange(message, recent) : undefined;
     let sources: string[] | undefined;
     let reply = storeFactReply(message, locale);
@@ -316,12 +317,26 @@ async function* answerTurn(message: string, history: ChatMessage[], context: Cha
             reply = "";
             for await (const chunk of generateShrimpReply(messages, stream, generation)) {
                 reply += chunk;
-                emitted = true;
-                yield { type: "chunk", text: chunk };
+                if (!reviewModelReply) {
+                    emitted = true;
+                    yield { type: "chunk", text: chunk };
+                }
             }
             if (!reply.trim()) {
                 stage = "empty_response";
                 throw new Error("Empty assistant response");
+            }
+            if (reviewModelReply && reviewedCare?.fallbackGuidance && !reviewModelReply(reply)) {
+                const answer = reviewedCare.fallbackGuidance;
+                aiMonitor.log({
+                    event: "fallback", level: "warning", success: false, fallbackUsed: true,
+                    errorCode: "shrimp_care_review", model: generation.model, tokenCount: generation.tokenCount,
+                    responseTimeMs: Date.now() - start, userId: context.userId, sessionId: context.sessionId,
+                });
+                yield { type: "chunk", text: answer };
+                await recordReply(message, answer, context, false);
+                yield { type: "done", products, sources, answerSource: "care_reference" };
+                return;
             }
         }
     } catch (error) {

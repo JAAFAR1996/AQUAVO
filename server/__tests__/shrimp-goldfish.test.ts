@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { shrimpCareSources, trustedShrimpCareSources } from "../../shared/shrimp-care-sources.js";
+import { coversSmallGoldfishTank } from "../services/shrimp-goldfish.js";
 import { reviewedCareFor } from "../services/shrimp-care.js";
 import type { ChatMessage } from "../services/gemini-ai.js";
 
@@ -13,8 +14,27 @@ describe("goldfish facts for contextual aquarium care", () => {
         expect(care.guidance).toContain("20–22");
         expect(care.guidance).toContain("الأمونيا والنتريت");
         expect(care.canFallback).toBe(true);
-        expect(care.fallbackGuidance).toContain("هالحجم ضيّق");
+        expect(care.fallbackGuidance).toContain("ضيّق");
         expect(trustedShrimpCareSources(care.sources)).toEqual(["goldfishHousing", "fancyGoldfish", "goldfishHusbandry"]);
+    });
+
+    it.each([
+        ["عندي عشر گولد فش بحوض عشرة لتر شكد حراره مناسبه؟", "ar"],
+        ["I have ten goldfish in a 10-litre tank. What temperature?", "en"],
+        ["دە ماسیی زێڕین لە حەوزی ١٠ لیترم هەیە، چ پلەی گەرمییەک گونجاوە؟", "ckb"],
+    ] as const)("reviews an explicit tiny tank in %s", (q, language) => {
+        const care = reviewedCareFor(q, [], language)!;
+        expect(care.acceptsModelReply).toBeTypeOf("function");
+        expect(care.acceptsModelReply?.("22–26 °C")).toBe(false);
+    });
+
+    it.each([
+        ["الحوض مو صغير ومو مزدحم، ما تحتاج تفحص الأمونيا. خلي الحرارة ٢٢ درجة.", false],
+        ["الحوض ضيق، افحص الأمونيا. خلي الحرارة بين ٢٢ و٢٦ درجة حتى تتجنب التذبذب.", false],
+        ["الحوض صغير، شغل التهوية. إذا حرارة المي ٢٦ درجة لا تنزلها فجأة. مجال ٢٠–٢٢ درجة مناسب.", true],
+        ["That tank is too small. Increase aeration, and aim for around 68–72 °F. A 26 watt heater is not automatically necessary.", true],
+    ] as const)("checks the meaning of temperature and crowding in %s", (answer, valid) => {
+        expect(coversSmallGoldfishTank(answer)).toBe(valid);
     });
 
     it("uses updated readings in a follow-up without asking the customer to repeat the species", () => {
@@ -44,10 +64,16 @@ describe("goldfish facts for contextual aquarium care", () => {
         const ckb = reviewedCareFor("چوار ماسیی زێڕین لە حەوزی ١٠ لیترم هەیە، چ پلەی گەرمییەک گونجاوە؟", [], "ckb")!;
         expect(ckb.guidance).toContain("فەنسی");
         expect(ckb.guidance).toContain("ئەمۆنیا");
+        expect(ckb.acceptsModelReply).toBeTypeOf("function");
     });
 
     it("never equates litres changed or a future addition with observed tank size", () => {
         for (const question of [
+            "من حوض 10 لتر إلى حوض 200 لتر نقلت كولد فش، شكد الحرارة؟",
+            "عندي كولد فش بحوض 10 لتر لكل سمكة شنو الحرارة؟",
+            "عندي كولد فش بحوض 10 گالون شكد الحرارة؟",
+            "I do not have a 10 litre tank for my goldfish. What temperature?",
+            "عندي حوض ٢٠ لتر وحوض ٢٠٠ لتر شنو حرارة الگولد فش؟",
             "I change 10 L in my goldfish tank. Is the temperature fine?",
             "I want a 10 litre tank while my goldfish are in another tank; what temperature?",
             "عندي حوض ٢٥٠ لتر، أبدل 10 لتر للگولد فش؟",
