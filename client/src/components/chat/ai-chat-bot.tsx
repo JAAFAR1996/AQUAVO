@@ -363,6 +363,9 @@ function ChatSession({ openRequest = 0 }: ChatEntryProps) {
     const [input, setInput] = useState("");
     const [isStreaming, setIsStreaming] = useState(false);
     const scrollRef = useRef<HTMLDivElement>(null);
+    const panelRef = useRef<HTMLDivElement>(null);
+    const launcherRef = useRef<HTMLButtonElement>(null);
+    const restoreLauncherFocus = useRef(false);
     const activeStream = useRef<AbortController | null>(null);
     const session = useRef<AbortController | null>(null);
     const pendingFeedback = useRef(new Set<number>());
@@ -374,6 +377,19 @@ function ChatSession({ openRequest = 0 }: ChatEntryProps) {
             setIsOpen(true);
         }
     }, [openRequest]);
+
+    useEffect(() => {
+        if (isOpen) panelRef.current?.focus({ preventScroll: true });
+        else if (restoreLauncherFocus.current) {
+            restoreLauncherFocus.current = false;
+            launcherRef.current?.focus({ preventScroll: true });
+        }
+    }, [isOpen]);
+
+    const closePanel = () => {
+        restoreLauncherFocus.current = true;
+        setIsOpen(false);
+    };
 
     useEffect(() => {
         session.current = new AbortController();
@@ -536,6 +552,7 @@ function ChatSession({ openRequest = 0 }: ChatEntryProps) {
 
             {!isOpen && (
                 <ShrimpLauncher
+                    buttonRef={launcherRef}
                     description={t("ai-chat-bot.s19")}
                     onOpen={() => { setIsOpen(true); setIsMinimized(false); setShowProactiveHint(false); }}
                 />
@@ -545,6 +562,13 @@ function ChatSession({ openRequest = 0 }: ChatEntryProps) {
             <AnimatePresence>
                 {isOpen && (
                     <motion.div
+                        ref={panelRef}
+                        role="dialog"
+                        aria-label={t("ai-chat-bot.s20")}
+                        tabIndex={-1}
+                        onKeyDown={event => {
+                            if (event.key === "Escape" && !event.defaultPrevented) closePanel();
+                        }}
                         initial={{ opacity: 0, y: 20, scale: 0.95 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: 20, scale: 0.95 }}
@@ -598,7 +622,7 @@ function ChatSession({ openRequest = 0 }: ChatEntryProps) {
                                             variant="ghost"
                                             size="icon"
                                             className="h-7 w-7 text-white hover:bg-white/20"
-                                            onClick={() => setIsOpen(false)}
+                                            onClick={closePanel}
                                             aria-label={t("ai-chat-bot.s25")}
                                         >
                                             <X className="w-4 h-4" aria-hidden="true" />

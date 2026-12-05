@@ -26,9 +26,12 @@ test.describe('روبوت المحادثة الذكي - AI Chatbot', () => {
     test('opens, closes and reopens Shrimp from the storefront launcher', async ({ page }) => {
         const launcher = page.getByTestId('shrimp-launcher');
         const composer = page.getByPlaceholder(/اكتب سؤالك/);
-        await launcher.click({ timeout: 5000 });
+        await launcher.focus({ timeout: 5000 });
+        await launcher.press('Enter');
+        await expect(page.getByRole('dialog', { name: /شريمب/ })).toBeFocused();
         await expect(composer).toBeVisible();
-        await page.getByRole('button', { name: 'إغلاق المحادثة' }).click();
+        await page.keyboard.press('Escape');
+        await expect(launcher).toBeFocused();
         await expect(composer).toBeHidden();
         await launcher.click();
         await expect(composer).toBeVisible();
