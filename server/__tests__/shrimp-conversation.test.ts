@@ -6,7 +6,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { localeMiddleware } from "../middleware/locale.js";
 import chatRouter from "../routes/ai.js";
 import { sendMessage, sendMessageStream, type ChatMessage } from "../services/gemini-ai.js";
-import { routineCleaningReply } from "../services/shrimp-replies.js";
+import { shrimpCareSources } from "../../shared/shrimp-care-sources.js";
+import { reviewedFallbackText, routineCleaningReply } from "../services/shrimp-replies.js";
 
 const deps = vi.hoisted(() => ({
     provider: vi.fn(), chat: vi.fn(), stream: vi.fn(), search: vi.fn(), add: vi.fn(), monitor: vi.fn(),
@@ -18,7 +19,7 @@ vi.mock("../services/groq-client.js", () => ({
 vi.mock("../services/ai-monitor.js", () => ({ aiMonitor: { log: deps.monitor, logError: vi.fn() } }));
 vi.mock("../services/ai-tools.js", () => ({ aiToolsExecutor: { searchProducts: deps.search } }));
 vi.mock("../storage/index.js", () => ({ storage: { addToCart: deps.add } }));
-const app = express().use(express.json()).use(localeMiddleware).use("/api/ai", chatRouter);
+const app = express().set("trust proxy", "loopback").use(express.json()).use(localeMiddleware).use("/api/ai", chatRouter);
 
 const product = {
     id: "p1", name: "فلتر YEE", stock: 1, hasVariants: false, slug: "yee-filter", price: "54900",
@@ -32,15 +33,17 @@ beforeEach(() => {
 });
 
 describe("شريمب على مساري المحادثة", () => {
-    it("returns the guide's front-view perspective explanation through the public API", async () => {
+    it("gives the model the verified front-view geometry and returns its own answer through the public API", async () => {
         deps.provider.mockReturnValue(true);
         const result = await request(app).post("/api/ai/chat").send({
             message: "عندي بحوضي صخرتين، وحدة كبيرة ووحدة صغيرة. وين أحط كل وحدة حتى منظر الحوض يبين أعمق من قدّام؟",
         }).expect(200);
-        expect(result.body.data.response).toContain("الكبيرة أقرب");
+        expect(result.body.data.response).toBe("رد من النموذج");
+        const turn = JSON.parse(deps.chat.mock.calls[0][0].at(-1).content);
+        expect(turn.appData.reviewedCare.guidance).toContain("الكبيرة أقرب");
         expect(result.body.data.sources[0]).toContain("aquasabi.de");
         expect(result.body.data.products).toEqual([]);
-        expect(deps.chat).not.toHaveBeenCalled();
+        expect(deps.chat).toHaveBeenCalledTimes(1);
     });
     it("does not report working inference from having a configured key", async () => {
         deps.provider.mockReturnValue(true);
@@ -65,6 +68,7 @@ describe("شريمب على مساري المحادثة", () => {
     ])("answers a delivery-fee question even when store settings cannot be loaded: %s", async (message, expected) => {
         const result = await sendMessage(message);
         expect(result.text).toContain(expected);
+        expect(result.answerSource).toBe("store");
         expect(result.text).not.toMatch(/\d/u);
         expect(deps.chat).not.toHaveBeenCalled();
     });
@@ -81,11 +85,14 @@ describe("شريمب على مساري المحادثة", () => {
     for (const path of ["/chat", "/chat/stream"]) {
         it(`يجيب سؤال التنظيف في ${path} بدون نموذج أو اقتراح شراء`, async () => {
             const res = await request(app).post("/api/ai" + path).send({ message: pair[0].content }).expect(200);
+            const fallback = reviewedFallbackText(routineCleaningReply, "ar");
             if (path.endsWith("stream")) {
-                expect(res.text).toContain(JSON.stringify({ type: "chunk", text: routineCleaningReply }));
-                expect(res.text).toContain('{"type":"done","products":[]}');
+                expect(res.text).toContain(JSON.stringify({ type: "chunk", text: fallback }));
+                expect(res.text).toContain('{"type":"done","products":[],"sources":[');
+                expect(res.text).toContain('"answerSource":"care_reference"');
             } else {
-                expect(res.body.data).toMatchObject({ response: routineCleaningReply, products: [] });
+                expect(res.body.data).toMatchObject({ response: fallback, products: [] });
+                expect(res.body.data.sources[0]).toContain("rspca.org.au");
             }
             expect(deps.chat).not.toHaveBeenCalled();
             expect(deps.stream).not.toHaveBeenCalled();
@@ -118,24 +125,33 @@ describe("شريمب على مساري المحادثة", () => {
         expect(deps.search).not.toHaveBeenCalled();
     });
     it.each([
+        ["شلون أنظف الحوض؟", "مزيل الكلور", "rspca.org.au"],
         ["شنو وظيفة إسفنجة الفلتر وشنو وظيفة حلقات السيراميك بالحوض؟ اشرحلي الفرق بجملتين.", "المسامية", "fluval-aquarium-care-guide"],
         ["ليش المي بالحوض الجديد يصير عكر بعد يومين؟", "الأمونيا والنتريت", "rspca.org.au"],
         ["My fish are gasping at the surface", "increase aeration", "merckvetmanual.com"],
         ["What is the difference between filter sponge and ceramic rings?", "Porous ceramic rings", "fluval-aquarium-care-guide"],
         ["جیاوازی نێوان ئیسفەنج و بازنە سیرامیکییەکان چییە؟", "کوندارەکان", "fluval-aquarium-care-guide"],
-    ])("uses reviewed evidence for the complete standalone question across both transports: %s", async (message, expected, source) => {
+    ])("answers even an exact guide match through the model with the evidence attached: %s", async (message, expected, source) => {
         deps.provider.mockReturnValue(true);
-        deps.chat.mockResolvedValue({ choices: [{ message: { content: "MAX SPEED: all ceramic rings trap debris" } }] });
-        deps.stream.mockImplementation(async function* () { yield "MAX SPEED: all ceramic rings trap debris"; });
+        deps.stream.mockImplementation(async function* () { yield "رد "; yield "من النموذج"; });
         const plain = await sendMessage(message);
-        expect(plain.text).toContain(expected);
-        expect(plain.text).not.toContain("MAX SPEED");
+        expect(plain.text).toBe("رد من النموذج");
+        expect(plain.answerSource).toBe("model");
         expect(plain.sources?.some(url => url.includes(source))).toBe(true);
         const events = [];
         for await (const event of sendMessageStream(message)) events.push(event);
-        expect(events).toEqual([{ type: "chunk", text: plain.text }, { type: "done", products: [], sources: plain.sources }]);
-        expect(deps.chat).not.toHaveBeenCalled();
-        expect(deps.stream).not.toHaveBeenCalled();
+        expect(events).toEqual([
+            { type: "chunk", text: "رد " }, { type: "chunk", text: "من النموذج" },
+            { type: "done", products: [], sources: plain.sources, answerSource: "model" },
+        ]);
+        for (const provider of [deps.chat, deps.stream]) {
+            expect(provider).toHaveBeenCalledTimes(1);
+            const current = JSON.parse(provider.mock.calls[0][0].at(-1).content);
+            expect(current.question).toBe(message);
+            expect(current.appData.reviewedCare.guidance).toContain(expected);
+            expect(current.appData.reviewedCare.sources).toEqual(plain.sources);
+            expect(current.appData.catalog).toBeUndefined();
+        }
         expect(deps.search).not.toHaveBeenCalled();
     });
 
@@ -151,6 +167,73 @@ describe("شريمب على مساري المحادثة", () => {
         expect(turn.appData.reviewedCare.guidance).toContain(guidance);
         expect(turn.appData.reviewedCare.sources.length).toBeGreaterThan(0);
     });
+    it("carries the owner’s cleaning conversation into the ten-litre goldfish question, then quotes only the requested thermometer", async () => {
+        const history: ChatMessage[] = [];
+        const cleaning = "شلون أنظف الحوض؟";
+        const goldfish = "عندي حوض 10 لتروبي 4 كولد فش شنو حرارة مناسبة الة";
+        const careAnswer = "الحوض ضيّق على الأربع. شنو قراءة حرارة المي هسه؟";
+        const cleaningAnswer = "اسحب الوسخ من القاع بصوندة.";
+        const thermometer = { ...product, id: "t2", name: "ميزان حرارة زجاجي", slug: "thermometer", price: "2000", maxPrice: 2000, priceDisplay: "2,000 د.ع" };
+        deps.provider.mockReturnValue(true);
+        deps.stream.mockImplementationOnce(async function* () { yield cleaningAnswer; })
+            .mockImplementationOnce(async function* () { yield careAnswer; });
+        deps.search.mockResolvedValue({ success: true, data: [thermometer] });
+
+        const ask = async (message: string) => {
+            // A separate synthetic shopper keeps this three-turn case within its own normal rate limit.
+            const res = await request(app).post("/api/ai/chat/stream")
+                .set("X-Forwarded-For", "192.0.2.70").send({ message, history }).expect(200);
+            const events = res.text.split("\n").filter(line => line.startsWith("data: {")).map(line => JSON.parse(line.slice(6)));
+            const answer = events.filter(e => e.type === "chunk").map(e => e.text).join("");
+            const done = events.find(e => e.type === "done");
+            expect(done).toBeDefined();
+            history.push({ role: "user", content: message }, { role: "assistant", content: answer });
+            return { answer, done };
+        };
+
+        const first = await ask(cleaning);
+        expect(first.answer).toBe(cleaningAnswer);
+        expect(first.done).toMatchObject({ products: [], answerSource: "model" });
+        const second = await ask(goldfish);
+        expect(second.answer).toBe(careAnswer);
+        const references = [shrimpCareSources.goldfishHousing, shrimpCareSources.fancyGoldfish, shrimpCareSources.goldfishHusbandry];
+        expect(second.done).toMatchObject({ products: [], sources: references, answerSource: "model" });
+        const prompt = deps.stream.mock.calls[1][0];
+        expect(prompt.slice(1, -1)).toEqual(history.slice(0, 2));
+        const current = JSON.parse(prompt.at(-1).content);
+        expect(current.question).toBe(goldfish);
+        expect(current.appData.reviewedCare.sources).toEqual(references);
+        expect(current.appData.reviewedCare.guidance).toContain("الأمونيا والنتريت");
+        expect(current.appData.catalog).toBeUndefined();
+        expect(deps.search).not.toHaveBeenCalled();
+
+        const purchase = await ask("بشكد ميزان حرارة؟");
+        expect(deps.search).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ query: "ميزان حرارة" }));
+        expect(purchase.answer).toContain("2,000");
+        expect(purchase.done).toMatchObject({ answerSource: "store", products: [{ name: thermometer.name }] });
+        expect(purchase.done.sources).toBeUndefined();
+        expect(deps.stream).toHaveBeenCalledTimes(2);
+    });
+
+    it("keeps a customer's correction separate from the assistant's old advice and previous sales pitch", async () => {
+        const history: ChatMessage[] = [
+            { role: "user", content: "عندي حوض ١٠ لتر وبيه ٤ گولد فش" },
+            { role: "assistant", content: "الحرارة المثالية 24–26. عدنا **ميزان حرارة** بـ2,000 دينار." },
+        ];
+        const message = "أقصد ٢٠ لتر مو عشرة. نفس الأربع، يغيّر هالشي نصيحتك؟";
+        deps.provider.mockReturnValue(true);
+        const result = await sendMessage(message, history);
+        expect(result.text).toBe("رد من النموذج");
+        const turns = deps.chat.mock.calls[0][0];
+        expect(turns.slice(1, -1)).toEqual(history);
+        expect(JSON.parse(turns.at(-1).content).question).toBe(message);
+        expect(JSON.parse(turns.at(-1).content).appData.catalog).toBeUndefined();
+        expect(turns[0].content).toContain("آخر تصحيح من الزبون");
+        expect(turns[0].content).toContain("بدون اقتراح شراء");
+        expect(result.products).toEqual([]);
+        expect(deps.search).not.toHaveBeenCalled();
+    });
+
     it("يوصل الكتالوج للنموذج بصورة مستقلة عن نص الزبون", async () => {
         deps.provider.mockReturnValue(true);
         deps.search.mockResolvedValue({ success: true, data: [product] });
@@ -184,6 +267,7 @@ describe("شريمب على مساري المحادثة", () => {
         const plain = await request(app).post("/api/ai/chat").send({ message }).expect(200);
         expect(plain.body.data.products).toEqual([]);
         expect(plain.body.data.response).toContain("الأمونيا والنتريت");
+        expect(plain.body.data.response).toContain("تعذّر الرد المخصص");
         const stream = await request(app).post("/api/ai/chat/stream").send({ message }).expect(200);
         expect(stream.text).toContain(JSON.stringify({ type: "chunk", text: plain.body.data.response }));
         expect(stream.text).toContain('"type":"done","products":[]');

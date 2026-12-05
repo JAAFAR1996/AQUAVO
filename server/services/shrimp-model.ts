@@ -32,8 +32,9 @@ export async function* generateShrimpReply(messages: ChatMessage[], stream: bool
         signal.throwIfAborted();
         generation.model = model;
         const options = {
-            model, temperature: 0.35, maxTokens: 1024,
-            reasoning: { reasoning_effort: "low" as const, include_reasoning: false },
+            // Groq counts reasoning and the customer-visible answer against this same cap.
+            model, temperature: 0.35, maxTokens: 2048,
+            reasoning: { reasoning_effort: "medium" as const, include_reasoning: false },
             request: { signal, maxRetries: 0 },
             timeoutMs: Math.max(1, deadline - Date.now()),
             requireStop: true,

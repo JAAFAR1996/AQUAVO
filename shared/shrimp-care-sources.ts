@@ -1,4 +1,7 @@
 export const shrimpCareSources = {
+    goldfishHousing: "https://kb.rspca.org.au/categories/companion-animals/fish/how-should-i-care-for-my-goldfish",
+    fancyGoldfish: "https://ornamentalfish.org/what-we-do/advice-information/care-sheets/caresheets-coldwater-fish/how-to-look-after-fancy-goldfish/",
+    goldfishHusbandry: "https://ornamentalfish.org/what-we-do/advice-information/care-sheets/caresheets-coldwater-fish/how-to-look-after-goldfish-in-an-aquarium-fishtank/",
     filterMedia: "https://fluvalaquatics.com/careguides/fluval-aquarium-care-guide.pdf#page=12",
     depthPerspective: "https://www.aquasabi.de/aquascaping-wiki-en_aquascaping_creating-a-three-dimensional-layout-with-a-pronounced-sense-of-depth",
     phoneCamera: "https://www.samsung.com/ae/support/mobile-devices/how-to-use-the-cameras-pro-mode-on-samsung-galaxy-phones/",

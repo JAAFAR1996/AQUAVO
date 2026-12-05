@@ -33,3 +33,19 @@ it("finds a model stored only in option SKU and checks that exact option's stock
     expect(await search("XY-18")).toEqual([]);
     expect(await search("XY-2835")).toEqual([]);
 });
+
+it("checks only real thermometers when a shopper explicitly asks to buy one after the goldfish discussion", async () => {
+    const question = "عندي حوض 10 لتروبي 4 كولد فش شنو حرارة مناسبة الة";
+    expect(getCatalogIntent(question).kind).toBe("none");
+    const intent = getCatalogIntent("زين أريد أشتري ميزان حرارة، شنو عدكم؟", [
+        { role: "user", content: question }, { role: "assistant", content: "راقب حرارة المي وجودته." },
+    ]);
+    if (intent.kind !== "search") throw new Error("Expected a thermometer lookup");
+    await pg.exec(`INSERT INTO products (id,name,slug,category,currency,price,stock,has_variants) VALUES
+        ('thermometer','ميزان حرارة زجاجي للأحواض','glass-thermometer','الفحص والمراقبة','IQD',2000,2,false),
+        ('cotton','قطن فلترة أبيض للأحواض','aquarium-filter-floss','فلترة','IQD',4498,5,false),
+        ('aquarium','حوض فائق الشفافية بدون إطار','ultra-clear-tank','أحواض','IQD',48400,3,false),
+        ('siphon','سيفون تنظيف الحوض وتغيير الماء','aquarium-siphon','تنظيف','IQD',6500,5,false)`);
+    const result = await new AIToolsExecutor().searchProducts(intent.request);
+    expect(result.data?.map(item => [item.id, item.price])).toEqual([["thermometer", "2000"]]);
+});

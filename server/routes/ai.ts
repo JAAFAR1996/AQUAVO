@@ -117,6 +117,7 @@ router.post("/chat", aiRateLimiter, async (req: Request, res: Response) => {
             ...(result.unavailable ? { error: result.text } : {}),
             data: {
                 response: result.text,
+                answerSource: result.answerSource,
                 products: allProducts.map(p => publicCard(p, req.locale)),
                 ...(result.sources?.length && { sources: result.sources }),
                 cartAction: result.cartAction,

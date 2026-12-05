@@ -978,6 +978,9 @@
   },
   "ai-chat-bot": {
     "careSources": {
+      "goldfishHousing": "Goldfish housing and water quality (RSPCA Australia)",
+      "fancyGoldfish": "Fancy goldfish temperature (OATA)",
+      "goldfishHusbandry": "Adult goldfish housing (OATA)",
       "filterMedia": "Foam and ceramic filter media (Fluval care guide, PDF)",
       "depthPerspective": "Creating depth in an aquascape (Aquasabi)",
       "phoneCamera": "Manual phone camera settings (Samsung)",

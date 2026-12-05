@@ -1,4 +1,5 @@
 import type { Locale } from "../../shared/i18n/locales.js";
+import { shrimpCareSources } from "../../shared/shrimp-care-sources.js";
 import type { ChatMessage } from "./gemini-ai.js";
 
 // Established freshwater tanks. RSPCA Australia, "Why is water quality important
@@ -13,7 +14,22 @@ function normalizeQuestion(text: string): string {
         .replace(/[إأآ]/gu, "ا").replace(/[؟?!.،]+$/gu, "").trim().replace(/\s+/gu, " ");
 }
 
-export function directShrimpReply(message: string, history: ChatMessage[], locale: Locale): string | undefined {
+export function shrimpQuestionLanguage(text: string, fallback: Locale): Locale {
+    if (/[ەێڕۆڵ]/u.test(text)) return "ckb";
+    if (/[\u0621-\u064aچگ]/u.test(text)) return "ar";
+    return /[a-z]{3}/i.test(text) ? "en" : fallback;
+}
+
+export function reviewedFallbackText(guidance: string, locale: Locale): string {
+    const notice = {
+        ar: "تعذّر الرد المخصص هسه. هذي إرشادات من دليل شريمب.",
+        en: "A personalized reply is temporarily unavailable. This guidance is from Shrimp’s reference guide.",
+        ckb: "ئێستا وەڵامی تایبەت بە دۆخی تۆ بەردەست نییە. ئەم ڕێنماییە لە ڕێبەری شریمپەوەیە.",
+    };
+    return guidance + "\n\n" + notice[locale];
+}
+
+export function storeFactReply(message: string, locale: Locale): string | undefined {
     const question = normalizeQuestion(message.trim()).toLowerCase();
     // Match the whole request so "food for live fish" and fish-care questions
     // still reach the catalog or the care assistant, respectively.
@@ -30,22 +46,34 @@ export function directShrimpReply(message: string, history: ChatMessage[], local
     if (/^(?:شنو اسمك|منو انت|شسمك|انت منو)$/u.test(question)) {
         return "آني شريمب، مساعد AQUAVO الذكي. أساعدك بالعناية بحوضك واختيار التجهيز المناسب إله.";
     }
+}
+
+export function basicCareGuidance(message: string, history: ChatMessage[], locale: Locale) {
+    if (locale !== "ar") return;
+    const question = normalizeQuestion(message).toLowerCase();
     const firstQuestion = history.every(m => m.role !== "user" || /^(?:هلا|مرحبا|السلام عليكم)$/u.test(normalizeQuestion(m.content)));
     if (firstQuestion && question === "شلون اختار فلتر لحوضي") {
-        return "اختار فلتر مجال حجم الحوض المكتوب بمواصفاته يشمل حوضك، وانتبه لقوة التيار خصوصاً إذا عندك فايتر أو صغار. شكد حجم حوضك باللتر؟";
+        return {
+            guidance: "اختار فلتر مجال حجم الحوض المكتوب بمواصفاته يشمل حوضك، وانتبه لقوة التيار خصوصاً إذا عندك فايتر أو صغار. شكد حجم حوضك باللتر؟",
+            sources: [],
+        };
     }
     // A previously mentioned marine tank, new setup, or sick fish can change
     // the answer. Leave conversations with substantive context to the model.
     if (routineCleaningQuestion.test(question) && firstQuestion) {
-        return routineCleaningReply;
+        return { guidance: routineCleaningReply, sources: [shrimpCareSources.waterQuality] };
     }
     // Only convert a volume in an explicit follow-up to our own one-fifth advice.
-    if (history.at(-1)?.role === "assistant" && history.at(-1)?.content === routineCleaningReply) {
+    const last = history.at(-1);
+    if (last?.role === "assistant" && (last.content === routineCleaningReply || last.content === reviewedFallbackText(routineCleaningReply, "ar"))) {
         const digits = question.replace(/[٠-٩]/gu, c => String(c.charCodeAt(0) - 0x660));
         const volume = digits.match(/^(?:حوضي |حجمه |حجم حوضي )?(\d{1,5}(?:[.٫]\d+)?)\s*لتر(?:[ ،,]*(?:شكد|كم) (?:ابدل|اغير|اسحب)(?: منه)?)?$/u);
         if (volume) {
             const litres = Number(volume[1].replace("٫", "."));
-            if (litres > 0) return `إذا كمية المي الفعلية بحوضك ${litres} لتر، خُمسها تقريباً ${Number((litres / 5).toFixed(2))} لتر بكل تبديل أسبوعي.`;
+            if (litres > 0) return {
+                guidance: `إذا كمية المي الفعلية بحوضك ${litres} لتر، خُمسها تقريباً ${Number((litres / 5).toFixed(2))} لتر بكل تبديل أسبوعي.`,
+                sources: [shrimpCareSources.waterQuality],
+            };
         }
     }
 }

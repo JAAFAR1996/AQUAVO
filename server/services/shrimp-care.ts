@@ -1,7 +1,9 @@
 import type { Locale } from "../../shared/i18n/locales.js";
 import { shrimpCareSources } from "../../shared/shrimp-care-sources.js";
-import { filterMediaDefinition, filterMediaGuidance } from "./shrimp-replies.js";
+import { filterMediaDefinition, filterMediaGuidance, shrimpQuestionLanguage } from "./shrimp-replies.js";
 import type { ChatMessage } from "./gemini-ai.js";
+
+import { goldfishCareFor } from "./shrimp-goldfish.js";
 
 const { waterQuality, environmentalHazards, powerOutages, waterClarity } = shrimpCareSources;
 
@@ -66,32 +68,21 @@ const spill = /(?:رشيت|رشيته|طاح|وكع|دخل|ضفت|انكب|سك�
 const deniesSpill = /(?:ما |ماكو |مو |بدون |لم )(?:رشيت|طاح|دخل|ضفت|انكب)|\b(?:not|never) (?:spilled|sprayed|added)\b/u;
 const hazeOutsideWater = /(?:عين|عيون|عدس|كزاز|زجاج|عدسة|غيوم|سماء|\b(?:eyes?|glass|lens|sky)\b|چاو|شووشە)/u;
 
-// Positive vocabulary deliberately describes only the basic symptom. Any extra
-// detail (measurements, species, additives or a second question) needs the model.
-const simpleCareWords = new Set((
-    "ليش ليشما شنو سبب ليه لماذا كيف شلون يصير صار صارت يكون يبدو دا هسه المي ماي الماي مي مية الماء مياه ميه حوض حوضي الحوض بحوضي بالحوض حوضنا الجديد جديدة جديد الجديدة مال من بعد يوم يومين ايام كم التعبية تشغيله شوي فجاة بيه " +
-    "عكر عكره عكرة متعكر معكر متكدر غبش مغبش مغوش اخضر خضراء اخضر فاتح ابيض مثل الحليب " +
-    "السمك السمچ سمك سمچ سمكي سمچي اسماكي الاسماك السمكة سمكتي سمچتي يلهث تلهث دا تتنفس يتنفس بسرعة دائما باستمرار بسطح سطح السطح عالسطح فوگ فوق يصعد تطلع يطلع ويفتح وتفتح حلكه حلگها فمها شسوي " +
-    "why how what causes makes is are do does did my the of a an tank aquarium water in new suddenly turn go looks look so cloudy murky milky green white after day days two fish at surface gasping gasp breathing fast repeatedly " +
-    "بۆچی چۆن ئاوی ئاوەکە حەوز حەوزی حەوزەکەم حەوزەکە نوێ نوێیەکەم لێڵ بووە دەبێت ماوەی چەند ڕۆژ ڕۆژێک ماسی ماسییەکان لە ڕووی ئاو بە زەحمەت هەناسە دەدەن"
-).split(/\s+/u));
-
-function hasPriorDetails(history: ChatMessage[]): boolean {
-    return history.some(turn => turn.role === "user"
-        && !/^(?:هلا|مرحبا|السلام عليكم|hi|hello|hey|سڵاو)[!؟?.،\s]*$/u.test(normalize(turn.content).trim()));
+interface ReviewedCare {
+    guidance: string;
+    sources: string[];
+    urgent: boolean;
+    canFallback: boolean;
+    fallbackGuidance?: string;
 }
 
-function simpleSymptom(text: string): boolean {
-    return text.replace(/[?!؟.,،]/gu, " ").trim().split(/\s+/u).every(word => simpleCareWords.has(word));
-}
-
-export function reviewedCareFor(message: string, history: ChatMessage[], locale: Locale) {
+export function reviewedCareFor(message: string, history: ChatMessage[], locale: Locale): ReviewedCare | undefined {
     const text = normalize(message);
     const previous = history.filter(turn => turn.role === "user").at(-1);
     const lastQuestion = normalize(previous?.content ?? "");
-    const aquariumContext = aquarium.test(text) || (aquarium.test(lastQuestion) && /^(?:المي|الماء|السم[كچ]|the water|they |it |ئاوەکە|ماسییەکان)/u.test(text));
-    const responseLanguage: Locale = /[ەێڕۆڵ]/u.test(message) ? "ckb"
-        : /[\u0621-\u064aچگ]/u.test(message) ? "ar" : /[a-z]{3}/u.test(text) ? "en" : locale;
+    const responseLanguage = shrimpQuestionLanguage(message, shrimpQuestionLanguage(lastQuestion, locale));
+    const speciesCare = goldfishCareFor(message, history, responseLanguage);
+    const aquariumContext = !!speciesCare || aquarium.test(text) || (aquarium.test(lastQuestion) && /^(?:المي|الماء|السم[كچ]|the water|they |it |ئاوەکە|ماسییەکان)/u.test(text));
     const definition = filterMediaDefinition(message, responseLanguage);
     const ceramic = /سيراميك|سیرامیک|ceramic rings/u.test(text);
     const mediaTopic = ceramic && (aquariumContext || /اسفنج|ئیسفەنج|سفەنج|sponge|filter foam|حلقات السيراميك/u.test(text));
@@ -105,12 +96,11 @@ export function reviewedCareFor(message: string, history: ChatMessage[], locale:
         : ((outage.test(text) && !deniesOutage.test(text)) || outageFollowup) ? "outage"
         : cloudy.test(text) && !deniesCloudiness.test(text) && !hazeOutsideWater.test(text) && !unusualHazard.test(text) ? "cloudy" : undefined;
     if (!topic) {
-        if (!definition && !mediaTopic) return;
+        if (!definition && !mediaTopic) return speciesCare;
         return {
             guidance: definition ?? filterMediaGuidance(responseLanguage),
             sources: [waterQuality, shrimpCareSources.filterMedia],
             urgent: false,
-            standalone: !!definition && !hasPriorDetails(history),
             canFallback: !!definition,
         };
     }
@@ -120,8 +110,10 @@ export function reviewedCareFor(message: string, history: ChatMessage[], locale:
         guidance = cloudyAppearance[colour][responseLanguage] + " " + guidance;
     }
     return {
-        guidance, sources: care[topic].sources, urgent: topic === "emergency" || topic === "gasping",
-        standalone: (topic === "cloudy" || topic === "gasping") && !hasPriorDetails(history) && simpleSymptom(text),
+        guidance: speciesCare ? guidance + " " + speciesCare.guidance : guidance,
+        sources: [...new Set<string>([...care[topic].sources, ...(speciesCare?.sources ?? [])])],
+        urgent: topic === "emergency" || topic === "gasping",
         canFallback: true,
+        fallbackGuidance: guidance,
     };
 }

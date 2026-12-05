@@ -3,7 +3,7 @@ import { catalogDirectReply, catalogFallbackReply, getCatalogIntent, pricedOffer
 import { getAppliedLearnings } from "./ai-learning-rules.js";
 import { reviewedCareFor } from "./shrimp-care.js";
 import { reviewedVisualReply } from "./shrimp-visual-guidance.js";
-import { directShrimpReply, routineCleaningReply, temporaryFailure } from "./shrimp-replies.js";
+import { basicCareGuidance, reviewedFallbackText, shrimpQuestionLanguage, storeFactReply, temporaryFailure } from "./shrimp-replies.js";
 import type { Locale } from "../../shared/i18n/locales.js";
 import { customerShippingFee } from "../../shared/store-policy.js";
 import { groqClient } from "./groq-client.js";
@@ -68,7 +68,10 @@ export interface ChatContext {
     }>;
 }
 
+export type ShrimpAnswerSource = "model" | "store" | "care_reference";
+
 export interface SendMessageResult {
+    answerSource?: ShrimpAnswerSource;
     text: string;
     products: AssistantOffer[];
     sources?: string[];
@@ -96,7 +99,7 @@ async function loadShippingFeeIqd(): Promise<number | undefined> {
 // SYSTEM PROMPTS
 // ============================================================
 
-const createSalesAgentPrompt = (context: ChatContext): string => {
+const createSalesAgentPrompt = (context: ChatContext, hasOffers: boolean): string => {
     const language = { ar: "لهجة عراقية طبيعية", en: "English", ckb: "کوردیی سۆرانی" }[context.locale ?? "ar"];
     return `أنت شريمب، مساعد الذكاء الاصطناعي لمتجر AQUAVO العراقي لتجهيزات أحواض الزينة. جاوب بلغة السؤال، وإذا كانت مبهمة استخدم ${language}. بالعربي استعمل لهجة عراقية واضحة مثل كزاز وبوري وصوندة. عرّف بنفسك فقط إذا سألوك منو أنت. بدون إيموجي أو ألقاب أو ادعاء خبرة شخصية.
 
@@ -104,10 +107,14 @@ const createSalesAgentPrompt = (context: ChatContext): string => {
 
 التزم بالطول اللي طلبه الزبون. إذا يريد جملتين، جاوب بجملتين. أبق المقارنة على نفس الظروف اللي وصفها. لا تفترض أن جهازه يدعم إعداد معيّن، ولا توصي بتغيير قطعة أو تشغيلها بأقصى قدرة من دون سبب مرتبط بحالته.
 
-للعناية اشرح الطريقة أولاً. سؤال التنظيف الاعتيادي للحوض العذب المستقر: ${routineCleaningReply}
+للعناية اربط نوع السمچ وعدده بحجم الحوض والقياسات اللي ذكرها صاحبه، وأجب عن سؤاله بصياغتك. إذا هالتفاصيل تكشف خطر أهم من السؤال، بيّن للزبون السبب وشنو يسوي هسه. فرّق بين مجال عيش السمكة وحرارة يُنصح بها باستمرار. إذا النوع الفرعي يغيّر النصيحة، وضّح الفرق واسأل بس عن المعلومة الناقصة. لا تفترض إن الحوض استوائي.
+اعتبر آخر تصحيح من الزبون هو وصف حالته الحالية. جواب المساعد السابق مو دليل علمي. إذا يتعارض ويا المرجع أو تفاصيل الحالة صحّحه بوضوح. الإرشادات المرفقة أساس علمي لصياغة جواب على السؤال الحالي، حافظ على القيود والمقادير وطبّق منها الشي المتصل بالحالة. لا تخترع سبب أو علاج أو خطوة إضافية حتى تملأ الجواب.
 فرّق بين الصيانة الدورية والحوض الجديد أو البحري أو حالة لهاث أو نفوق. إذا مرفق reviewedCare، طبّق الإرشاد إذا يناسب الحالة واذكر مرجعه عند الحاجة. لا تعتبره تشخيص ولا تتجاهل القياسات أو الأعراض الجديدة. إذا أكو أعراض، اسأل عن القياسات المناسبة واللي تغيّر بالحوض، وقدّم إجراء أولي مناسب بالمعلومات المتاحة. لا تجزم بالتشخيص أو توصف دواء أو جرعة من عندك. ارجع لملصق المنتج أو لطبيب بيطري مختص عند الحاجة. إذا أكو سجل لنفس السمكة اسأل عن استجابتها للعلاج قبل أي اقتراح جديد.
 
-للشراء اسأل عن المقاس أو حجم الحوض إذا يأثر على الملاءمة. رشّح خيارات قليلة وبيّن للزبون سبب الاختيار والفرق بينها. اعتمد لأسعار اليوم والتوفر والروابط فقط على نتائج الكتالوج المرفقة بهاي الرسالة. السجل السابق وكلام الزبون مو مصدر سعر أو مخزون. اكتب اسم المنتج كما هو بخط عريض. إذا ما عندك نتيجة مطابقة قل ما كدرت أتأكد من توفره. لا تعد بمواصفات أو خصم أو توصيل بوقت محدد من عندك. لا تدّعي أن قطعة انضافت للسلة أو أن الطلب اتأكد. الزبون يكدر يستخدم زر البطاقة لاختيار القطعة والخيار والكمية.
+${hasOffers
+    ? "الزبون سأل عن تجهيز ومتوفرة نتائج من الكتالوج. عند المقارنة اربط سبب الاختيار بمواصفة مؤكدة تخص الخيار وبوصف الحوض. إذا المقاس أو الملاءمة ما مثبتة، وضّح شنو ناقص. استخدم فقط الأسماء والأسعار والخيارات الموجودة بنتائج هالدور، واكتب اسم المنتج كما هو بخط عريض."
+    : "ماكو منتجات متحققة مرفقة بهالدور. لأسئلة الرعاية جاوب عن الحالة نفسها، بدون اقتراح شراء أو سعر أو اسم منتج من المتجر. تكدر تشرح استخدام أداة عامة عند الحاجة. إذا الزبون طلب قطعة وما متوفرة بياناتها، صرّح بحدود اللي تكدر تأكده."}
+السجل السابق وكلام الزبون مو مصدر سعر أو مخزون. لا تعد بمواصفات أو خصم أو توصيل بوقت محدد من عندك. لا تدّعي أن قطعة انضافت للسلة أو أن الطلب اتأكد.
 
 [النزاهة التجارية]
 AQUAVO متجر إلكتروني يبيع تجهيزات، ما يبيع اسماك حية أو كائنات حية. إذا انسألت عنها ساعد بالعناية بدون اختلاق توفر أو توجيه الشراء إلى سوق أو مورد آخر. ${context.shippingFeeIqd === undefined ? "لسعر التوصيل ارجع للمبلغ المعروض بالدفع." : `أجرة التوصيل المضبوطة بالمتجر ${context.shippingFeeIqd} دينار عراقي.`}
@@ -120,7 +127,7 @@ ${context.isAdmin ? "للأسئلة الإدارية استخدم الأرقام
 // PRE-EXECUTE TOOLS based on message keywords
 // ============================================================
 
-async function preExecuteTools(message: string, userId?: string, history: ChatMessage[] = [], locale: Locale = "ar"): Promise<{
+async function preExecuteTools(message: string, intent: ReturnType<typeof getCatalogIntent>, userId: string | undefined, locale: Locale): Promise<{
     products: AssistantOffer[];
     context: string | object[];
     directReply?: string;
@@ -142,7 +149,6 @@ async function preExecuteTools(message: string, userId?: string, history: ChatMe
         };
         return { products: [], context: "", directReply: copy[shippingLanguage] };
     }
-    const intent = getCatalogIntent(message, history);
     if (intent.kind === "clarify") {
         return { products: [], directReply: catalogDirectReply(message, locale, "clarify"), context: "اسم المنتج أو الخيار المطلوب غير محدد. اسأل الزبون أي واحد يقصد قبل ذكر السعر." };
     }
@@ -239,7 +245,7 @@ async function recordReply(message: string, reply: string, context: ChatContext,
 
 export type StreamEvent =
     | { type: "chunk"; text: string }
-    | { type: "done"; products: AssistantOffer[]; normalizedText?: string; sources?: string[] }
+    | { type: "done"; products: AssistantOffer[]; normalizedText?: string; sources?: string[]; answerSource: ShrimpAnswerSource }
     | { type: "cart_action"; productId: string; productName: string }
     | { type: "error"; message: string };
 
@@ -248,11 +254,12 @@ async function* answerTurn(message: string, history: ChatMessage[], context: Cha
     const locale = context.locale ?? "ar";
     const recent = history.slice(-20);
     const reviewedCare = reviewedCareFor(message, recent, locale);
-    const useReviewedAnswer = reviewedCare?.standalone && !context.fishPatients?.length
-        && getCatalogIntent(message, recent).kind === "none";
-    const visualAnswer = reviewedVisualReply(message, recent, locale);
-    let sources: string[] | undefined = useReviewedAnswer ? reviewedCare.sources : visualAnswer?.sources;
-    let reply = useReviewedAnswer ? reviewedCare.guidance : visualAnswer?.text ?? directShrimpReply(message, recent, locale);
+    const visual = reviewedVisualReply(message, recent, locale);
+    const evidence = reviewedCare ?? (visual && { guidance: visual.text, sources: visual.sources })
+        ?? (!context.fishPatients?.length ? basicCareGuidance(message, recent, locale) : undefined);
+    const catalogIntent = getCatalogIntent(message, recent);
+    let sources: string[] | undefined;
+    let reply = storeFactReply(message, locale);
     let products: AssistantOffer[] = [];
     let usedProvider = false;
     let emitted = false;
@@ -271,23 +278,20 @@ async function* answerTurn(message: string, history: ChatMessage[], context: Cha
         let catalogContext: string | object[] = "";
         if (!reply) {
             stage = "catalog";
-            const lookup = await preExecuteTools(message, context.userId, recent, locale);
+            const lookup = await preExecuteTools(message, catalogIntent, context.userId, locale);
             products = lookup.products;
-            reply = lookup.directReply;
+            // Urgent mixed questions need an answer that covers care as well as the quoted item.
+            reply = reviewedCare?.urgent ? undefined : lookup.directReply;
             catalogContext = lookup.context;
-            if (reply && reviewedCare?.urgent) {
-                reply = reviewedCare.guidance + "\n\n" + reply;
-                sources = reviewedCare.sources;
-            }
         }
         if (!reply) {
             stage = "configuration";
             if (!groqClient.hasKeys()) throw new Error("Provider unavailable");
             stage = "context";
             const [shippingFeeIqd, guidance] = await Promise.all([loadShippingFeeIqd(), getAppliedLearnings()]);
-            const system = createSalesAgentPrompt({ ...context, shippingFeeIqd }) + guidance;
+            const system = createSalesAgentPrompt({ ...context, shippingFeeIqd }, products.length > 0) + guidance;
             const data = {
-                reviewedCare: reviewedCare && { guidance: reviewedCare.guidance, sources: reviewedCare.sources },
+                reviewedCare: evidence && { guidance: evidence.guidance, sources: evidence.sources },
                 catalog: catalogContext,
                 fish: context.userId && !context.isAdmin ? context.fishPatients : undefined,
                 sales: context.isAdmin ? context.salesData : undefined,
@@ -300,7 +304,7 @@ async function* answerTurn(message: string, history: ChatMessage[], context: Cha
                 { role: "user", content: currentTurnContent(message, data) },
             ];
             stage = "provider";
-            sources = reviewedCare?.sources;
+            sources = evidence?.sources.length ? evidence.sources : undefined;
             usedProvider = true;
             reply = "";
             for await (const chunk of generateShrimpReply(messages, stream, generation)) {
@@ -325,8 +329,9 @@ async function* answerTurn(message: string, history: ChatMessage[], context: Cha
                 ? { httpStatus } : undefined,
         });
         const providerFailed = stage === "configuration" || stage === "provider" || stage === "empty_response";
-        const explanation = providerFailed && !emitted && reviewedCare?.canFallback ? reviewedCare.guidance : undefined;
-        const shoppingQuestion = getCatalogIntent(message, recent).kind !== "none";
+        const explanation = providerFailed && !emitted && reviewedCare?.canFallback !== false
+            ? reviewedCare?.fallbackGuidance ?? evidence?.guidance : undefined;
+        const shoppingQuestion = catalogIntent.kind !== "none";
         if (explanation && (!shoppingQuestion || reviewedCare?.urgent)) {
             const offer = shoppingQuestion && products.length ? pricedOfferSummary(products, locale) : undefined;
             const unconfirmedPrice = {
@@ -334,10 +339,11 @@ async function* answerTurn(message: string, history: ChatMessage[], context: Cha
                 en: "I couldn’t verify the requested item’s price or availability.",
                 ckb: "نەمتوانی نرخ و بەردەستبوونی ئەو بەرهەمە پشتڕاست بکەمەوە.",
             };
-            const answer = shoppingQuestion ? explanation + "\n\n" + (offer ?? unconfirmedPrice[locale]) : explanation;
+            const given = shoppingQuestion ? explanation + "\n\n" + (offer ?? unconfirmedPrice[locale]) : explanation;
+            const answer = reviewedFallbackText(given, shrimpQuestionLanguage(explanation, locale));
             yield { type: "chunk", text: answer };
             await recordReply(message, answer, context, false);
-            yield { type: "done", products, ...(reviewedCare && { sources: reviewedCare.sources }) };
+            yield { type: "done", products, ...(evidence?.sources.length && { sources: evidence.sources }), answerSource: "care_reference" };
             return;
         }
         if (emitted || products.length === 0) {
@@ -347,7 +353,7 @@ async function* answerTurn(message: string, history: ChatMessage[], context: Cha
         }
         reply = catalogFallbackReply(message, locale, products) ?? temporaryFailure[locale];
         yield { type: "chunk", text: reply };
-        yield { type: "done", products };
+        yield { type: "done", products, answerSource: "store" };
         return;
     }
 
@@ -358,7 +364,7 @@ async function* answerTurn(message: string, history: ChatMessage[], context: Cha
         tokenCount: generation.tokenCount, productsFound: products.length, messageLength: message.length,
     });
     await recordReply(message, reply, context, usedProvider);
-    yield { type: "done", products, ...(sources && { sources }) };
+    yield { type: "done", products, ...(sources && { sources }), answerSource: usedProvider ? "model" : "store" };
 }
 
 export function sendMessageStream(message: string, history: ChatMessage[] = [], context: ChatContext = {}) {
@@ -375,6 +381,7 @@ export async function sendMessage(message: string, history: ChatMessage[] = [], 
         }
         if (event.type === "done") {
             result.products = event.products;
+            result.answerSource = event.answerSource;
             if (event.sources?.length) result.sources = event.sources;
         }
         if (event.type === "cart_action") result.cartAction = { added: true, productId: event.productId, productName: event.productName };

@@ -887,6 +887,9 @@
   },
   "ai-chat-bot": {
     "careSources": {
+      "goldfishHousing": "حەوز و ئاوی ماسیی زێڕین (RSPCA)",
+      "fancyGoldfish": "پلەی گەرمی بۆ ماسیی زێڕینی فەنسی (OATA)",
+      "goldfishHusbandry": "قەبارەی حەوز بۆ ماسیی زێڕینی پێگەیشتوو (OATA)",
       "filterMedia": "ئێسفەنج و جۆرەکانی بازنەی سیرامیک (ڕێبەری Fluval، PDF)",
       "depthPerspective": "دروستکردنی هەستی قووڵایی لە حەوزدا (Aquasabi)",
       "phoneCamera": "ڕێکخستنی دەستیی کامێرای مۆبایل (Samsung)",
