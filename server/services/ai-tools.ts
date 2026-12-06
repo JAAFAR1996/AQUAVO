@@ -9,7 +9,7 @@ import { eq, ilike, and, or, desc, isNull, sql } from "drizzle-orm";
 // Canonical money primitives — the AI must never quote a figure derived by a
 // local formula. `toMoney` replaces scattered parseFloat() on price columns
 // (NaN-safe); `orderCollectedAmount` is the ONE "what the customer paid" rule.
-import { catalogAliases, isCatalogModelCode, toAssistantOffer, type AssistantOffer, type CatalogRequest } from "./assistant-catalog.js";
+import { catalogAliases, isCatalogModelCode, matchesCatalogFamily, toAssistantOffer, type UnavailableOption, type AssistantOffer, type CatalogRequest } from "./assistant-catalog.js";
 import { toMoney, orderCollectedAmount } from "../../shared/order-financials.js";
 
 // ============================================================
@@ -128,9 +128,23 @@ const catalogFields = {
 export class AIToolsExecutor {
     private db = getDb();
 
-    async searchProducts(params: CatalogRequest & { category?: string; brand?: string; limit?: number }) {
+    async searchProducts(params: CatalogRequest & { category?: string; brand?: string; limit?: number; publishedTitle?: string }) {
         try {
             if (!this.db) return { success: false, error: "Database not available" };
+            if (params.publishedTitle) {
+                const rows = await this.db.select(catalogFields).from(schema.products).where(and(
+                    isNull(schema.products.deletedAt), eq(schema.products.name, params.publishedTitle),
+                )).limit(2);
+                // Do not silently select between different listings with an identical public title.
+                if (rows.length === 1 && rows[0].currency === "IQD" && rows[0].slug) {
+                    const row = rows[0];
+                    const offer = toAssistantOffer(row, { query: row.name });
+                    const options = row.hasVariants ? (row.variants ?? []).filter(v => v && !v.isArchived) : [row];
+                    const soldOut = options.length > 0 && options.every(option => option.stock === 0);
+                    return { success: true, data: offer ? [offer] : [], count: offer ? 1 : 0,
+                        exactTitle: { name: row.name, soldOut } };
+                }
+            }
             const limit = Math.min(12, Math.max(1, params.limit ?? 6));
             const pattern = (term: string) => "%" + term.replace(/[\\%_]/g, "\\$&") + "%";
             const where = and(
@@ -154,19 +168,21 @@ export class AIToolsExecutor {
             // Filter before limiting: a highly rated but sold-out row or an archived
             // variant must never hide a lower-ranked purchasable option.
             const offers: AssistantOffer[] = [];
+            const unavailable: UnavailableOption[] = [];
             const pageSize = 48;
             for (let offset = 0; ; offset += pageSize) {
                 const rows = await this.db.select(catalogFields).from(schema.products).where(where)
                     .orderBy(desc(schema.products.rating), schema.products.id).limit(pageSize).offset(offset);
                 for (const row of rows) {
-                    const offer = toAssistantOffer(row, params);
+                    if (!matchesCatalogFamily(row, params.query)) continue;
+                    const offer = toAssistantOffer(row, params, unavailable);
                     if (offer) offers.push(offer);
                 }
                 if (rows.length < pageSize || (!params.cheapest && offers.length >= limit)) break;
             }
             if (params.cheapest) offers.sort((a, b) => Number(a.price) - Number(b.price));
             const data = offers.slice(0, limit);
-            return { success: true, data, count: data.length };
+            return { success: true, data, count: data.length, unavailable };
         } catch (error) {
             console.error("searchProducts error:", error);
             return { success: false, error: "Search failed" };

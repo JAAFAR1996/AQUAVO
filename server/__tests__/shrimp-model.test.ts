@@ -71,6 +71,14 @@ describe("Shrimp model transport", () => {
         expect(http).toHaveBeenCalledTimes(1);
     });
 
+    it("waits for a short quota reset and retries once on the same model", async () => {
+        http.mockResolvedValueOnce(error(429, "rate_limit_exceeded", { "retry-after": "1" })).mockResolvedValueOnce(success("وصل"));
+        const start = Date.now();
+        expect((await collect()).text).toBe("وصل");
+        expect(Date.now() - start).toBeGreaterThanOrEqual(990);
+        expect(bodies().map(b => b.model)).toEqual(["openai/gpt-oss-120b", "openai/gpt-oss-120b"]);
+    });
+
     it("respects explicit Retry-After on a capacity failure", async () => {
         http.mockResolvedValueOnce(error(503, "service_unavailable", { "retry-after": "4" }));
         await expect(collect(true)).rejects.toMatchObject({ status: 503 });

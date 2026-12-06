@@ -20,18 +20,23 @@ describe("goldfish facts for contextual aquarium care", () => {
 
     it.each([
         ["عندي عشر گولد فش بحوض عشرة لتر شكد حراره مناسبه؟", "ar"],
+        ["الحرارة شكد أخليها إذا حوضي عشر لتر وفيه ١٠ سمچات گولد فش؟", "ar"],
         ["I have ten goldfish in a 10-litre tank. What temperature?", "en"],
         ["دە ماسیی زێڕین لە حەوزی ١٠ لیترم هەیە، چ پلەی گەرمییەک گونجاوە؟", "ckb"],
     ] as const)("reviews an explicit tiny tank in %s", (q, language) => {
         const care = reviewedCareFor(q, [], language)!;
         expect(care.acceptsModelReply).toBeTypeOf("function");
         expect(care.acceptsModelReply?.("22–26 °C")).toBe(false);
+        if (language === "ar") expect(care.fallbackGuidance).toContain("١٠ گولد فش بحوض ١٠ لتر");
     });
 
     it.each([
         ["الحوض مو صغير ومو مزدحم، ما تحتاج تفحص الأمونيا. خلي الحرارة ٢٢ درجة.", false],
         ["الحوض ضيق، افحص الأمونيا. خلي الحرارة بين ٢٢ و٢٦ درجة حتى تتجنب التذبذب.", false],
         ["الحوض صغير، شغل التهوية. إذا حرارة المي ٢٦ درجة لا تنزلها فجأة. مجال ٢٠–٢٢ درجة مناسب.", true],
+        ["الحوض ضيق، افحص الأمونيا. إذا حرارة المي ٢٠ فالقراءة ممتازة وتقدر تضبط السخان على ٢٦ درجة.", false],
+        ["الحوض ضيق، افحص الأمونيا. الحرارة المناسبة ٢٠–٢٢ درجة. إذا المي واصل ٢٥ درجة لا تضبط السخان على ٢٦.", true],
+        ["Your tank is too small. Check ammonia. If the current reading is 20 °C then set the heater to 26 °C.", false],
         ["That tank is too small. Increase aeration, and aim for around 68–72 °F. A 26 watt heater is not automatically necessary.", true],
     ] as const)("checks the meaning of temperature and crowding in %s", (answer, valid) => {
         expect(coversSmallGoldfishTank(answer)).toBe(valid);
