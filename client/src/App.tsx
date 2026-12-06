@@ -38,6 +38,7 @@ import { ListingNavigationBoundary, NavigationScrollReset } from "@/components/l
 
 // Persistent chrome — rendered once in the shell around the Router
 import Navbar from "@/components/navbar";
+import { ShrimpLauncher } from "@/components/chat/shrimp-launcher";
 import Footer from "@/components/footer";
 import { layoutGroup } from "@/lib/layout-group";
 
@@ -182,7 +183,7 @@ function DeferredOnboardingTour() {
   return <OnboardingTour />;
 }
 
-function IdleMount({ children, timeout = 5000, requested = false }: { children: ReactNode; timeout?: number; requested?: boolean }) {
+function IdleMount({ children, timeout = 5000, requested = false, fallback = null }: { children: ReactNode; timeout?: number; requested?: boolean; fallback?: ReactNode }) {
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -199,7 +200,7 @@ function IdleMount({ children, timeout = 5000, requested = false }: { children: 
     };
   }, [timeout]);
 
-  if (!requested && !mounted) return null;
+  if (!requested && !mounted) return <>{fallback}</>;
   return <>{children}</>;
 }
 
@@ -1035,6 +1036,9 @@ function AppShell() {
   const group = layoutGroup(location);
   const [chatRequest, setChatRequest] = useState(0);
 
+  const openChat = () => setChatRequest(n => n + 1);
+  const chatLauncher = <ShrimpLauncher onOpen={openChat} pending={chatRequest > 0} />;
+
   // Initialize Meta Pixel (deferred to idle callback for performance)
   useMetaPixelInit();
   useMetaPageView();
@@ -1114,14 +1118,14 @@ function AppShell() {
                     </Suspense>
                   )}
                   {!isStandalonePage && (
-                    <IdleMount timeout={30000} requested={chatRequest > 0}>
-                      <Suspense fallback={null}>
-                        <AIChatBot openRequest={chatRequest} mobileLauncher={group === 'bare'} />
+                    <IdleMount timeout={30000} requested={chatRequest > 0} fallback={chatLauncher}>
+                      <Suspense fallback={chatLauncher}>
+                        <AIChatBot openRequest={chatRequest} />
                       </Suspense>
                     </IdleMount>
                   )}
                   <div className="flex min-h-screen flex-col" style={{ ['--aq-header-h' as string]: group === 'bare' ? '0px' : '4rem' }}>
-                    {group !== 'bare' && <Navbar onOpenAssistant={isStandalonePage ? undefined : () => setChatRequest(n => n + 1)} />}
+                    {group !== 'bare' && <Navbar onOpenAssistant={isStandalonePage ? undefined : openChat} />}
                     {/* Pages without the global navbar (guides, checkout, wizard) still
                         need a reachable language control; keep it out of the admin
                         app and invoices, which are not customer-facing. */}

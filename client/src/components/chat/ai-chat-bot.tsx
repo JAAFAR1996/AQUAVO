@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useMemo, memo, useCallback } from "react";
 import { Button } from "@/components/ui/button";
+import { ShrimpLauncher } from "./shrimp-launcher";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -9,7 +10,6 @@ import { useAuth } from "@/contexts/auth-context";
 import { useCart } from "@/contexts/cart-context";
 import { useToast } from "@/hooks/use-toast";
 import {
-    MessageCircle,
     Send,
     X,
     Bot,
@@ -361,7 +361,6 @@ function useProactiveChat(isOpen: boolean) {
 // ============================================================
 interface ChatEntryProps {
     openRequest?: number;
-    mobileLauncher?: boolean;
 }
 
 export function AIChatBot(props: ChatEntryProps) {
@@ -369,13 +368,13 @@ export function AIChatBot(props: ChatEntryProps) {
     return <ChatSession key={user?.id ?? "guest"} {...props} />;
 }
 
-function ChatSession({ openRequest = 0, mobileLauncher = true }: ChatEntryProps) {
+function ChatSession({ openRequest = 0 }: ChatEntryProps) {
     const { t } = useTranslation("tools");
     const { addItem, refetchCart } = useCart();
     const { toast } = useToast();
     const [, setLocation] = useLocation();
 
-    const [isOpen, setIsOpen] = useState(false);
+    const [isOpen, setIsOpen] = useState(openRequest > 0);
     const [isMinimized, setIsMinimized] = useState(false);
     const [messages, setMessages] = useState<ChatMessage[]>([]);
     const [input, setInput] = useState("");
@@ -392,6 +391,9 @@ function ChatSession({ openRequest = 0, mobileLauncher = true }: ChatEntryProps)
     const isCoolingDown = (question: string) => cooldowns.some(entry =>
         entry.until > Date.now() && (entry.question === undefined || entry.question === question.trim()));
     const scrollRef = useRef<HTMLDivElement>(null);
+    const panelRef = useRef<HTMLDivElement>(null);
+    const launcherRef = useRef<HTMLButtonElement>(null);
+    const restoreLauncherFocus = useRef(false);
     const activeStream = useRef<AbortController | null>(null);
     const session = useRef<AbortController | null>(null);
     const pendingFeedback = useRef(new Set<number>());
@@ -403,6 +405,19 @@ function ChatSession({ openRequest = 0, mobileLauncher = true }: ChatEntryProps)
             setIsOpen(true);
         }
     }, [openRequest]);
+
+    useEffect(() => {
+        if (isOpen) panelRef.current?.focus({ preventScroll: true });
+        else if (restoreLauncherFocus.current) {
+            restoreLauncherFocus.current = false;
+            launcherRef.current?.focus({ preventScroll: true });
+        }
+    }, [isOpen]);
+
+    const closePanel = () => {
+        restoreLauncherFocus.current = true;
+        setIsOpen(false);
+    };
 
     useEffect(() => {
         session.current = new AbortController();
@@ -574,33 +589,25 @@ function ChatSession({ openRequest = 0, mobileLauncher = true }: ChatEntryProps)
                 )}
             </AnimatePresence>
 
-            {/* Floating Button */}
-            <AnimatePresence>
-                {!isOpen && (
-                    <motion.div
-                        initial={{ scale: 0 }}
-                        animate={{ scale: 1 }}
-                        exit={{ scale: 0 }}
-                        className={cn("fixed bottom-6 left-6 z-50", !mobileLauncher && "hidden md:block")}
-                    >
-                        <Button
-                            onClick={() => { setIsOpen(true); setShowProactiveHint(false); }}
-                            className="w-14 h-14 rounded-full shadow-2xl bg-gradient-to-br from-primary via-cyan-500 to-blue-600 hover:from-primary/90 hover:to-blue-700 p-0"
-                            aria-label={t("ai-chat-bot.s19")}
-                        >
-                            <div className="relative">
-                                <MessageCircle className="w-6 h-6" aria-hidden="true" />
-                                <span className="absolute -top-1 -right-1 w-3 h-3 bg-green-400 rounded-full animate-pulse" />
-                            </div>
-                        </Button>
-                    </motion.div>
-                )}
-            </AnimatePresence>
+            {!isOpen && (
+                <ShrimpLauncher
+                    buttonRef={launcherRef}
+                    description={t("ai-chat-bot.s19")}
+                    onOpen={() => { setIsOpen(true); setIsMinimized(false); setShowProactiveHint(false); }}
+                />
+            )}
 
             {/* Chat Window */}
             <AnimatePresence>
                 {isOpen && (
                     <motion.div
+                        ref={panelRef}
+                        role="dialog"
+                        aria-label={t("ai-chat-bot.s20")}
+                        tabIndex={-1}
+                        onKeyDown={event => {
+                            if (event.key === "Escape" && !event.defaultPrevented) closePanel();
+                        }}
                         initial={{ opacity: 0, y: 20, scale: 0.95 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: 20, scale: 0.95 }}
@@ -654,7 +661,7 @@ function ChatSession({ openRequest = 0, mobileLauncher = true }: ChatEntryProps)
                                             variant="ghost"
                                             size="icon"
                                             className="h-7 w-7 text-white hover:bg-white/20"
-                                            onClick={() => setIsOpen(false)}
+                                            onClick={closePanel}
                                             aria-label={t("ai-chat-bot.s25")}
                                         >
                                             <X className="w-4 h-4" aria-hidden="true" />
