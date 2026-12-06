@@ -1,3 +1,5 @@
+import { setTimeout as wait } from "node:timers/promises";
+import { shrimpRetryAfter } from "../../shared/shrimp-rate-limit.js";
 import { groqClient, type ChatMessage } from "./groq-client.js";
 
 // Groq's production replacement for the legacy Llama 70B storefront model.
@@ -24,16 +26,17 @@ function canTryAnotherModel(error: unknown): boolean {
     return (status === 400 || status === 404) && (code === "model_decommissioned" || code === "model_not_found");
 }
 
-export async function* generateShrimpReply(messages: ChatMessage[], stream: boolean, generation: ShrimpGeneration) {
-    const signal = AbortSignal.timeout(budgetMs);
-    const deadline = Date.now() + budgetMs;
+export async function* generateShrimpReply(messages: ChatMessage[], stream: boolean, generation: ShrimpGeneration, deadline = Date.now() + budgetMs) {
+    const signal = AbortSignal.timeout(Math.max(1, deadline - Date.now()));
     let emitted = false;
-    for (const model of [SHRIMP_MODEL, fallbackModel]) {
+    let model = SHRIMP_MODEL;
+    for (let attempt = 0; attempt < 2; attempt++) {
         signal.throwIfAborted();
         generation.model = model;
         const options = {
-            model, temperature: 0.35, maxTokens: 1024,
-            reasoning: { reasoning_effort: "low" as const, include_reasoning: false },
+            // Groq counts reasoning and the customer-visible answer against this same cap.
+            model, temperature: 0.35, maxTokens: 2048,
+            reasoning: { reasoning_effort: "medium" as const, include_reasoning: false },
             request: { signal, maxRetries: 0 },
             timeoutMs: Math.max(1, deadline - Date.now()),
             requireStop: true,
@@ -57,7 +60,17 @@ export async function* generateShrimpReply(messages: ChatMessage[], stream: bool
             signal.throwIfAborted();
             return;
         } catch (error) {
-            if (emitted || signal.aborted || model === fallbackModel || !canTryAnotherModel(error)) throw error;
+            if (emitted || signal.aborted || attempt > 0) throw error;
+            const limited = error as { status?: number; headers?: Headers } | null;
+            const seconds = limited?.status === 429 ? shrimpRetryAfter(limited.headers?.get?.("retry-after")) : undefined;
+            if (seconds !== undefined && seconds <= 9 && Date.now() + seconds * 1000 + 4000 < deadline) {
+                // One retry of this same model after the provider's requested interval.
+                await wait(Math.max(100, seconds * 1000), undefined, { signal });
+            } else if (canTryAnotherModel(error)) {
+                model = fallbackModel;
+            } else {
+                throw error;
+            }
         }
     }
 }

@@ -1,3 +1,4 @@
+import { shrimpLimitMessage, shrimpRetryAfter } from "../../shared/shrimp-rate-limit.js";
 import { learningRule } from "../services/ai-learning-rules.js";
 import { z } from "zod";
 import { Router, Request, Response } from "express";
@@ -18,10 +19,10 @@ const router = Router();
 const aiRateLimiter = rateLimit({
     windowMs: 60 * 1000, // 1 دقيقة
     max: 20, // 20 طلب في الدقيقة لكل مستخدم
-    message: {
-        success: false,
-        error: "تم تجاوز الحد المسموح من الطلبات. حاول مرة أخرى بعد دقيقة.",
-        retryAfter: 60
+    message: (req: Request, res: Response) => {
+        const seconds = shrimpRetryAfter(res.getHeader("Retry-After"));
+        return { success: false, code: "chat_rate_limited", retryAfter: seconds, retryAfterSeconds: seconds,
+            error: shrimpLimitMessage("chat_rate_limited", req.locale ?? "ar", seconds) };
     },
     standardHeaders: true,
     legacyHeaders: false,
@@ -112,11 +113,13 @@ router.post("/chat", aiRateLimiter, async (req: Request, res: Response) => {
         const result = await sendMessage(message, history, context);
         const allProducts = result.products || [];
 
+        if (result.retryAfterSeconds !== undefined) res.setHeader("Retry-After", String(result.retryAfterSeconds));
         res.status(result.unavailable ? 503 : 200).json({
             success: !result.unavailable,
-            ...(result.unavailable ? { error: result.text } : {}),
+            ...(result.unavailable ? { error: result.text, code: result.code, retryAfterSeconds: result.retryAfterSeconds } : {}),
             data: {
                 response: result.text,
+                answerSource: result.answerSource,
                 products: allProducts.map(p => publicCard(p, req.locale)),
                 ...(result.sources?.length && { sources: result.sources }),
                 cartAction: result.cartAction,
