@@ -16,7 +16,7 @@ export interface IStorage {
     getProducts(filters?: ProductFilters): Promise<Product[]>;
     getProductAttributes(): Promise<{ categories: string[], brands: string[], minPrice: number, maxPrice: number }>;
     getProduct(id: string): Promise<Product | undefined>;
-    getProductsByIds(ids: string[]): Promise<Product[]>;
+    getProductsByIds(ids: string[], options?: Pick<ProductFilters, "storefrontOnly">): Promise<Product[]>;
     getArchivedOrderProductMetadataByIds(ids: string[]): Promise<ArchivedOrderProductMetadata[]>;
     getProductBySlug(slug: string): Promise<Product | undefined>;
     createProduct(product: Partial<Product>, dbOverride?: any): Promise<Product>;
@@ -285,12 +285,13 @@ class CombinedStorage implements IStorage {
             if (trending.length > 0) {
                 // Get product details in batch (single query)
                 const productIds = trending.map((t: any) => t.productId);
-                const products = await this.productStorage.getProductsByIds(productIds);
+                const products = await this.productStorage.getProductsByIds(productIds, { storefrontOnly: true });
                 return products.filter(p => (p.stock ?? 0) > 0 && parseFloat(String(p.price ?? 0)) > 0);
             }
 
             // Fallback: Get highly-rated products with stock
             const products = await this.productStorage.getProducts({
+                storefrontOnly: true,
                 limit: 10,
                 sortBy: 'rating',
                 sortOrder: 'desc'
@@ -313,7 +314,7 @@ class CombinedStorage implements IStorage {
 
             if (coProductIds.length > 0) {
                 // Get product details in batch (single query)
-                const products = await this.productStorage.getProductsByIds(coProductIds);
+                const products = await this.productStorage.getProductsByIds(coProductIds, { storefrontOnly: true });
                 return products.filter(p => (p.stock ?? 0) > 0 && parseFloat(String(p.price ?? 0)) > 0);
             }
 
@@ -338,7 +339,7 @@ class CombinedStorage implements IStorage {
                 if (similarByEmbedding.length > 0) {
                     // Get product details in batch (single query)
                     const productIds = similarByEmbedding.map((s: any) => s.productId);
-                    const products = await this.productStorage.getProductsByIds(productIds);
+                    const products = await this.productStorage.getProductsByIds(productIds, { storefrontOnly: true });
                     const relevant = products.filter(p => p.id !== productId && p.category === product.category && (!product.subcategory || p.subcategory === product.subcategory) && (p.stock ?? 0) > 0 && parseFloat(String(p.price ?? 0)) > 0);
                     if (relevant.length > 0) return relevant;
                 }
@@ -348,6 +349,7 @@ class CombinedStorage implements IStorage {
 
             // Fallback: Get products from same category and subcategory
             const categoryProducts = await this.productStorage.getProducts({
+                storefrontOnly: true,
                 category: product.category,
                 limit: 8
             });

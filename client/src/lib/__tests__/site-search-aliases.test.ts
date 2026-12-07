@@ -57,6 +57,16 @@ describe("search relevance regression", () => {
     const results=buildUnifiedSiteSearchResults({query:"هيتر",catalogProducts:[sold,available],semanticProducts:[sold]});
     expect(results.filter(r=>r.type==="product")[0].id).toBe("available");
   });
+  it("puts purchasable matches ahead of stronger text matches before the quick-search limit", () => {
+    const sold = { ...product("sold", "model"), stock: 0 };
+    const archived = { ...product("archived", "model"), hasVariants: true,
+      variants: [{ id: "old", label: "old", stock: 3, price: 20, isArchived: true }] };
+    const available = product("available", "YEE model small");
+    const results = buildUnifiedSiteSearchResults({ query: "model", catalogProducts: [sold, archived, available], limit: 1 });
+    expect(results.map(result => result.id)).toEqual(["available"]);
+    expect(results[0].purchasable).toBe(true);
+  });
+
   it("preserves an exact SKU match even when out of stock", () => {
     const exact={...product("yee-3006","سخان"),stock:0};
     const results=buildUnifiedSiteSearchResults({query:"yee-3006",catalogProducts:[exact,product("other","YEE 3006 accessory")]});

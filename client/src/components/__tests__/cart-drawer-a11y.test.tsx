@@ -12,7 +12,8 @@ const mockSetLocation = vi.hoisted(() => vi.fn());
 const mockUpdateQuantity = vi.hoisted(() => vi.fn());
 const mockRemoveItem = vi.hoisted(() => vi.fn());
 
-vi.mock('wouter', () => ({
+vi.mock('wouter', async (importOriginal) => ({
+    ...await importOriginal<typeof import('wouter')>(),
     useLocation: () => ['/', mockSetLocation],
     Link: ({ children, href }: { children: React.ReactNode; href: string }) => (
         <a href={href}>{children}</a>

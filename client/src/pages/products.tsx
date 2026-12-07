@@ -19,7 +19,8 @@ import { FilterBar } from "@/components/products/filter-bar";
 import type { FilterState } from "@/components/products/filter-modal";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { buildProductQuery, filterListingProducts, isListingProductSellable } from "@/lib/product-listing-filters";
+import { isProductPurchasable } from "@shared/variant-commerce";
+import { buildProductQuery, filterListingProducts } from "@/lib/product-listing-filters";
 import { fetchProducts, fetchProductAttributes, fetchPersonalizedOrder } from "@/lib/api";
 import { ProductCardSkeleton } from "@/components/ui/loading-skeleton";
 import { BackToTop } from "@/components/back-to-top";
@@ -192,8 +193,8 @@ export default function Products() {
     }
 
     // Keep the selected order within each group, preserving existing listing behavior.
-    const sellable = filtered.filter(isListingProductSellable);
-    const unavailable = filtered.filter(p => !isListingProductSellable(p));
+    const sellable = filtered.filter(isProductPurchasable);
+    const unavailable = filtered.filter(p => !isProductPurchasable(p));
     filtered = [...sellable, ...unavailable];
 
     return filtered;

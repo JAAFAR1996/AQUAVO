@@ -1,5 +1,6 @@
 import type { FilterState } from "@/components/products/filter-modal";
 import type { Product, ProductQueryParams } from "@/types";
+import { isProductPurchasable } from "@shared/variant-commerce";
 import { PRODUCT_TAG_VALUES } from "@/lib/product-filter-values";
 import { isFoodCategory, matchesFoodFilter, type FoodFilter } from "@shared/food-choice";
 
@@ -28,20 +29,12 @@ export function buildProductQuery(
   return params;
 }
 
-export function isListingProductSellable(product: Product): boolean {
-  const hasPrice = (product.price ?? 0) > 0 || Boolean(product.hasVariants && product.variants?.some(v => (v.price ?? 0) > 0));
-  const inStock = product.hasVariants && product.variants?.length
-    ? product.variants.some(v => (v.stock ?? 0) > 0 && (v.price ?? 0) > 0)
-    : (product.stock ?? 0) > 0;
-  return hasPrice && inStock;
-}
-
 export function filterListingProducts(products: Product[], filters: FilterState, foodFilter: FoodFilter): Product[] {
   const foodListing = filters.categories.length === 1 && isFoodCategory(filters.categories[0]);
   return products.filter(product => {
     if (foodListing && !matchesFoodFilter(product, foodFilter)) return false;
     if (filters.difficulties.length && (!product.difficulty || !filters.difficulties.includes(product.difficulty))) return false;
     if (filters.tags.includes(PRODUCT_TAG_VALUES.eco) && !product.ecoFriendly) return false;
-    return !filters.tags.includes("in-stock") || isListingProductSellable(product);
+    return !filters.tags.includes("in-stock") || isProductPurchasable(product);
   });
 }

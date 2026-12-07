@@ -1,3 +1,4 @@
+import { storefrontVisible, availabilityRank } from "../server/storage/catalog-availability.js";
 import { getProductPriceDisplay } from "../shared/public-price.js";
 import { buildProductSocialImage } from "../shared/social-image.js";
 import "../server/suppress.js";
@@ -437,12 +438,12 @@ async function loadProducts(category?: string): Promise<SeoPreviewProduct[]> {
   const rows = await drizzle(getPool()).select(seoProductListColumns)
     .from(products)
     .where(and(
-      isNull(products.deletedAt),
+      isNull(products.deletedAt), storefrontVisible,
       isNotNull(products.slug),
       ne(products.slug, ""),
       category ? eq(products.category, category) : undefined,
     ))
-    .orderBy(asc(isNull(products.updatedAt)), desc(products.updatedAt), asc(products.name))
+    .orderBy(desc(availabilityRank), asc(isNull(products.updatedAt)), desc(products.updatedAt), asc(products.name), products.id)
     .limit(250);
   // Same reasoning as ssr-meta: strip the internal keys hidden in the variants jsonb before this data
   // reaches any renderer. These rows are turned into HTML and markdown for crawlers and LLM fetchers.
@@ -562,13 +563,13 @@ async function loadDealProducts(): Promise<SeoPreviewProduct[]> {
   const rows = await drizzle(getPool()).select(seoProductListColumns)
     .from(products)
     .where(and(
-      isNull(products.deletedAt),
+      isNull(products.deletedAt), storefrontVisible,
       isNotNull(products.slug),
       ne(products.slug, ""),
       isNotNull(products.originalPrice),
       gt(products.originalPrice, products.price),
     ))
-    .orderBy(asc(isNull(products.updatedAt)), desc(products.updatedAt), asc(products.name))
+    .orderBy(desc(availabilityRank), asc(isNull(products.updatedAt)), desc(products.updatedAt), asc(products.name), products.id)
     .limit(250);
   return rows.map(sanitizeSeoProductVariants) as SeoPreviewProduct[];
 }

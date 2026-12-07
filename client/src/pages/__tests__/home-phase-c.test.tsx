@@ -95,6 +95,16 @@ describe("Home — Phase C store-picks states", () => {
     });
   });
 
+  it("features the available setup kit and leaves an unavailable kit out of the home shortcuts", async () => {
+    const kit = { id: "setup", slug: "cube-35-sponge-starter", inStock: true, requiresVariantSelection: false,
+      nameAr: "Cube kit", descriptionAr: "", bundlePrice: 50000, items: [] };
+    const missing = { ...kit, id: "missing", slug: "betta-care-starter", inStock: false };
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => [missing, kit] }));
+    render(<Home />, { wrapper: createWrapper() });
+    await waitFor(() => expect(document.querySelector('a[href="/bundles#cube-35-sponge-starter"]')).toBeTruthy());
+    expect(document.querySelector('a[href="/bundles#betta-care-starter"]')).toBeNull();
+  });
+
   it("shows a loading state before data resolves", () => {
     fetchProducts.mockImplementationOnce(() => new Promise(() => {}));
     render(<Home />, { wrapper: createWrapper() });

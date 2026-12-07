@@ -2,14 +2,15 @@
  * Navbar Component Tests
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
 import { NavbarPreferencesProvider } from '@/hooks/use-navbar-preferences';
 
 const mockSetLocation = vi.hoisted(() => vi.fn());
 
-vi.mock('wouter', () => ({
+vi.mock('wouter', async (importOriginal) => ({
+    ...await importOriginal<typeof import('wouter')>(),
     useLocation: () => ['/', mockSetLocation],
     Link: ({ children, href }: { children: React.ReactNode; href: string }) => (
         <a href={href}>{children}</a>
@@ -82,6 +83,20 @@ describe('Navbar Component', () => {
         const { container } = render(<Navbar />, { wrapper: createWrapper() });
 
         expect(container.querySelector('a a, a button, button a, button button')).toBeNull();
+    });
+
+    it('opens the cart on client-side navigation and preserves other URL state', async () => {
+        render(<Navbar />, { wrapper: createWrapper() });
+        const originalUrl = window.location.href;
+        try {
+            act(() => window.history.pushState({ from: 'bundle' }, '', '/?utm_source=setup&open-cart=1#items'));
+            expect(await screen.findByRole('dialog')).toBeInTheDocument();
+            expect(window.location.search).toBe('?utm_source=setup');
+            expect(window.location.hash).toBe('#items');
+            expect(window.history.state).toEqual({ from: 'bundle' });
+        } finally {
+            act(() => window.history.replaceState(null, '', originalUrl));
+        }
     });
 
     it('uses the same checkout route on desktop', async () => {

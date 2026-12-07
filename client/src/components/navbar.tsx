@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { Link, useLocation } from "wouter";
+import { Link, useLocation, useSearch } from "wouter";
 import { useTranslation } from "react-i18next";
 import {
   BookOpen,
@@ -77,6 +77,7 @@ export default function Navbar({ onOpenAssistant }: { onOpenAssistant?: () => vo
   const shippingFee = useShippingFee();
   const shippingFeeLabel = formatShippingFeeNumber(shippingFee);
   const [location, setLocation] = useLocation();
+  const search = useSearch();
   const { t } = useTranslation("nav");
   const { t: tc } = useTranslation("common");
   const { t: checkoutT } = useTranslation("checkout");
@@ -97,13 +98,12 @@ export default function Navbar({ onOpenAssistant }: { onOpenAssistant?: () => vo
   const cartSide = dir === "rtl" ? "left" : "right";
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("open-cart") === "1") {
-      setIsCartOpen(true);
-      window.history.replaceState({}, "", href("/"));
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    if (new URLSearchParams(search).get("open-cart") !== "1") return;
+    setIsCartOpen(true);
+    const url = new URL(window.location.href);
+    url.searchParams.delete("open-cart");
+    window.history.replaceState(window.history.state, "", url);
+  }, [search]);
 
   useEffect(() => {
     const finePointer = window.matchMedia?.("(pointer: fine)").matches;

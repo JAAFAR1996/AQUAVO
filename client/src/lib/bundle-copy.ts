@@ -9,6 +9,46 @@ export type BundleCopy = {
 };
 
 const BUNDLE_COPY: Record<string, Record<StorefrontLocale, BundleCopy>> = {
+  "cube-35-sponge-starter": {
+    ar: {
+      name: "حوض مكعب 35 سم ويا عدة فلترة إسفنجية",
+      description: "حوض كزاز 35×35×35 سم، فلتر إسفنجي صغير، مضخة SUNSUN بمنفذين وصوندة هواء سوداء 4 متر.",
+      scope: "سعته حوالي 43 لتر قبل الفرش والديكور. السخان والإنارة ومعالج المي ينطلبون بشكل منفصل حسب احتياجك.",
+      fitNote: "دزّلنا نوع السمك وعدده حتى نراجع ملاءمة الفلتر وياك قبل الطلب.",
+      installationNote: "خلّ المضخة بمكان جاف أعلى من مستوى المي. إذا تركبها أوطى تحتاج صمام منع رجوع منفصل. الحوض يحتاج تدوير قبل إضافة السمك.",
+    },
+    en: {
+      name: "35 cm cube aquarium with sponge filtration",
+      description: "A 35 × 35 × 35 cm glass aquarium, small sponge filter, dual-outlet SUNSUN air pump and 4 m of black air tubing.",
+      scope: "About 43 L before substrate and décor. A heater, lighting and water conditioner are sold separately.",
+      fitNote: "Share your intended fish and stocking level so we can check the filter choice.",
+      installationNote: "Keep the pump dry and above the waterline. A pump below the waterline needs a separate check valve. Cycle the aquarium before adding fish.",
+    },
+    ckb: {
+      name: "حەوزی چوارگۆشەی ٣٥ سم لەگەڵ فلتەری ئەسفەنجی",
+      description: "حەوزی شووشەیی ٣٥×٣٥×٣٥ سم، فلتەرێکی ئەسفەنجی بچووک، پەمپی هەوای SUNSUN بە دوو دەرچە و ٤ مەتر بۆریی هەوای ڕەش.",
+      scope: "پێش دانانی خۆڵ و دیکۆر نزیکەی ٤٣ لیترە. گەرمکەرەوە، ڕووناکی و چارەسەری ئاو بە جیا دەفرۆشرێن.",
+      fitNote: "جۆر و ژمارەی ماسییەکانمان بۆ بنێرە بۆ ئەوەی گونجاوی فلتەرەکە بپشکنین.",
+      installationNote: "پەمپەکە لە شوێنێکی وشک لە سەرووی ڕووی ئاو دابنێ. ئەگەر لە خوارەوە بێت پێویستی بە ڤاڵڤی ڕێگری لە گەڕانەوەی ئاو هەیە. پێش زیادکردنی ماسی سووڕی حەوزەکە تەواو بکە.",
+    },
+  },
+  "filter-media-starter": {
+    ar: {
+      name: "عدة تأسيس ميديا الفلتر",
+      description: "ميديا YEE مسامية 500 غرام، قطن فلترة 30×50 سم وكيس شبكي 15×20 سم لترتيب الميديا داخل الفلتر.",
+      scope: "تحتاج فلتر بي حجرة ميديا. قيسها قبل الطلب، وقص القطن وحط من الميديا بقدر المساحة المتوفرة.",
+    },
+    en: {
+      name: "Filter media starter kit",
+      description: "500 g of porous YEE media, a 30 × 50 cm sheet of filter floss and a 15 × 20 cm mesh bag.",
+      scope: "For a filter with a media chamber. Measure it first, trim the floss and use as much media as the chamber holds.",
+    },
+    ckb: {
+      name: "پاکێجی میدیای فلتەر",
+      description: "٥٠٠ گرام میدیای کونکونی YEE، پەموی فلتەر ٣٠×٥٠ سم و کیسەی تۆڕی ١٥×٢٠ سم.",
+      scope: "بۆ فلتەرێکە کە ژووری میدیای هەبێت. پێش داواکردن بیپێوە، پەمەکە ببڕە و میدیا بەپێی بۆشاییەکە دابنێ.",
+    },
+  },
   "betta-care-starter": {
     ar: {
       name: "باقة بداية البيتا",
@@ -78,59 +118,59 @@ const BUNDLE_COPY: Record<string, Record<StorefrontLocale, BundleCopy>> = {
   "filter-maintenance-pack": {
     ar: {
       name: "باقة صيانة الفلتر",
-      description: "قطن فلترة، كربون، كيس ميديا وفرشاة لتنظيف صوندة الفلتر.",
+      description: "قطن فلترة، كيس ميديا وفرشاة لتنظيف صوندة الفلتر.",
       scope: "مواد وأدوات لصيانة فلتر موجود عندك؛ الفلتر مو ضمن الباقة.",
-      fitNote: "راجع مساحة الميديا وقياس صوندة فلترك. الكربون تستخدمه حسب حاجة الحوض.",
+      fitNote: "قيس حجرة الميديا وقطر صوندة الفلتر قبل الطلب.",
     },
     en: {
       name: "Filter Maintenance Pack",
-      description: "Filter floss, activated carbon, a media bag and a brush for cleaning filter tubing.",
+      description: "Filter floss, a media bag and a brush for cleaning filter tubing.",
       scope: "Media and tools for a filter you already own; a filter is not included.",
-      fitNote: "Check your filter's media space and tubing size. Use activated carbon when your tank needs it.",
+      fitNote: "Check the media chamber and tubing dimensions before ordering.",
     },
     ckb: {
       name: "پاکێجی چاکسازی فلتەر",
-      description: "پەموی فلتەر، کاربۆنی چالاک، کیسەی میدیا و فڵچە بۆ پاککردنەوەی بۆری فلتەر.",
+      description: "پەموی فلتەر، کیسەی میدیا و فڵچە بۆ پاککردنەوەی بۆری فلتەر.",
       scope: "ماددە و ئامراز بۆ فلتەرێک کە پێشتر هەتە؛ فلتەر لە پاکێجەکەدا نییە.",
-      fitNote: "بۆشایی میدیا و قەبارەی بۆری فلتەرەکەت بپشکنە. کاربۆن بەپێی پێویستی حەوزەکەت بەکاربهێنە.",
+      fitNote: "بۆشایی میدیا و قەبارەی بۆری فلتەرەکەت بپشکنە.",
     },
   },
   "water-testing-pack": {
     ar: {
       name: "باقة فحص ومراقبة الماء",
-      description: "شرائط فحص، ميزان حرارة ومعالج مي حتى تتابع حالة ماي حوضك.",
-      scope: "لمراقبة الحرارة والقيم المذكورة على شرائط الفحص.",
-      fitNote: "شوف بصفحة الشرائط شنو تقيس، واتبع جرعة معالج المي المكتوبة على العبوة.",
+      description: "فحص مي، ميزان حرارة ومعالج مي حتى تتابع حالة ماي حوضك.",
+      scope: "لمراقبة الحرارة والقيم المذكورة على عبوة الفحص.",
+      fitNote: "شوف بصفحة الفحص شنو يقيس، واتبع جرعة معالج المي المكتوبة على العبوة.",
     },
     en: {
       name: "Water Testing Pack",
-      description: "Test strips, a thermometer and water conditioner for monitoring your aquarium water.",
-      scope: "For temperature and the water parameters listed on the test strips.",
-      fitNote: "Check the strip's product page for the parameters it measures, and follow the conditioner dosage on its label.",
+      description: "A water test kit, a thermometer and water conditioner for monitoring your aquarium water.",
+      scope: "For temperature and the water parameters listed on the test kit.",
+      fitNote: "Check the test kit's product page for the parameters it measures, and follow the conditioner dosage on its label.",
     },
     ckb: {
       name: "پاکێجی پشکنین و چاودێری ئاو",
-      description: "شریتی پشکنین، پێوەری گەرمی و چارەسەری ئاو بۆ چاودێری ئاوی حەوزەکەت.",
-      scope: "بۆ پلەی گەرمی و ئەو پێوەرانەی لەسەر شریتی پشکنین نووسراون.",
-      fitNote: "لە پەڕەی شریتەکە بزانە چی دەپێوێت و ڕێنمایی بڕی بەکارهێنانی چارەسەری ئاو لەسەر پاکەتەکە پەیڕەو بکە.",
+      description: "پشکنینی ئاو، پێوەری گەرمی و چارەسەری ئاو بۆ چاودێری ئاوی حەوزەکەت.",
+      scope: "بۆ پلەی گەرمی و ئەو پێوەرانەی لەسەر پاکەتی پشکنین نووسراون.",
+      fitNote: "لە پەڕەی پشکنینەکە بزانە چی دەپێوێت و ڕێنمایی بڕی بەکارهێنانی چارەسەری ئاو لەسەر پاکەتەکە پەیڕەو بکە.",
     },
   },
   "safe-water-change-pack": {
     ar: {
       name: "باقة تغيير الماء الآمن",
-      description: "سيفون لتبديل جزء من المي وتنظيف القاع، معالج مي وشرائط فحص بباقة وحدة.",
+      description: "سيفون لتبديل جزء من المي وتنظيف القاع، معالج مي وعدة فحص بباقة وحدة.",
       scope: "لروتين تغيير المي بحوض موجود عندك؛ المحتويات موضحة أدناه.",
       fitNote: "خلي طرف تصريف السيفون أوطى من مستوى مي الحوض، واتبع جرعة معالج المي المكتوبة على العبوة.",
     },
     en: {
       name: "Safe Water Change Pack",
-      description: "A siphon for partial water changes and substrate cleaning, with water conditioner and test strips.",
+      description: "A siphon for partial water changes and substrate cleaning, with water conditioner and a water test kit.",
       scope: "For the water-change routine in a tank you already own; contents are listed below.",
       fitNote: "Keep the siphon outlet below the aquarium water level, and follow the conditioner dosage on its label.",
     },
     ckb: {
       name: "پاکێجی گۆڕینی ئاوی پارێزراو",
-      description: "سایفۆن بۆ گۆڕینی بەشێک لە ئاو و پاککردنەوەی بنەوە، لەگەڵ چارەسەری ئاو و شریتی پشکنین.",
+      description: "سایفۆن بۆ گۆڕینی بەشێک لە ئاو و پاککردنەوەی بنەوە، لەگەڵ چارەسەری ئاو و کیتی پشکنین.",
       scope: "بۆ ڕوتینی گۆڕینی ئاوی حەوزێک کە پێشتر هەتە؛ پێکهاتەکان لە خوارەوەن.",
       fitNote: "کۆتایی بۆری دەرچوونی ئاو لە خوار ئاستی ئاوی حەوز دابنێ و ڕێنمایی بڕی چارەسەری ئاو لەسەر پاکەتەکە پەیڕەو بکە.",
     },
@@ -160,9 +200,9 @@ const ITEM_PURPOSES: Record<string, Record<StorefrontLocale, string>> = {
 };
 
 export const BUNDLE_GATEWAY_COPY = {
-  ar: { title: "عندك حوض وتريد تعرف شتحتاج؟", description: "شوف الباقات حسب نوع السمك أو شغلة الصيانة، وتعرف شنو مشمول بكل وحدة.", all: "شوف كل الباقات" },
-  en: { title: "Already have a tank? Start with what you need.", description: "Explore fish-care and maintenance bundles, with clear contents for each task.", all: "Explore all bundles" },
-  ckb: { title: "حەوزت هەیە و نازانیت پێویستت بە چییە؟", description: "پاکێجەکان بەپێی جۆری ماسی یان کاری چاودێری ببینە و بزانە هەر یەکێک چی لەخۆدەگرێت.", all: "هەموو پاکێجەکان ببینە" },
+  ar: { title: "شتحتاج لتأسيس حوضك أو صيانته؟", description: "اختار حسب الشغلة اللي تريد تسويها وشوف القطع المشمولة بكل باقة.", all: "شوف كل الباقات" },
+  en: { title: "Setting up or maintaining an aquarium?", description: "Choose a setup or maintenance task and see the pieces included in each kit.", all: "Explore all bundles" },
+  ckb: { title: "بۆ دامەزراندن یان چاودێری حەوزەکەت پێویستت بە چییە؟", description: "پاکێجەکان بەپێی جۆری ماسی یان کاری چاودێری ببینە و بزانە هەر یەکێک چی لەخۆدەگرێت.", all: "هەموو پاکێجەکان ببینە" },
 } satisfies Record<StorefrontLocale, { title: string; description: string; all: string }>;
 
 export function getBundleItemPurpose(productId: string, locale: StorefrontLocale): string | undefined {

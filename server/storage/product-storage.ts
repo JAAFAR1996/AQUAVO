@@ -1,3 +1,4 @@
+import { storefrontVisible, availabilityRank } from "./catalog-availability.js";
 import { type Product, type Review, type ReviewRating, type Discount, type FishSpecies, products, reviews, reviewRatings, discounts, fishSpecies, categories, orderItems, orders, productViews } from "../../shared/schema.js";
 import { eq, desc, and, gte, lte, sql, isNull, isNotNull, notInArray, gt, inArray, or, getTableColumns } from "drizzle-orm";
 import { getDb } from "../db.js";
@@ -11,6 +12,7 @@ export type ArchivedOrderProductMetadata = Pick<Product, "id" | "name" | "thumbn
 };
 
 export interface ProductFilters {
+    storefrontOnly?: boolean;
     category?: string | string[];
     subcategory?: string;
     brand?: string | string[];
@@ -166,6 +168,7 @@ export class ProductStorage {
 
         // Ensure soft deleted products are hidden
         conditions.push(isNull(products.deletedAt));
+        if (filters?.storefrontOnly) conditions.push(storefrontVisible);
 
         if (conditions.length > 0) {
             query = query.where(and(...conditions)) as any;
@@ -173,7 +176,6 @@ export class ProductStorage {
 
         // Keep sellable inventory ahead of sold-out items on every catalogue sort.
         // The user's selected sort still applies inside each availability group.
-        const availabilityRank = sql<number>`CASE WHEN ${products.stock} > 0 THEN 1 ELSE 0 END`;
         // The default storefront ranking is actual viewed products from the last
         // 30 days: one vote per valid browser session per product. API-only
         // requests without a client session are not treated as a shopper view.
@@ -191,10 +193,10 @@ export class ProductStorage {
                             products.createdAt;
 
             query = filters.sortOrder === 'asc'
-                ? query.orderBy(desc(availabilityRank), sortColumn) as any
-                : query.orderBy(desc(availabilityRank), desc(sortColumn)) as any;
+                ? query.orderBy(desc(availabilityRank), sortColumn, products.id) as any
+                : query.orderBy(desc(availabilityRank), desc(sortColumn), products.id) as any;
         } else {
-            query = query.orderBy(desc(availabilityRank), desc(products.createdAt)) as any;
+            query = query.orderBy(desc(availabilityRank), desc(products.createdAt), products.id) as any;
         }
 
         if (filters?.limit) {
@@ -217,7 +219,7 @@ export class ProductStorage {
             db.selectDistinct({ name: products.category })
                 .from(products)
                 .where(and(
-                    isNull(products.deletedAt),
+                    isNull(products.deletedAt), storefrontVisible,
                     sql`${products.category} IS NOT NULL`,
                     sql`btrim(${products.category}) <> ''`
                 ))
@@ -225,13 +227,13 @@ export class ProductStorage {
             // Unique brands from active products
             db.selectDistinct({ brand: products.brand })
                 .from(products)
-                .where(isNull(products.deletedAt))
+                .where(and(isNull(products.deletedAt), storefrontVisible))
                 .orderBy(products.brand),
             // Price range from active products
             db.select({
                 min: sql<string>`min(${products.price})`,
                 max: sql<string>`max(${products.price})`
-            }).from(products).where(isNull(products.deletedAt)),
+            }).from(products).where(and(isNull(products.deletedAt), storefrontVisible)),
         ]);
 
         return {
@@ -248,10 +250,12 @@ export class ProductStorage {
         return result[0];
     }
 
-    async getProductsByIds(ids: string[]): Promise<Product[]> {
+    async getProductsByIds(ids: string[], options?: Pick<ProductFilters, "storefrontOnly">): Promise<Product[]> {
         if (ids.length === 0) return [];
         const db = this.ensureDb();
-        const result = await db.select().from(products).where(and(inArray(products.id, ids), isNull(products.deletedAt)));
+        const result = await db.select().from(products).where(and(
+            inArray(products.id, ids), isNull(products.deletedAt), options?.storefrontOnly ? storefrontVisible : undefined,
+        ));
         // Preserve the order of the input IDs
         const productMap = new Map(result.map(p => [p.id, p]));
         return ids.map(id => productMap.get(id)).filter((p): p is Product => p !== undefined);
@@ -644,11 +648,11 @@ export class ProductStorage {
             // 2. Run bestSellers + productOfWeek queries in PARALLEL
             const [bestSellersResult, explicitProductOfWeek] = await Promise.all([
                 db.select().from(products)
-                    .where(and(bestSellerCondition, isNull(products.deletedAt), gt(products.stock, 0)))
+                    .where(and(bestSellerCondition, isNull(products.deletedAt), storefrontVisible, gt(products.stock, 0)))
                     .orderBy(desc(products.isBestSeller), desc(products.rating))
                     .limit(16),
                 db.select().from(products)
-                    .where(and(eq(products.isProductOfWeek, true), isNull(products.deletedAt), gt(products.stock, 0)))
+                    .where(and(eq(products.isProductOfWeek, true), isNull(products.deletedAt), storefrontVisible, gt(products.stock, 0)))
                     .limit(1),
             ]);
 
@@ -669,7 +673,7 @@ export class ProductStorage {
             // This fallback is useful merchandising, but explicitly NOT sales-backed.
             if (bestSellers.length === 0) {
                 const fallback = await db.select().from(products)
-                    .where(and(isNull(products.deletedAt), gt(products.stock, 0)))
+                    .where(and(isNull(products.deletedAt), storefrontVisible, gt(products.stock, 0)))
                     .orderBy(desc(products.createdAt))
                     .limit(14);
                 bestSellers = fallback.filter(p => parseFloat(String(p.price ?? "0")) > 0);

@@ -1721,6 +1721,8 @@ export async function seedDefaultBundles() {
         audience_tag=EXCLUDED.audience_tag,
         metadata=EXCLUDED.metadata,
         updated_at=now()
+      WHERE product_bundles.metadata->>'seed'='growth_os_v2'
+        AND NOT (product_bundles.metadata ? 'edited')
       RETURNING id
     `);
     const bundleId=String(rowsOf(bundleResult)[0]?.id ?? "");
@@ -1773,45 +1775,39 @@ export async function getBundles(publicOnly=true) {
         b.id AS bundle_id,
         bi.product_id,bi.variant_id,bi.quantity,bi.required,bi.sort_order,
         p.name,p.slug,p.price,p.thumbnail,p.stock,p.has_variants,p.variants,
-        COALESCE(
-          (
-            SELECT NULLIF(vv->>'price','')::numeric
-            FROM jsonb_array_elements(COALESCE(p.variants,'[]'::jsonb)) vv
-            WHERE vv->>'id'=bi.variant_id LIMIT 1
-          ),
-          p.price
-        ) AS unit_price,
-        COALESCE(
-          (
-            SELECT NULLIF(vv->>'stock','')::numeric
-            FROM jsonb_array_elements(COALESCE(p.variants,'[]'::jsonb)) vv
-            WHERE vv->>'id'=bi.variant_id LIMIT 1
-          ),
-          p.stock
-        ) AS item_stock,
-        (
-          SELECT vv->>'label'
-          FROM jsonb_array_elements(COALESCE(p.variants,'[]'::jsonb)) vv
-          WHERE vv->>'id'=bi.variant_id LIMIT 1
-        ) AS variant_label,
-        COALESCE(
-          (
-            SELECT NULLIF(vv->>'costPrice','')::numeric
-            FROM jsonb_array_elements(COALESCE(p.variants,'[]'::jsonb)) vv
-            WHERE vv->>'id'=bi.variant_id
-              AND COALESCE(vv->>'costStatus','') IN ('verified_derived','exact','known','verified_zero')
-            LIMIT 1
-          ),
-          CASE
-            WHEN p.cost_price_resolution IN ('known','verified_zero')
-             AND p.packaging_cost_resolution IN ('known','verified_zero')
-             AND p.insert_cost_resolution IN ('known','verified_zero')
-            THEN COALESCE(p.cost_price,0)+COALESCE(p.packaging_cost,0)+COALESCE(p.insert_cost,0)
+        CASE WHEN bi.variant_id IS NULL THEN p.price ELSE NULLIF(opt.value->>'price','')::numeric END AS unit_price,
+        CASE WHEN bi.variant_id IS NULL THEN p.stock ELSE NULLIF(opt.value->>'stock','')::numeric END AS item_stock,
+        opt.value->>'label' AS variant_label,
+        CASE
+          WHEN NOT COALESCE(p.has_variants,false) THEN bi.variant_id IS NULL AND p.price>0 AND p.stock>=bi.quantity
+          ELSE EXISTS (
+            SELECT 1 FROM jsonb_array_elements(COALESCE(p.variants,'[]'::jsonb)) v
+            WHERE (bi.variant_id IS NULL OR v->>'id'=bi.variant_id)
+              AND COALESCE(v->>'isArchived','false')<>'true'
+              AND COALESCE(v->>'availabilityStatus','')<>'coming_soon'
+              AND COALESCE(v->>'priceStatus','')<>'pending'
+              AND NULLIF(v->>'price','')::numeric>0
+              AND NULLIF(v->>'stock','')::numeric>=bi.quantity
+          )
+        END AS purchasable,
+        CASE
+          WHEN p.packaging_cost_resolution IN ('known','verified_zero')
+           AND p.insert_cost_resolution IN ('known','verified_zero')
+          THEN p.packaging_cost+p.insert_cost+CASE
+            WHEN bi.variant_id IS NULL AND NOT COALESCE(p.has_variants,false)
+             AND p.cost_price_resolution IN ('known','verified_zero') THEN p.cost_price
+            WHEN bi.variant_id IS NOT NULL AND p.has_variants
+             AND opt.value->>'costStatus' IN ('verified_derived','exact','known','verified_zero')
+              THEN NULLIF(opt.value->>'costPrice','')::numeric
           END
-        ) AS unit_cost
+        END AS unit_cost
       FROM public.product_bundles b
       JOIN public.product_bundle_items bi ON bi.bundle_id=b.id
       JOIN public.products p ON p.id=bi.product_id AND p.deleted_at IS NULL AND p.is_storefront_visible=true
+      LEFT JOIN LATERAL (
+        SELECT v AS value FROM jsonb_array_elements(COALESCE(p.variants,'[]'::jsonb)) v
+        WHERE v->>'id'=bi.variant_id LIMIT 1
+      ) opt ON true
       WHERE b.active=true
         AND (${publicOnly}=false OR b.storefront_visible=true)
     ),
@@ -1819,10 +1815,11 @@ export async function getBundles(publicOnly=true) {
       SELECT
         b.id,b.slug,b.name_ar,b.description_ar,b.price_strategy,b.fixed_price_iqd,b.discount_pct,
         b.target_margin_pct,b.audience_tag,b.storefront_visible,b.metadata,b.updated_at,
-        COALESCE(SUM(i.unit_price*i.quantity),0) AS retail_sum,
-        SUM(i.unit_cost*i.quantity) AS cost_sum,
-        BOOL_AND(CASE WHEN i.required THEN i.item_stock>=i.quantity AND i.unit_price>0 ELSE true END) AS in_stock,
-        BOOL_OR(i.has_variants AND i.variant_id IS NULL) AS requires_variant_selection,
+        SUM(i.unit_price*i.quantity) FILTER (WHERE i.required) AS retail_sum,
+        CASE WHEN COUNT(i.unit_cost) FILTER (WHERE i.required)=COUNT(*) FILTER (WHERE i.required)
+          THEN SUM(i.unit_cost*i.quantity) FILTER (WHERE i.required) END AS cost_sum,
+        BOOL_AND(CASE WHEN i.required THEN COALESCE(i.purchasable,false) ELSE true END) AS in_stock,
+        BOOL_OR(i.required AND i.has_variants AND i.variant_id IS NULL) AS requires_variant_selection,
         jsonb_agg(jsonb_build_object(
           'productId',i.product_id,'variantId',i.variant_id,'variantLabel',i.variant_label,
           'quantity',i.quantity,'required',i.required,'name',i.name,'slug',i.slug,
@@ -1831,6 +1828,17 @@ export async function getBundles(publicOnly=true) {
       FROM public.product_bundles b
       JOIN item_data i ON i.bundle_id=b.id
       GROUP BY b.id
+      HAVING COUNT(*) FILTER (WHERE i.required)>0
+        AND COUNT(*) FILTER (WHERE i.required)=(
+          SELECT COUNT(*) FROM public.product_bundle_items configured
+          WHERE configured.bundle_id=b.id AND configured.required
+        )
+        AND (
+          b.metadata->>'expectedItemCount' IS NULL
+          OR b.metadata->>'expectedItemCount'=(
+            SELECT COUNT(*)::text FROM public.product_bundle_items configured WHERE configured.bundle_id=b.id
+          )
+        )
     )
     SELECT *,
       CASE price_strategy
@@ -1858,7 +1866,7 @@ export async function getBundles(publicOnly=true) {
         ELSE NULL
       END AS gross_margin_pct
     FROM agg
-    ORDER BY name_ar
+    ORDER BY in_stock DESC, name_ar, slug
   `);
 
   return rowsOf(result).map((row)=>{

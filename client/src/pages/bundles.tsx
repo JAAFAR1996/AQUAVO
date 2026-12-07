@@ -105,7 +105,7 @@ function toProduct(raw:Record<string,unknown>):Product{
 }
 
 function productForBundleItem(base:Product,item:BundleItem):Product|null{
-  if(!item.variantId) return base.hasVariants || base.variants?.some(isVariantActive) || !isVariantPurchasable(base, Number(item.quantity)) ? null : base;
+  if(!item.variantId) return base.hasVariants || !isVariantPurchasable(base, Number(item.quantity)) ? null : base;
   const variant=base.variants?.find((candidate)=>candidate.id===item.variantId);
   if(!variant || !isVariantPurchasable(variant, Number(item.quantity))) return null;
   return {
@@ -238,17 +238,19 @@ export default function BundlesPage(){
             const required=bundle.items.filter((item)=>item.required);
             const needsChoice=required.some((item)=>{
               const base=productMap.get(item.productId);
-              return !item.variantId && (base?.hasVariants || base?.variants?.some(isVariantActive));
+              return !item.variantId && base?.hasVariants;
             });
             const ready=required.length>0 && required.every((item)=>{
               const base=productMap.get(item.productId);
               const product=base?productForBundleItem(base,item):null;
               return product && Number(product.price)>0 && Number(product.stock)>=Number(item.quantity);
             });
-            const componentTotal=required.reduce((sum,item)=>{
+            const componentTotal=required.reduce<number|null>((sum,item)=>{
               const base=productMap.get(item.productId);
               const variant=base?.variants?.find((candidate)=>candidate.id===item.variantId);
-              return sum+Number(variant?.price ?? base?.price ?? item.price ?? 0)*Number(item.quantity);
+              const price=item.variantId ? variant?.price : base?.price ?? item.price;
+              if(price == null || !(Number(price)>0) || sum == null) return null;
+              return sum+Number(price)*Number(item.quantity);
             },0);
             return (
               <Card key={bundle.id} id={bundle.slug} tabIndex={-1} aria-labelledby={bundle.slug+"-title"} className="scroll-mt-28 overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
@@ -270,6 +272,7 @@ export default function BundlesPage(){
                     {bundle.items.map((item,index)=>{
                       const base=productMap.get(item.productId);
                       const variant=base?.variants?.find((candidate)=>candidate.id===item.variantId);
+                      const unitPrice=item.variantId ? variant?.price : base?.price ?? item.price;
                       const purpose=getBundleItemPurpose(item.productId,locale);
                       const variantLabel=variant?.label ?? item.variantLabel;
                       return (
@@ -284,10 +287,10 @@ export default function BundlesPage(){
                             {purpose&&<p className="mt-1 text-xs leading-5 text-muted-foreground">{purpose}</p>}
                             {variantLabel&&<p className="mt-1 text-xs font-medium">{variantLabel}</p>}
                             <p className="mt-2 text-xs text-muted-foreground">{t.quantity}: <bdi>{new Intl.NumberFormat(intl).format(item.quantity)}</bdi> · {item.required?t.included:t.optional}</p>
-                            <p className="mt-1 text-xs text-muted-foreground">{t.unitPrice}: <bdi>{formatIQD(Number(variant?.price ?? base?.price ?? item.price ?? 0))}</bdi></p>
+                            <p className="mt-1 text-xs text-muted-foreground">{t.unitPrice}: <bdi>{Number(unitPrice)>0 ? formatIQD(Number(unitPrice)) : "—"}</bdi></p>
                           </div>
                         </Link>
-                        {item.required && !original.items[index].variantId && base?.variants?.some(isVariantActive) && (
+                        {item.required && !original.items[index].variantId && base?.hasVariants && base.variants?.some(isVariantActive) && (
                           <select aria-label={(base?.name ?? item.name)+" — "+t.choose}
                             className="mt-2 min-h-11 w-full rounded-lg border border-border bg-background px-3 text-sm"
                             value={item.variantId ?? ""}
@@ -304,7 +307,7 @@ export default function BundlesPage(){
                             ))}
                           </select>
                         )}
-                        {item.required && base && (item.variantId || !(base.hasVariants || base.variants?.some(isVariantActive))) && !productForBundleItem(base,item) && (
+                        {item.required && base && (item.variantId || !base.hasVariants) && !productForBundleItem(base,item) && (
                           <p className="mt-1 text-xs text-destructive">{t.itemUnavailable}</p>
                         )}
                         </div>
@@ -321,7 +324,7 @@ export default function BundlesPage(){
                   )}
                   <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
                     <dl className="w-full space-y-2 text-sm">
-                      <div className="flex justify-between gap-3"><dt className="text-muted-foreground">{t.price}</dt><dd className="font-semibold"><bdi>{needsChoice?t.selectOptions:formatIQD(componentTotal)}</bdi></dd></div>
+                      <div className="flex justify-between gap-3"><dt className="text-muted-foreground">{t.price}</dt><dd className="font-semibold"><bdi>{needsChoice?t.selectOptions:componentTotal===null?"—":formatIQD(componentTotal)}</bdi></dd></div>
                     </dl>
                     <p className="w-full text-xs leading-6 text-muted-foreground">{t.shippingNote}</p>
                     <Button onClick={()=>void addBundle(bundle)}
