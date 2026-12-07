@@ -1,3 +1,4 @@
+import { isProductPurchasable } from "../../shared/variant-commerce.js";
 import type { Router as RouterType, Request, Response, NextFunction } from "express";
 import { Router } from "express";
 import { z } from "zod";
@@ -68,16 +69,6 @@ function resolveClientSessionId(req: Request, candidate: unknown): string {
 export function createProductRouter(): RouterType {
     const router = Router();
 
-    const isPurchasableProduct = (product: any): boolean => {
-        if (!product) return false;
-        if (product.hasVariants && Array.isArray(product.variants) && product.variants.length > 0) {
-            return product.variants.some((variant: any) =>
-                Number(variant?.stock ?? 0) > 0 && Number(variant?.price ?? 0) > 0
-            );
-        }
-        return Number(product.stock ?? 0) > 0 && Number(product.price ?? 0) > 0;
-    };
-
     // Get all products
     // Every JSON payload leaving this router is merged with the request
     // locale's translations (no-op for Arabic). See middleware/localize-response.ts.
@@ -87,6 +78,7 @@ export function createProductRouter(): RouterType {
         try {
             const query = req.query as Record<string, string | string[] | undefined>;
             const filters = {
+                storefrontOnly: true,
                 category: query.category as string | string[],
                 subcategory: query.subcategory as string,
                 brand: query.brand as string | string[],
@@ -151,7 +143,7 @@ export function createProductRouter(): RouterType {
                 return;
             }
 
-            const all = await storage.getProducts({ limit: 500 });
+            const all = await storage.getProducts({ storefrontOnly: true, limit: 500 });
             const relevant = (Array.isArray(all) ? all : []).filter(
                 (p: any) => SIZE_RELEVANT_CATEGORIES.includes(String(p.category ?? "")),
             );
@@ -209,10 +201,10 @@ export function createProductRouter(): RouterType {
             // Helper: get fallback products (trending → newest)
             const getFallbackProducts = async () => {
                 const trending = await storage.getTrendingProducts();
-                if (trending.length > 0) return trending.filter(isPurchasableProduct).slice(0, 8);
+                if (trending.length > 0) return trending.filter(isProductPurchasable).slice(0, 8);
                 // Ultimate fallback: newest products that can actually be purchased.
-                const newest = await storage.getProducts({ limit: 50, sortBy: "createdAt", sortOrder: "desc" });
-                return newest.filter(isPurchasableProduct).slice(0, 8);
+                const newest = await storage.getProducts({ storefrontOnly: true, limit: 50, sortBy: "createdAt", sortOrder: "desc" });
+                return newest.filter(isProductPurchasable).slice(0, 8);
             };
 
             if (userId) {
@@ -220,8 +212,8 @@ export function createProductRouter(): RouterType {
                 const { productIds, method } = await recommendationEngine.getPersonalizedRecommendations(userId, 8);
 
                 if (productIds.length > 0) {
-                    const validProducts = (await storage.getProductsByIds(productIds))
-                        .filter(isPurchasableProduct);
+                    const validProducts = (await storage.getProductsByIds(productIds, { storefrontOnly: true }))
+                        .filter(isProductPurchasable);
                     if (validProducts.length > 0) {
                         res.json({ products: toPublicProducts(validProducts), personalized: true, method });
                         return;
@@ -269,8 +261,8 @@ export function createProductRouter(): RouterType {
 
                 // Fetch product details in batch
                 const productIds = mapped.map(p => p.productId);
-                const fetchedProducts = (await storage.getProductsByIds(productIds))
-                    .filter(isPurchasableProduct);
+                const fetchedProducts = (await storage.getProductsByIds(productIds, { storefrontOnly: true }))
+                    .filter(isProductPurchasable);
                 const productMap = new Map(fetchedProducts.map(p => [p.id, p]));
                 const results = mapped
                     .map(pred => {
@@ -292,8 +284,8 @@ export function createProductRouter(): RouterType {
             // Saved predictions: fetch product details in batch
             const topPredictions = predictions.slice(0, 5);
             const predProductIds = topPredictions.map(p => p.productId);
-            const fetchedProducts = (await storage.getProductsByIds(predProductIds))
-                .filter(isPurchasableProduct);
+            const fetchedProducts = (await storage.getProductsByIds(predProductIds, { storefrontOnly: true }))
+                .filter(isProductPurchasable);
             const productMap = new Map(fetchedProducts.map(p => [p.id, p]));
             const results = topPredictions
                 .map(pred => {
@@ -351,7 +343,7 @@ export function createProductRouter(): RouterType {
 
             if (sorted.length > 0) {
                 const suggestionIds = sorted.map(([id]) => id);
-                const suggestions = await storage.getProductsByIds(suggestionIds);
+                const suggestions = await storage.getProductsByIds(suggestionIds, { storefrontOnly: true });
                 const validSuggestions = suggestions.filter(p =>
                     parseFloat(String(p.price ?? "0")) > 0 && (p.stock ?? 0) > 0
                 );
@@ -403,7 +395,7 @@ export function createProductRouter(): RouterType {
                 // Filter to decent similarity threshold
                 const relevant = semanticResults.filter(r => r.similarity > 0.5);
                 const relevantIds = relevant.slice(0, 12).map(r => r.productId);
-                const validProducts = await storage.getProductsByIds(relevantIds);
+                const validProducts = await storage.getProductsByIds(relevantIds, { storefrontOnly: true });
 
                 if (validProducts.length > 0) {
                     trackSearchPromise(validProducts.length);
@@ -413,14 +405,14 @@ export function createProductRouter(): RouterType {
             }
 
             // Fallback: regular text search
-            const textResults = await storage.getProducts({ search: query, limit: 20 });
+            const textResults = await storage.getProducts({ storefrontOnly: true, search: query, limit: 20 });
             trackSearchPromise(Array.isArray(textResults) ? textResults.length : 0);
             res.json({ products: toPublicProducts(textResults), semantic: false });
         } catch (err) {
             // On any embedding error, fallback to text search
             try {
                 const query = req.query.q as string;
-                const textResults = await storage.getProducts({ search: query, limit: 20 });
+                const textResults = await storage.getProducts({ storefrontOnly: true, search: query, limit: 20 });
                 res.json({ products: toPublicProducts(textResults), semantic: false });
             } catch {
                 next(err);
@@ -620,6 +612,7 @@ export function createProductRouter(): RouterType {
 
             // Get products in same category+brand only (avoids loading full catalog)
             const allProducts = await storage.getProducts({
+                storefrontOnly: true,
                 category: product.category,
                 brand: product.brand,
             });

@@ -123,6 +123,14 @@ afterEach(() => {
 });
 
 describe("search navigation", () => {
+  it("paginates purchasable matches before lower-priced unavailable products", async () => {
+    sources.products.mockResolvedValue(products.map((p, i) => i < 12 ? { ...p, stock: 0 } : p));
+    renderSearch("/search?q=pump&type=products&sort=price-asc");
+    await screen.findByRole("link", { name: "pump filter 13" });
+    expect(screen.queryByRole("link", { name: "pump filter 01" })).toBeNull();
+    expect(screen.getByRole("link", { name: "pump filter 24" })).toBeInTheDocument();
+  });
+
   it("restores page, query, type, sort, and locale after a product and browser Back", async () => {
     renderSearch("/en/search?q=pump&type=products&sort=price-asc&page=3&campaign=summer", "/en");
     fireEvent.click(await thirdPageProduct());

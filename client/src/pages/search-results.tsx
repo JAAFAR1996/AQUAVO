@@ -30,6 +30,8 @@ import { fetchSmartSearch, searchProducts } from "@/lib/api";
 import {
   buildUnifiedSiteSearchResults,
   fuzzySearchMatch,
+  normalizeSearchText,
+  searchAvailabilityRank,
   type SiteSearchResult,
 } from "@/lib/site-search";
 import { ttqSearch } from "@/lib/tiktok-pixel";
@@ -173,13 +175,20 @@ export default function SearchResults() {
           .filter((item) => item.score > 0)
           .map((item) => ({ type: "fish" as const, ...item }));
 
+    const normalizedQuery = normalizeSearchText(searchQuery);
     return [...siteItems, ...fishItems].sort((a, b) => {
-      if (sortBy === "relevance") return b.score - a.score;
-
       const aProduct = a.type === "site" && a.result.type === "product" ? a.result : null;
       const bProduct = b.type === "site" && b.result.type === "product" ? b.result : null;
 
+      if (sortBy === "relevance") {
+        const availability = searchAvailabilityRank(aProduct ?? undefined, normalizedQuery)
+          - searchAvailabilityRank(bProduct ?? undefined, normalizedQuery);
+        return availability || b.score - a.score;
+      }
+
       if (aProduct && bProduct) {
+        const availability = searchAvailabilityRank(aProduct) - searchAvailabilityRank(bProduct);
+        if (availability !== 0) return availability;
         if (sortBy === "price-asc") return Number(aProduct.price ?? 0) - Number(bProduct.price ?? 0);
         if (sortBy === "price-desc") return Number(bProduct.price ?? 0) - Number(aProduct.price ?? 0);
         if (sortBy === "rating") return Number(bProduct.rating ?? 0) - Number(aProduct.rating ?? 0);

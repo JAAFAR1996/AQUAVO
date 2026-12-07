@@ -314,8 +314,8 @@ export function GlobalSearch({ open, onOpenChange }: GlobalSearchProps) {
                             <p className="text-sm font-bold text-primary">{formatPrice(result.price ?? 0)}</p>
                           )}
                           {result.type === "product" && (
-                            <p className={`mt-1 text-[11px] ${(result.stock ?? 0) > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground"}`}>
-                              {(result.stock ?? 0) > 0 ? t("global-search.s10") : t("global-search.s11")}
+                            <p className={`mt-1 text-[11px] ${result.purchasable ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground"}`}>
+                              {result.purchasable ? t("global-search.s10") : t("global-search.s11")}
                             </p>
                           )}
                           {result.type === "page" && <ArrowLeft className="h-4 w-4 text-primary" aria-hidden="true" />}

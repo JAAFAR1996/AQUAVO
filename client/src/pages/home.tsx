@@ -1,4 +1,4 @@
-import { isVariantPurchasable, type VariantCommerceSource } from "@shared/variant-commerce";
+import { isProductPurchasable } from "@shared/variant-commerce";
 import { useQuery } from "@tanstack/react-query";
 import {
   AlertTriangle,
@@ -81,13 +81,6 @@ type HomeBundle = {
   items: Array<{ productId: string; quantity: number; required: boolean }>;
 };
 
-const isSellableProduct = (product: { price?: number | string; stock?: number; hasVariants?: boolean; variants?: VariantCommerceSource[] | null }) => {
-  if (product.hasVariants && product.variants?.length) {
-    return product.variants.some((variant) => isVariantPurchasable(variant));
-  }
-  return Number(product.price ?? 0) > 0 && Number(product.stock ?? 0) > 0;
-};
-
 export default function Home() {
   const { t } = useTranslation("home");
   const { locale, dir, href } = useLocale();
@@ -113,7 +106,7 @@ export default function Home() {
       // Fall back to the complete list if 12 candidates cannot supply all four,
       // preserving results when older or variant-only items are unavailable.
       const firstPage = await fetchProducts({ sortBy: "views", sortOrder: "desc", limit: 12 });
-      if (firstPage.products.filter(isSellableProduct).length >= 4) return firstPage;
+      if (firstPage.products.filter(isProductPurchasable).length >= 4) return firstPage;
       return fetchProducts({ sortBy: "views", sortOrder: "desc" });
     },
     staleTime: 60_000,
@@ -132,26 +125,16 @@ export default function Home() {
     retry: 1,
   });
 
-  const storePicks = (viewedProducts.data?.products ?? []).filter(isSellableProduct).slice(0, 4);
+  const storePicks = (viewedProducts.data?.products ?? []).filter(isProductPurchasable).slice(0, 4);
   const hasStorePicks = storePicks.length > 0;
   const isStorePicksLoading = viewedProducts.isLoading;
   const isStorePicksError = viewedProducts.isError;
-  const solutionPriority = new Map([
-    ["safe-water-change-pack", 0],
-    ["water-testing-pack", 1],
-    ["filter-maintenance-pack", 2],
-    ["planted-tank-starter", 3],
-    ["guppy-starter", 4],
-    ["betta-care-starter", 5],
-  ]);
-  const solutionBundles = (bundles.data ?? [])
-    .filter((bundle) => bundle.inStock && !bundle.requiresVariantSelection)
-    .sort((a, b) => (solutionPriority.get(a.slug) ?? 99) - (solutionPriority.get(b.slug) ?? 99))
-    .slice(0, 3);
-  const beginnerBundles = ["betta-care-starter", "guppy-starter", "safe-water-change-pack"].flatMap((slug) => {
-    const bundle = bundles.data?.find((candidate) => candidate.slug === slug);
-    return bundle ? [bundle] : [];
-  });
+  const availableBundles = (bundles.data ?? []).filter((bundle) => bundle.inStock);
+  // Feature setup tasks first while keeping sold-out kits out of both home sections.
+  const setupSlugs = ["cube-35-sponge-starter", "filter-media-starter"];
+  const setupBundles = setupSlugs.flatMap((slug) => availableBundles.filter((bundle) => bundle.slug === slug));
+  const beginnerBundles = [...setupBundles, ...availableBundles.filter((bundle) => !setupSlugs.includes(bundle.slug))].slice(0, 3);
+  const solutionBundles = availableBundles.filter((bundle) => !bundle.requiresVariantSelection).slice(0, 3);
 
   return (
     <div className="flex-1 overflow-x-hidden bg-background text-foreground">
@@ -265,13 +248,13 @@ export default function Home() {
               {beginnerBundles.map((bundle) => (
                 <Link
                   key={bundle.id}
-                  href={`/bundles#${bundle.slug}`}
+                  href={href("/bundles") + "#" + bundle.slug}
                   className="inline-flex min-h-11 items-center rounded-full border border-primary/20 bg-background px-4 py-2 text-sm font-semibold transition-colors hover:border-primary/50 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                 >
                   {getBundleCopy(bundle.slug, locale, bundle.nameAr, bundle.descriptionAr).name}
                 </Link>
               ))}
-              <Link href="/bundles" className="inline-flex min-h-11 items-center gap-2 rounded-full px-4 py-2 text-sm font-bold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <Link href={href("/bundles")} className="inline-flex min-h-11 items-center gap-2 rounded-full px-4 py-2 text-sm font-bold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                 {bundleGatewayCopy.all}
                 <ArrowForward className="h-4 w-4" aria-hidden="true" />
               </Link>
@@ -319,7 +302,7 @@ export default function Home() {
                   <h2 className="mt-2 text-3xl font-bold text-foreground">{t("solutions.title")}</h2>
                   <p className="mt-3 text-sm leading-6 text-muted-foreground">{t("solutions.description")}</p>
                 </div>
-                <Link href="/bundles" className="text-sm font-bold text-primary hover:underline">{t("solutions.viewAll")}</Link>
+                <Link href={href("/bundles")} className="text-sm font-bold text-primary hover:underline">{t("solutions.viewAll")}</Link>
               </div>
               <div className="mt-8 grid gap-3 md:grid-cols-3">
                 {solutionBundles.map((bundle) => {
@@ -327,7 +310,7 @@ export default function Home() {
                   return (
                     <Link
                       key={bundle.id}
-                      href={`/bundles#${bundle.slug}`}
+                      href={href("/bundles") + "#" + bundle.slug}
                       className="aq-interactive-card group flex min-h-44 flex-col rounded-2xl border border-border bg-background p-5 hover:border-[#0B93A6]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                     >
                       <div className="flex items-center justify-between gap-3">

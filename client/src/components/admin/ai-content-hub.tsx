@@ -83,7 +83,7 @@ function DescriptionsTab() {
 
   const fetchProducts = useCallback(async () => {
     try {
-      const res = await fetch("/api/products?limit=500", { credentials: "include" });
+      const res = await fetch("/api/admin/products?view=listing&limit=500", { credentials: "include" });
       if (res.ok) {
         const data = await res.json();
         setProducts(data.products || data || []);
@@ -565,7 +565,7 @@ function BannersTab() {
 
   const fetchProducts = useCallback(async () => {
     try {
-      const res = await fetch("/api/products?limit=500", { credentials: "include" });
+      const res = await fetch("/api/admin/products?view=listing&limit=500", { credentials: "include" });
       if (res.ok) {
         const data = await res.json();
         setProducts(data.products || data || []);
@@ -825,7 +825,7 @@ function SocialPostsTab() {
 
   const fetchProducts = useCallback(async () => {
     try {
-      const res = await fetch("/api/products?limit=500", { credentials: "include" });
+      const res = await fetch("/api/admin/products?view=listing&limit=500", { credentials: "include" });
       if (res.ok) {
         const data = await res.json();
         setProducts(data.products || data || []);

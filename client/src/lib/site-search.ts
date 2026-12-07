@@ -1,4 +1,5 @@
 import type { Product } from "@/types";
+import { isProductPurchasable } from "@shared/variant-commerce";
 import { SHOP_CATEGORY_LINKS } from "@/lib/product-category-links";
 
 export type SiteSearchResultType = "product" | "page";
@@ -12,7 +13,7 @@ export interface SiteSearchResult {
   image?: string;
   price?: number;
   rating?: number;
-  stock?: number;
+  purchasable?: boolean;
   url: string;
   category?: string;
   score: number;
@@ -187,7 +188,14 @@ function searchableProductText(product: Product): string {
   ].join(" ");
 }
 
-function productScore(product: Product, query: string, semanticRank?: number): number {
+/** Exact model lookups stay discoverable even after that model sells out. */
+export function searchAvailabilityRank(result?: SiteSearchResult, normalizedQuery?: string): number {
+  if (!result?.product) return 0;
+  if (normalizedQuery && normalizeSearchText(result.product.slug) === normalizedQuery) return -1;
+  return result.purchasable ? 0 : 1;
+}
+
+function productScore(product: Product, query: string, purchasable: boolean, semanticRank?: number): number {
   const normalizedQuery = normalizeSearchText(query);
   const name = normalizeSearchText(product.name);
   const brand = normalizeSearchText(product.brand);
@@ -198,7 +206,7 @@ function productScore(product: Product, query: string, semanticRank?: number): n
   // Synonyms for a product kind have equal relevance: "هيتر" must not bury a
   // stocked "سخان" beneath an unavailable item merely named with the other word.
   if (kind && kind.some(phrase => name.includes(normalizeSearchText(phrase)))) {
-    return 100 + ((product.stock ?? 0) > 0 ? 30 : 0);
+    return 100 + (purchasable ? 30 : 0);
   }
   let score = semanticRank == null ? 0 : Math.max(0, 3 - semanticRank);
   if (!normalizedQuery) return score;
@@ -210,13 +218,14 @@ function productScore(product: Product, query: string, semanticRank?: number): n
   if (description.includes(normalizedQuery)) score += 6;
   if (fuzzySearchMatch(aliasesForProductName(product.name), normalizedQuery)) score += 14;
   if (fuzzySearchMatch(searchableProductText(product), normalizedQuery)) score += 4;
-  if ((product.stock ?? 0) > 0) score += 20;
+  if (purchasable) score += 20;
   if (normalizeSearchText(product.slug) === normalizedQuery) score += 200;
   return score;
 }
 
 function productResult(product: Product, query: string, semanticRank?: number): SiteSearchResult {
   const slug = product.slug || product.id;
+  const purchasable = isProductPurchasable(product);
   return {
     id: product.id,
     type: "product",
@@ -226,10 +235,10 @@ function productResult(product: Product, query: string, semanticRank?: number): 
     image: product.image || product.thumbnail || product.images?.[0],
     price: Number(product.price ?? 0),
     rating: Number(product.rating ?? 0),
-    stock: Number(product.stock ?? 0),
+    purchasable,
     url: `/products/${slug}`,
     category: product.category,
-    score: productScore(product, query, semanticRank),
+    score: productScore(product, query, purchasable, semanticRank),
     product,
   };
 }
@@ -308,12 +317,10 @@ export function buildUnifiedSiteSearchResults({
   return productResults
     .concat(pageResults)
     .sort((a, b) => {
+      const availability = searchAvailabilityRank(a, normalizedQuery) - searchAvailabilityRank(b, normalizedQuery);
+      if (availability !== 0) return availability;
       if (b.score !== a.score) return b.score - a.score;
       if (a.type !== b.type) return a.type === "product" ? -1 : 1;
-      if (a.type === "product" && b.type === "product") {
-        const stockDifference = Number((b.stock ?? 0) > 0) - Number((a.stock ?? 0) > 0);
-        if (stockDifference !== 0) return stockDifference;
-      }
       return a.title.localeCompare(b.title, "ar");
     })
     .slice(0, limit);
