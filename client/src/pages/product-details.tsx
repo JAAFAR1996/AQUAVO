@@ -379,6 +379,13 @@ export default function ProductDetails() {
   }
 
   // Calculate rating
+  // Format the translated copy before inserting the URL. The RTL range formatter
+  // must not insert bidi controls into numeric segments of a product slug or query.
+  const productWhatsAppMessage = (key: "whatsapp.message" | "whatsapp.availabilityMessage") => {
+    const urlToken = "{PRODUCT_PAGE_URL}";
+    return t(key, { name: product.name, url: urlToken }).replace(urlToken, () => window.location.href);
+  };
+
   const productRating = Number(product.rating || 0);
   const reviewCount = product.reviewCount || 0;
   const inStock = displayStock > 0;
@@ -798,7 +805,7 @@ export default function ProductDetails() {
                       productId={product.id}
                       productName={product.name}
                       category={product.category}
-                      message={t("whatsapp.message", { name: product.name, url: window.location.href })}
+                      message={productWhatsAppMessage("whatsapp.message")}
                       className="flex items-center justify-center gap-2 w-full h-11 rounded-md border border-green-600/30 text-green-600 hover:bg-green-50 dark:hover:bg-green-950/20 text-sm font-medium transition-colors"
                       onClick={() => { void import("@/lib/analytics").then(m => m.trackWhatsAppClick("product", product.name)); }}
                     >
@@ -826,7 +833,7 @@ export default function ProductDetails() {
                       productId={product.id}
                       productName={product.name}
                       category={product.category}
-                      message={t("whatsapp.availabilityMessage", { name: product.name, url: window.location.href })}
+                      message={productWhatsAppMessage("whatsapp.availabilityMessage")}
                       className="flex h-11 w-full items-center justify-center rounded-md border border-green-600/30 px-4 text-sm font-semibold text-green-700 transition-colors hover:bg-green-50 dark:text-green-400 dark:hover:bg-green-950/20"
                     >
                       {t("whatsapp.askAvailability")}
