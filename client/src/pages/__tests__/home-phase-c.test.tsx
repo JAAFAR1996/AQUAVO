@@ -10,9 +10,15 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import React from "react";
-import i18next from "i18next";
 import { LocaleProvider } from "@/i18n/locale-context";
 import type { Product } from "@/types";
+
+// Keep the real locale provider and router, but do not change the shared test
+// translation instance asynchronously when exercising the English URL.
+vi.mock("@/i18n/index", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/i18n/index")>(),
+  bootstrapI18n: vi.fn().mockResolvedValue(undefined),
+}));
 
 vi.mock("@/components/navbar", () => ({
   default: () => <nav data-testid="navbar">Navbar</nav>,
@@ -104,9 +110,10 @@ describe("Home — Phase C store-picks states", () => {
     "uses exactly one locale prefix for the homepage bundle links from %s",
     async (homePath, bundlesPath) => {
       const originalUrl = window.location.href;
-      const originalLanguage = i18next.language;
       const originalLang = document.documentElement.lang;
       const originalDir = document.documentElement.dir;
+      const originalBodyDir = document.body.dir;
+      const originalLocale = document.documentElement.dataset.locale;
       window.history.replaceState(null, "", homePath);
       const kit = { id: "setup", slug: "cube-35-sponge-starter", inStock: true,
         requiresVariantSelection: false, nameAr: "Cube kit", descriptionAr: "",
@@ -127,9 +134,11 @@ describe("Home — Phase C store-picks states", () => {
       } finally {
         unmount();
         window.history.replaceState(null, "", originalUrl);
-        await i18next.changeLanguage(originalLanguage);
         document.documentElement.lang = originalLang;
         document.documentElement.dir = originalDir;
+        document.body.dir = originalBodyDir;
+        if (originalLocale === undefined) delete document.documentElement.dataset.locale;
+        else document.documentElement.dataset.locale = originalLocale;
       }
     },
   );
