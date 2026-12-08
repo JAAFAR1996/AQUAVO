@@ -10,14 +10,9 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import React from "react";
+import i18next from "i18next";
+import { LocaleProvider } from "@/i18n/locale-context";
 import type { Product } from "@/types";
-
-vi.mock("wouter", () => ({
-  useLocation: () => ["/", vi.fn()],
-  Link: ({ children, href, ...rest }: { children: React.ReactNode; href: string } & Record<string, unknown>) => (
-    <a href={href} {...rest}>{children}</a>
-  ),
-}));
 
 vi.mock("@/components/navbar", () => ({
   default: () => <nav data-testid="navbar">Navbar</nav>,
@@ -104,6 +99,40 @@ describe("Home — Phase C store-picks states", () => {
     await waitFor(() => expect(document.querySelector('a[href="/bundles#cube-35-sponge-starter"]')).toBeTruthy());
     expect(document.querySelector('a[href="/bundles#betta-care-starter"]')).toBeNull();
   });
+
+  it.each([["/", "/bundles"], ["/en", "/en/bundles"]])(
+    "uses exactly one locale prefix for the homepage bundle links from %s",
+    async (homePath, bundlesPath) => {
+      const originalUrl = window.location.href;
+      const originalLanguage = i18next.language;
+      const originalLang = document.documentElement.lang;
+      const originalDir = document.documentElement.dir;
+      window.history.replaceState(null, "", homePath);
+      const kit = { id: "setup", slug: "cube-35-sponge-starter", inStock: true,
+        requiresVariantSelection: false, nameAr: "Cube kit", descriptionAr: "",
+        bundlePrice: 50000, items: [] };
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => [kit] }));
+      const { container, unmount } = render(<LocaleProvider><Home /></LocaleProvider>, {
+        wrapper: createWrapper(),
+      });
+      try {
+        await waitFor(() => {
+          const bundleHrefs = [...container.querySelectorAll<HTMLAnchorElement>('a[href*="/bundles"]')]
+            .map((link) => link.getAttribute("href"));
+          expect(bundleHrefs).toEqual([
+            bundlesPath + "#cube-35-sponge-starter", bundlesPath,
+            bundlesPath, bundlesPath + "#cube-35-sponge-starter",
+          ]);
+        });
+      } finally {
+        unmount();
+        window.history.replaceState(null, "", originalUrl);
+        await i18next.changeLanguage(originalLanguage);
+        document.documentElement.lang = originalLang;
+        document.documentElement.dir = originalDir;
+      }
+    },
+  );
 
   it("shows a loading state before data resolves", () => {
     fetchProducts.mockImplementationOnce(() => new Promise(() => {}));
