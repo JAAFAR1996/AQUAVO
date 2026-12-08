@@ -240,24 +240,25 @@ export default function Home() {
           </PrecisionReveal>
         </section>
 
+        {/* These anchors already include the locale prefix and preserve native fragment navigation. */}
         <section aria-labelledby="bundle-gateway-title" className="border-b border-border bg-primary/[0.04]">
           <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
             <h2 id="bundle-gateway-title" className="text-lg font-bold">{bundleGatewayCopy.title}</h2>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">{bundleGatewayCopy.description}</p>
             <nav aria-label={bundleGatewayCopy.title} className="mt-4 flex flex-wrap gap-2">
               {beginnerBundles.map((bundle) => (
-                <Link
+                <a
                   key={bundle.id}
                   href={href("/bundles") + "#" + bundle.slug}
                   className="inline-flex min-h-11 items-center rounded-full border border-primary/20 bg-background px-4 py-2 text-sm font-semibold transition-colors hover:border-primary/50 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                 >
                   {getBundleCopy(bundle.slug, locale, bundle.nameAr, bundle.descriptionAr).name}
-                </Link>
+                </a>
               ))}
-              <Link href={href("/bundles")} className="inline-flex min-h-11 items-center gap-2 rounded-full px-4 py-2 text-sm font-bold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <a href={href("/bundles")} className="inline-flex min-h-11 items-center gap-2 rounded-full px-4 py-2 text-sm font-bold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                 {bundleGatewayCopy.all}
                 <ArrowForward className="h-4 w-4" aria-hidden="true" />
-              </Link>
+              </a>
             </nav>
           </div>
         </section>
@@ -302,13 +303,13 @@ export default function Home() {
                   <h2 className="mt-2 text-3xl font-bold text-foreground">{t("solutions.title")}</h2>
                   <p className="mt-3 text-sm leading-6 text-muted-foreground">{t("solutions.description")}</p>
                 </div>
-                <Link href={href("/bundles")} className="text-sm font-bold text-primary hover:underline">{t("solutions.viewAll")}</Link>
+                <a href={href("/bundles")} className="text-sm font-bold text-primary hover:underline">{t("solutions.viewAll")}</a>
               </div>
               <div className="mt-8 grid gap-3 md:grid-cols-3">
                 {solutionBundles.map((bundle) => {
                   const copy = getBundleCopy(bundle.slug, locale, bundle.nameAr, bundle.descriptionAr);
                   return (
-                    <Link
+                    <a
                       key={bundle.id}
                       href={href("/bundles") + "#" + bundle.slug}
                       className="aq-interactive-card group flex min-h-44 flex-col rounded-2xl border border-border bg-background p-5 hover:border-[#0B93A6]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
@@ -326,7 +327,7 @@ export default function Home() {
                         <span className="text-xs text-muted-foreground">{bundle.items.filter((item) => item.required).reduce((count, item) => count + Number(item.quantity), 0)} {t("solutions.parts")}</span>
                         <span className="text-base font-bold text-primary">{formatLocalizedPrice(bundle.bundlePrice, locale)}</span>
                       </div>
-                    </Link>
+                    </a>
                   );
                 })}
               </div>
