@@ -6,6 +6,11 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
+import i18next from 'i18next';
+import { isolateNumericRanges } from '@shared/i18n/bidi';
+import productAr from '@/locales/ar/product.json';
+import productEn from '@/locales/en/product.json';
+import productCkb from '@/locales/ckb/product.json';
 
 const mockAddItem = vi.hoisted(() => vi.fn());
 const mockToast = vi.hoisted(() => vi.fn());
@@ -344,6 +349,51 @@ describe('Product Details Page', () => {
         expect(screen.queryByText(/أصلي 100%/i)).not.toBeInTheDocument();
         expect(screen.queryByText(/ضمان الجودة/i)).not.toBeInTheDocument();
         expect(screen.getByTestId('product-intro')).toHaveTextContent('سيفون عملي لتبديل الماء');
+    });
+
+    const whatsAppLocaleCases = [
+        ['ar', '', productAr, 'سيفون 4-6', true],
+        ['en', '/en', productEn, 'Siphon 4-6', false],
+        ['ckb', '/ckb', productCkb, 'سیفۆن 4-6', true],
+    ] as const;
+
+    describe.each(whatsAppLocaleCases)('WhatsApp product links in %s', (locale, prefix, copy, name, rtl) => {
+        it.each([
+            ['support', 'yee-c5-1144-1a', 5],
+            ['askAvailability', 'c3-1010', 0],
+        ] as const)('preserves the page URL in the %s prefill', async (cta, slug, stock) => {
+            const originalUrl = window.location.href;
+            const originalLanguage = i18next.language;
+            const originalPostProcess = i18next.options.postProcess;
+            // The shared unit-test bootstrap leaves off the app's display formatter.
+            i18next.use({ type: 'postProcessor', name: 'pdp-bidi-test', process: isolateNumericRanges });
+            i18next.options.postProcess = ['pdp-bidi-test'];
+            i18next.addResourceBundle(locale, 'product', copy, true, true);
+            await i18next.changeLanguage(locale);
+            window.history.replaceState(null, '', prefix + '/products/' + slug + '?variant=1-2%20m#details');
+            const pageUrl = window.location.href;
+            const original = await fetchProductBySlug('test-product');
+            if (!original) throw new Error('Missing fixture');
+            vi.mocked(fetchProductBySlug).mockResolvedValueOnce({
+                ...original, name, slug, stock, hasVariants: false, variants: [],
+            });
+
+            const { unmount } = render(<ProductDetails />, { wrapper: createWrapper() });
+            try {
+                const link = await screen.findByRole<HTMLAnchorElement>('link', { name: copy.whatsapp[cta] });
+                const handoff = new URL(link.href);
+                expect(handoff.origin).toBe('https://wa.me');
+                const message = handoff.searchParams.get('text');
+                const template = cta === 'support' ? copy.whatsapp.message : copy.whatsapp.availabilityMessage;
+                const expectedName = rtl ? name.replace('4-6', '\u20664-6\u2069') : name;
+                expect(message).toBe(template.replace('{{name}}', expectedName).replace('{{url}}', pageUrl));
+            } finally {
+                unmount();
+                window.history.replaceState(null, '', originalUrl);
+                i18next.options.postProcess = originalPostProcess;
+                await i18next.changeLanguage(originalLanguage);
+            }
+        });
     });
 
     // ---- Phase E: purchase confidence + CTA accessibility ----
