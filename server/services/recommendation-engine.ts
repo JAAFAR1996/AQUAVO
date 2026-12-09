@@ -1,6 +1,6 @@
 import { getDb } from "../db.js";
 import * as schema from "../../shared/schema.js";
-import { eq, desc, and, gte, sql, inArray, notInArray, isNotNull, ne } from "drizzle-orm";
+import { eq, desc, and, countDistinct, gte, sql, inArray, notInArray, isNotNull, ne } from "drizzle-orm";
 
 /**
  * متجه المستخدم - تمثيل تفاعلات المستخدم مع المنتجات
@@ -305,52 +305,36 @@ export class RecommendationEngine {
     try {
       console.log(`[Recommendations] 🛒 Getting frequently bought together for: ${productId}`);
 
-      // العثور على الطلبات التي تحتوي على هذا المنتج
-      const ordersWithProduct = await this.db
-        .select({
-          orderId: schema.productInteractions.metadata,
-        })
-        .from(schema.productInteractions)
+      if (!this.db) return [];
+      const interactions = schema.productInteractions;
+      // Keep the JSON type so malformed historical values cannot match a real string order ID.
+      const orderId = sql`${interactions.metadata}->'orderId'`;
+      const ordersWithProduct = this.db
+        .select({ orderId })
+        .from(interactions)
         .where(
           and(
-            eq(schema.productInteractions.productId, productId),
-            eq(schema.productInteractions.interactionType, 'purchase')
+            eq(interactions.productId, productId),
+            eq(interactions.interactionType, 'purchase'),
+            sql`jsonb_typeof(${orderId}) = 'string' AND btrim(${interactions.metadata}->>'orderId') <> ''`,
           )
         );
 
-      if (ordersWithProduct.length === 0) {
-        return [];
-      }
-
-      // استخراج order IDs
-      const orderIds = ordersWithProduct
-        .map(o => o.metadata && typeof o.metadata === 'object' && 'orderId' in o.metadata ? (o.metadata as any).orderId : null)
-        .filter(id => id !== null);
-
-      if (orderIds.length === 0) {
-        return [];
-      }
-
-      // العثور على المنتجات الأخرى في نفس الطلبات.
-      // Scoped to those order IDs: without this filter the query counted every
-      // purchase in the store and "bought together" was just the global
-      // bestseller list, which is why a heater page suggested driftwood.
+      // Repeated events or several order lines for a companion still represent one shared order.
+      const sharedOrders = countDistinct(orderId);
       const coPurchasedProducts = await this.db
-        .select({
-          productId: schema.productInteractions.productId,
-          count: sql<number>`COUNT(*)`,
-        })
-        .from(schema.productInteractions)
+        .select({ productId: interactions.productId })
+        .from(interactions)
         .where(
           and(
-            eq(schema.productInteractions.interactionType, 'purchase'),
-            ne(schema.productInteractions.productId, productId),
-            inArray(sql`${schema.productInteractions.metadata}->>'orderId'`, orderIds)
+            eq(interactions.interactionType, 'purchase'),
+            ne(interactions.productId, productId),
+            inArray(orderId, ordersWithProduct),
           )
         )
-        .groupBy(schema.productInteractions.productId)
-        .having(sql`COUNT(*) >= 2`) // على الأقل مرتين
-        .orderBy(desc(sql`COUNT(*)`))
+        .groupBy(interactions.productId)
+        .having(gte(sharedOrders, 2))
+        .orderBy(desc(sharedOrders), interactions.productId)
         .limit(limit);
 
       console.log(`[Recommendations] ✅ Found ${coPurchasedProducts.length} co-purchased products`);
