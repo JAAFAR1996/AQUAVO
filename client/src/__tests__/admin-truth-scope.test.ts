@@ -13,7 +13,7 @@
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 const SCRIPT = readFileSync(
   resolve(__dirname, "../../public/admin-dashboard-truth.js"),
@@ -24,23 +24,34 @@ function runScriptAt(pathname: string) {
   window.history.replaceState({}, "", pathname);
   delete (window as unknown as Record<string, unknown>).__AQUAVO_ADMIN_TRUTH_BOOTSTRAP__;
   const observe = vi.fn();
+  const disconnect = vi.fn();
   class FakeObserver {
     observe = observe;
-    disconnect = vi.fn();
+    disconnect = disconnect;
     takeRecords = vi.fn(() => []);
     constructor(_cb: unknown) {}
   }
   vi.stubGlobal("MutationObserver", FakeObserver);
-  const setInterval = vi.fn(() => 1 as unknown as number);
+  const setInterval = vi.fn((_callback: () => void, _delay: number) => 1);
+  const clearInterval = vi.fn();
   vi.stubGlobal("setInterval", setInterval);
-  const fetchMock = vi.fn(async () => ({
+  vi.stubGlobal("clearInterval", clearInterval);
+  const fetchMock = vi.fn(async (_path: string, _options: RequestInit) => ({
     ok: true,
     json: async () => ({ success: true, data: { inventory: {}, orders: {} } }),
   }));
   vi.stubGlobal("fetch", fetchMock);
+  const windowListeners = vi.spyOn(window, "addEventListener");
+  const documentListeners = vi.spyOn(document, "addEventListener");
+  onTestFinished(() => {
+    for (const args of windowListeners.mock.calls) window.removeEventListener(...args);
+    for (const args of documentListeners.mock.calls) document.removeEventListener(...args);
+    windowListeners.mockRestore();
+    documentListeners.mockRestore();
+  });
   // eslint-disable-next-line no-new-func
   new Function(SCRIPT)();
-  return { observe, setInterval, fetchMock };
+  return { observe, disconnect, setInterval, clearInterval, fetchMock };
 }
 
 const realPushState = window.history.pushState;
@@ -93,6 +104,49 @@ describe("the admin truth script still works for admins", () => {
 
     window.history.pushState({}, "", "/admin");
     expect(observe).toHaveBeenCalledTimes(1);
+  });
+
+  it("stops on the storefront and starts a single timer when the admin returns", () => {
+    const { observe, disconnect, setInterval, clearInterval, fetchMock } = runScriptAt("/admin");
+    const firstRequest = fetchMock.mock.calls[0][1].signal;
+    window.history.pushState({}, "", "/products");
+    expect(firstRequest?.aborted).toBe(true);
+    expect(disconnect).toHaveBeenCalledOnce();
+    expect(clearInterval).toHaveBeenCalledWith(1);
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    window.history.replaceState({}, "", "/admin/orders");
+    expect(observe).toHaveBeenCalledTimes(2);
+    expect(setInterval).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps a hidden dashboard idle and refreshes once when it becomes visible", () => {
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+    onTestFinished(() => hidden.mockRestore());
+    const { observe, disconnect, setInterval, clearInterval, fetchMock } = runScriptAt("/admin");
+    expect(observe).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    hidden.mockReturnValue(false);
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(fetchMock).toHaveBeenCalledOnce();
+    const tick = setInterval.mock.calls[0][0];
+    tick();
+    expect(fetchMock).toHaveBeenCalledOnce(); // Initial fetch is still in flight.
+
+    hidden.mockReturnValue(true);
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(disconnect).toHaveBeenCalledOnce();
+    expect(clearInterval).toHaveBeenCalledWith(1);
+    tick(); // Even an already queued callback skips the hidden page.
+    expect(fetchMock).toHaveBeenCalledOnce();
+
+    hidden.mockReturnValue(false);
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(setInterval).toHaveBeenCalledTimes(2);
   });
 
   it("returns whatever the real pushState returns and does not swallow it", () => {

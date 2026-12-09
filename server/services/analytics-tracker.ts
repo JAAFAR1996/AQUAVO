@@ -22,6 +22,7 @@ export class AnalyticsTracker {
     from?: string; // من أين جاء (search, category, recommendations, etc.)
     referrer?: string; // e.g. "search_google", "social_facebook", "direct"
   }) {
+    let operation = 'insert_product_interaction';
     try {
       // 1. سجل التفاعل المعتاد للمحرك التوصيات
       await this.db.insert(schema.productInteractions).values({
@@ -38,16 +39,16 @@ export class AnalyticsTracker {
       });
 
       // 2. سجل المشاهدة الحقيقية للإحصائيات في productViews
+      operation = 'insert_product_view';
       await this.db.insert(schema.productViews).values({
         userId: data.userId || null,
         sessionId: data.sessionId,
         productId: data.productId,
         referrer: data.referrer || data.from || 'direct',
       });
-
-      console.log(`[Analytics] 👁️ Product view tracked: ${data.productId} (session: ${data.sessionId})`);
-    } catch (error) {
-      console.error('[Analytics] Error tracking product view:', error);
+    } catch {
+      // Database errors can contain bound session and user identifiers.
+      console.error('[Analytics] Error tracking product view', { operation });
       // لا نرمي الخطأ لأن فشل التتبع لا يجب أن يعطل تجربة المستخدم
     }
   }
