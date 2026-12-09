@@ -10,13 +10,14 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import React from "react";
+import { LocaleProvider } from "@/i18n/locale-context";
 import type { Product } from "@/types";
 
-vi.mock("wouter", () => ({
-  useLocation: () => ["/", vi.fn()],
-  Link: ({ children, href, ...rest }: { children: React.ReactNode; href: string } & Record<string, unknown>) => (
-    <a href={href} {...rest}>{children}</a>
-  ),
+// Keep the real locale provider and router, but do not change the shared test
+// translation instance asynchronously when exercising the English URL.
+vi.mock("@/i18n/index", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/i18n/index")>(),
+  bootstrapI18n: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock("@/components/navbar", () => ({
@@ -94,6 +95,53 @@ describe("Home — Phase C store-picks states", () => {
       expect(screen.getByRole("link", { name: /فلتر تجريبي/ })).toHaveAttribute("href", "/products/test-filter");
     });
   });
+
+  it("features the available setup kit and leaves an unavailable kit out of the home shortcuts", async () => {
+    const kit = { id: "setup", slug: "cube-35-sponge-starter", inStock: true, requiresVariantSelection: false,
+      nameAr: "Cube kit", descriptionAr: "", bundlePrice: 50000, items: [] };
+    const missing = { ...kit, id: "missing", slug: "betta-care-starter", inStock: false };
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => [missing, kit] }));
+    render(<Home />, { wrapper: createWrapper() });
+    await waitFor(() => expect(document.querySelector('a[href="/bundles#cube-35-sponge-starter"]')).toBeTruthy());
+    expect(document.querySelector('a[href="/bundles#betta-care-starter"]')).toBeNull();
+  });
+
+  it.each([["/", "/bundles"], ["/en", "/en/bundles"]])(
+    "uses exactly one locale prefix for the homepage bundle links from %s",
+    async (homePath, bundlesPath) => {
+      const originalUrl = window.location.href;
+      const originalLang = document.documentElement.lang;
+      const originalDir = document.documentElement.dir;
+      const originalBodyDir = document.body.dir;
+      const originalLocale = document.documentElement.dataset.locale;
+      window.history.replaceState(null, "", homePath);
+      const kit = { id: "setup", slug: "cube-35-sponge-starter", inStock: true,
+        requiresVariantSelection: false, nameAr: "Cube kit", descriptionAr: "",
+        bundlePrice: 50000, items: [] };
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => [kit] }));
+      const { container, unmount } = render(<LocaleProvider><Home /></LocaleProvider>, {
+        wrapper: createWrapper(),
+      });
+      try {
+        await waitFor(() => {
+          const bundleHrefs = [...container.querySelectorAll<HTMLAnchorElement>('a[href*="/bundles"]')]
+            .map((link) => link.getAttribute("href"));
+          expect(bundleHrefs).toEqual([
+            bundlesPath + "#cube-35-sponge-starter", bundlesPath,
+            bundlesPath, bundlesPath + "#cube-35-sponge-starter",
+          ]);
+        });
+      } finally {
+        unmount();
+        window.history.replaceState(null, "", originalUrl);
+        document.documentElement.lang = originalLang;
+        document.documentElement.dir = originalDir;
+        document.body.dir = originalBodyDir;
+        if (originalLocale === undefined) delete document.documentElement.dataset.locale;
+        else document.documentElement.dataset.locale = originalLocale;
+      }
+    },
+  );
 
   it("shows a loading state before data resolves", () => {
     fetchProducts.mockImplementationOnce(() => new Promise(() => {}));

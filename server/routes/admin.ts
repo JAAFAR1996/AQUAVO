@@ -2,6 +2,7 @@ import type { Router as RouterType, Request, Response, NextFunction } from "expr
 import { Router } from "express";
 import { storage } from "../storage/index.js";
 import { requireAdmin, getSession } from "../middleware/auth.js";
+import { toPublicProducts } from "../../shared/public-product.js";
 import { insertProductSchema } from "../../shared/schema.js";
 import { canonicalProductGallery, primaryImageFirst } from "../../shared/product-gallery.js";
 import { broadcastDiscountForProduct } from "./newsletter.js";
@@ -156,7 +157,7 @@ export function createAdminRouter(): RouterType {
             });
             // Never cached at the edge: this carries cost data and is per-admin-session.
             res.set("Cache-Control", "no-store, private");
-            res.json({ products });
+            res.json({ products: query.view === "listing" ? toPublicProducts(products) : products });
         } catch (err) {
             next(err);
         }

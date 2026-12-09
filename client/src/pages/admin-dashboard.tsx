@@ -339,10 +339,10 @@ export default function AdminDashboard() {
   };
 
   const { data: productsData, isLoading: loading } = useQuery({
-    queryKey: ["products"],
+    queryKey: ["products", "admin-catalog"],
     queryFn: async (): Promise<Product[]> => {
       // fresh=1 + no-store: admin always reads live DB data, never a cached copy
-      const response = await fetch("/api/products?limit=1000&fresh=1", {
+      const response = await fetch("/api/admin/products?view=listing&limit=1000&fresh=1", {
         credentials: "include",
         cache: "no-store",
       });

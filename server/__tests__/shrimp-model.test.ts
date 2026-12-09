@@ -47,7 +47,7 @@ describe("Shrimp model transport", () => {
         http.mockResolvedValueOnce(success("رد الزبون"));
         expect(await collect()).toEqual({ text: "رد الزبون", stats: { model: "openai/gpt-oss-120b", tokenCount: 31 } });
         expect(bodies()).toEqual([expect.objectContaining({
-            model: "openai/gpt-oss-120b", reasoning_effort: "low", include_reasoning: false, max_completion_tokens: 1024,
+            model: "openai/gpt-oss-120b", reasoning_effort: "medium", include_reasoning: false, max_completion_tokens: 2048,
         })]);
     });
 
@@ -69,6 +69,14 @@ describe("Shrimp model transport", () => {
         http.mockResolvedValue(error(status));
         await expect(collect()).rejects.toMatchObject({ status });
         expect(http).toHaveBeenCalledTimes(1);
+    });
+
+    it("waits for a short quota reset and retries once on the same model", async () => {
+        http.mockResolvedValueOnce(error(429, "rate_limit_exceeded", { "retry-after": "1" })).mockResolvedValueOnce(success("وصل"));
+        const start = Date.now();
+        expect((await collect()).text).toBe("وصل");
+        expect(Date.now() - start).toBeGreaterThanOrEqual(990);
+        expect(bodies().map(b => b.model)).toEqual(["openai/gpt-oss-120b", "openai/gpt-oss-120b"]);
     });
 
     it("respects explicit Retry-After on a capacity failure", async () => {

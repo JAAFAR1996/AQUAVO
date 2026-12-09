@@ -5,7 +5,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
-import { fetchProducts } from "@/lib/api";
 import { addCsrfHeader } from "@/lib/csrf";
 import { useToast } from "@/hooks/use-toast";
 import type { Product } from "@/types";
@@ -47,7 +46,11 @@ export function PriceSuggestionsPanel() {
 
   const productsQuery = useQuery({
     queryKey: ["admin-ai", "price-products"],
-    queryFn: () => fetchProducts({ limit: 1000 }),
+    queryFn: async (): Promise<{ products: Product[] }> => {
+      const response = await fetch("/api/admin/products?view=listing&limit=1000", { credentials: "include" });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return response.json();
+    },
     staleTime: 60_000,
   });
 

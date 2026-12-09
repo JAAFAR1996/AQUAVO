@@ -44,7 +44,7 @@ export function ProductMerger() {
         const fetchProducts = async () => {
             try {
                 setIsLoading(true);
-                const response = await fetch("/api/products");
+                const response = await fetch("/api/admin/products?view=listing");
                 if (!response.ok) throw new Error("Failed to fetch products");
                 const data = await response.json();
                 setProducts(data);
@@ -144,7 +144,7 @@ export function ProductMerger() {
             setIsConfirmDialogOpen(false);
 
             // Refresh products list
-            const productsResponse = await fetch("/api/products");
+            const productsResponse = await fetch("/api/admin/products?view=listing");
             const updatedProducts = await productsResponse.json();
             setProducts(updatedProducts);
         } catch (error) {

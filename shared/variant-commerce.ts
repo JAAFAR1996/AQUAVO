@@ -24,3 +24,12 @@ export function isVariantPurchasable(variant: VariantCommerceSource | null | und
     && Number.isInteger(quantity) && quantity > 0
     && Number.isInteger(Number(variant?.stock)) && Number(variant?.stock) >= quantity;
 }
+
+/** A variant product can be sold only through one of its current options. */
+export function isProductPurchasable(product: VariantCommerceSource & {
+  hasVariants?: boolean | null;
+  variants?: readonly VariantCommerceSource[] | null;
+}): boolean {
+  if (product.hasVariants) return product.variants?.some(variant => isVariantPurchasable(variant)) ?? false;
+  return isVariantPurchasable(product);
+}

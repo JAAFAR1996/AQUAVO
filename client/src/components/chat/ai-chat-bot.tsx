@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useMemo, memo, useCallback } from "react";
 import { Button } from "@/components/ui/button";
+import { ShrimpLauncher } from "./shrimp-launcher";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -9,7 +10,6 @@ import { useAuth } from "@/contexts/auth-context";
 import { useCart } from "@/contexts/cart-context";
 import { useToast } from "@/hooks/use-toast";
 import {
-    MessageCircle,
     Send,
     X,
     Bot,
@@ -32,6 +32,8 @@ import { formatPrice } from "@/lib/format";
 import { openWhatsApp } from "@/lib/whatsapp";
 import { useTranslation } from "react-i18next";
 import { i18next } from "@/i18n";
+import { parseLocale } from "@shared/i18n/locales";
+import { shrimpLimitMessage, shrimpRetryAfter, type ShrimpLimitCode } from "@shared/shrimp-rate-limit";
 import { shrimpCareSources, trustedShrimpCareSources, type ShrimpCareSource } from "@shared/shrimp-care-sources";
 
 interface Product {
@@ -238,13 +240,15 @@ const FeedbackButtons = memo(function FeedbackButtons({
 // ============================================================
 // Streaming API Call — كلمة بكلمة مثل Claude
 // ============================================================
+type ChatCooldown = { code: ShrimpLimitCode; seconds: number };
+
 async function streamChatMessage(
     message: string,
     history: ChatMessage[],
     signal: AbortSignal,
     onChunk: (text: string) => void,
     onDone: (products: Product[], normalizedText: string | undefined, sources: ShrimpCareSource[]) => void,
-    onError: (msg: string) => void,
+    onError: (msg: string, cooldown?: ChatCooldown) => void,
     onCartAction?: (productId: string, productName: string) => void
 ): Promise<void> {
     const response = await fetch("/api/ai/chat/stream", {
@@ -258,7 +262,19 @@ async function streamChatMessage(
         }),
     });
 
+    const reportLimit = (code: ShrimpLimitCode, seconds: number | undefined) =>
+        onError(shrimpLimitMessage(code, parseLocale(i18next.language) ?? "ar", seconds),
+            seconds ? { code, seconds } : undefined);
     if (!response.ok || !response.body) {
+        if (response.status === 429 || response.status === 503) {
+            const error = await response.json().catch(() => null);
+            const code = error?.code === "provider_rate_limited" ? "provider_rate_limited"
+                : response.status === 429 ? "chat_rate_limited" : undefined;
+            if (code) {
+                reportLimit(code, shrimpRetryAfter(response.headers.get("Retry-After")) ?? shrimpRetryAfter(error?.retryAfterSeconds));
+                return;
+            }
+        }
         onError(i18next.t("tools:ai-chat-bot.s7"));
         return;
     }
@@ -288,7 +304,8 @@ async function streamChatMessage(
                 onDone(event.products || [], event.normalizedText, trustedShrimpCareSources(event.sources));
                 return;
             } else if (event?.type === "error") {
-                onError(i18next.t("tools:ai-chat-bot.s8"));
+                if (event.code === "provider_rate_limited") reportLimit(event.code, shrimpRetryAfter(event.retryAfterSeconds));
+                else onError(i18next.t("tools:ai-chat-bot.s8"));
                 return;
             }
         }
@@ -344,7 +361,6 @@ function useProactiveChat(isOpen: boolean) {
 // ============================================================
 interface ChatEntryProps {
     openRequest?: number;
-    mobileLauncher?: boolean;
 }
 
 export function AIChatBot(props: ChatEntryProps) {
@@ -352,18 +368,32 @@ export function AIChatBot(props: ChatEntryProps) {
     return <ChatSession key={user?.id ?? "guest"} {...props} />;
 }
 
-function ChatSession({ openRequest = 0, mobileLauncher = true }: ChatEntryProps) {
+function ChatSession({ openRequest = 0 }: ChatEntryProps) {
     const { t } = useTranslation("tools");
     const { addItem, refetchCart } = useCart();
     const { toast } = useToast();
     const [, setLocation] = useLocation();
 
-    const [isOpen, setIsOpen] = useState(false);
+    const [isOpen, setIsOpen] = useState(openRequest > 0);
     const [isMinimized, setIsMinimized] = useState(false);
     const [messages, setMessages] = useState<ChatMessage[]>([]);
     const [input, setInput] = useState("");
     const [isStreaming, setIsStreaming] = useState(false);
+    const [cooldowns, setCooldowns] = useState<{ until: number; question?: string }[]>([]);
+    useEffect(() => {
+        if (!cooldowns.length) return;
+        const earliest = Math.min(...cooldowns.map(entry => entry.until));
+        const timer = window.setTimeout(() => {
+            setCooldowns(current => current.filter(entry => entry.until > Date.now()));
+        }, Math.max(0, earliest - Date.now()));
+        return () => window.clearTimeout(timer);
+    }, [cooldowns]);
+    const isCoolingDown = (question: string) => cooldowns.some(entry =>
+        entry.until > Date.now() && (entry.question === undefined || entry.question === question.trim()));
     const scrollRef = useRef<HTMLDivElement>(null);
+    const panelRef = useRef<HTMLDivElement>(null);
+    const launcherRef = useRef<HTMLButtonElement>(null);
+    const restoreLauncherFocus = useRef(false);
     const activeStream = useRef<AbortController | null>(null);
     const session = useRef<AbortController | null>(null);
     const pendingFeedback = useRef(new Set<number>());
@@ -375,6 +405,19 @@ function ChatSession({ openRequest = 0, mobileLauncher = true }: ChatEntryProps)
             setIsOpen(true);
         }
     }, [openRequest]);
+
+    useEffect(() => {
+        if (isOpen) panelRef.current?.focus({ preventScroll: true });
+        else if (restoreLauncherFocus.current) {
+            restoreLauncherFocus.current = false;
+            launcherRef.current?.focus({ preventScroll: true });
+        }
+    }, [isOpen]);
+
+    const closePanel = () => {
+        restoreLauncherFocus.current = true;
+        setIsOpen(false);
+    };
 
     useEffect(() => {
         session.current = new AbortController();
@@ -391,7 +434,7 @@ function ChatSession({ openRequest = 0, mobileLauncher = true }: ChatEntryProps)
 
     const handleSend = async (value: string) => {
         const question = value.trim();
-        if (!question || activeStream.current) return;
+        if (!question || activeStream.current || isCoolingDown(question)) return;
 
         const controller = new AbortController();
         activeStream.current = controller;
@@ -408,15 +451,26 @@ function ChatSession({ openRequest = 0, mobileLauncher = true }: ChatEntryProps)
                 setMessages(prev => prev.map((msg, i) => i === answerIndex ? { ...msg, ...changes } : msg));
             }
         };
-        const fail = (content: string) => {
+        const fail = (content: string, cooldown?: ChatCooldown) => {
+            if (controller.signal.aborted) return;
             updateAnswer({ content, failed: true });
-            if (!controller.signal.aborted) setInput(question);
+            setInput(question);
+            if (cooldown) {
+                // Only the per-client site limit blocks every question. A provider
+                // cooldown still permits a different question served by the store.
+                const scopedQuestion = cooldown.code === "provider_rate_limited" ? question : undefined;
+                const until = Date.now() + cooldown.seconds * 1000;
+                setCooldowns(current => [...current.filter(entry => entry.question !== scopedQuestion),
+                    { question: scopedQuestion, until }]);
+            }
         };
-        // Only completed, real turns inform the next answer. UI copy and
-        // transport errors are never examples of how the assistant should reply.
-        const history = messages.filter((msg, i) =>
-            msg.role === "user" ? !messages[i + 1]?.failed : !msg.failed
-        ).slice(-20);
+        // Remember what the customer told us even if the assistant could not
+        // respond. A retry already carries its question in the next user turn.
+        const history = messages.filter((msg, i) => {
+            if (msg.role === "assistant") return !msg.failed && !!msg.content;
+            if (!messages[i + 1]?.failed) return true;
+            return msg.content !== (messages[i + 2]?.content ?? question);
+        }).slice(-20);
         let answer = "";
         try {
             await streamChatMessage(question, history, controller.signal,
@@ -535,33 +589,25 @@ function ChatSession({ openRequest = 0, mobileLauncher = true }: ChatEntryProps)
                 )}
             </AnimatePresence>
 
-            {/* Floating Button */}
-            <AnimatePresence>
-                {!isOpen && (
-                    <motion.div
-                        initial={{ scale: 0 }}
-                        animate={{ scale: 1 }}
-                        exit={{ scale: 0 }}
-                        className={cn("fixed bottom-6 left-6 z-50", !mobileLauncher && "hidden md:block")}
-                    >
-                        <Button
-                            onClick={() => { setIsOpen(true); setShowProactiveHint(false); }}
-                            className="w-14 h-14 rounded-full shadow-2xl bg-gradient-to-br from-primary via-cyan-500 to-blue-600 hover:from-primary/90 hover:to-blue-700 p-0"
-                            aria-label={t("ai-chat-bot.s19")}
-                        >
-                            <div className="relative">
-                                <MessageCircle className="w-6 h-6" aria-hidden="true" />
-                                <span className="absolute -top-1 -right-1 w-3 h-3 bg-green-400 rounded-full animate-pulse" />
-                            </div>
-                        </Button>
-                    </motion.div>
-                )}
-            </AnimatePresence>
+            {!isOpen && (
+                <ShrimpLauncher
+                    buttonRef={launcherRef}
+                    description={t("ai-chat-bot.s19")}
+                    onOpen={() => { setIsOpen(true); setIsMinimized(false); setShowProactiveHint(false); }}
+                />
+            )}
 
             {/* Chat Window */}
             <AnimatePresence>
                 {isOpen && (
                     <motion.div
+                        ref={panelRef}
+                        role="dialog"
+                        aria-label={t("ai-chat-bot.s20")}
+                        tabIndex={-1}
+                        onKeyDown={event => {
+                            if (event.key === "Escape" && !event.defaultPrevented) closePanel();
+                        }}
                         initial={{ opacity: 0, y: 20, scale: 0.95 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: 20, scale: 0.95 }}
@@ -615,7 +661,7 @@ function ChatSession({ openRequest = 0, mobileLauncher = true }: ChatEntryProps)
                                             variant="ghost"
                                             size="icon"
                                             className="h-7 w-7 text-white hover:bg-white/20"
-                                            onClick={() => setIsOpen(false)}
+                                            onClick={closePanel}
                                             aria-label={t("ai-chat-bot.s25")}
                                         >
                                             <X className="w-4 h-4" aria-hidden="true" />
@@ -789,7 +835,7 @@ function ChatSession({ openRequest = 0, mobileLauncher = true }: ChatEntryProps)
                                             />
                                             <Button
                                                 onClick={() => void handleSend(input)}
-                                                disabled={!input.trim() || isStreaming}
+                                                disabled={!input.trim() || isStreaming || isCoolingDown(input)}
                                                 size="icon"
                                                 className="h-9 w-9"
                                                 aria-label={t("ai-chat-bot.s30")}

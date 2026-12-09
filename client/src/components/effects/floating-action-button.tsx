@@ -23,7 +23,7 @@ export function FloatingActionButton() {
   if (!showScrollTop) return null;
 
   return (
-    <div className="fixed bottom-8 left-8 flex flex-col gap-3 z-40" dir="ltr">
+    <div className="aq-scroll-top fixed bottom-8 left-8 flex flex-col gap-3 z-40" dir="ltr">
       {/* Scroll to Top Button (appears instantly, no motion) */}
       <Button
         size="icon"
