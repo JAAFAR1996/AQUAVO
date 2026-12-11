@@ -4,7 +4,7 @@ import { payments } from "../../shared/schema.js";
 import { requireAdmin } from "../middleware/auth.js";
 import { getDb } from "../db.js";
 import { storage } from "../storage/index.js";
-import { buildOrderItemImageResolver } from "../services/order-item-images.js";
+import { buildOrderItemDisplayResolver } from "../services/order-item-images.js";
 import {
   buildCostResolver,
   buildFulfillmentResolver,
@@ -118,7 +118,7 @@ export function createAdminOrderArchiveRouter() {
         db,
         new Set(visibleOrders.map((order: any) => order.id)),
       );
-      const resolveImage = await buildOrderItemImageResolver(db, productIds);
+      const resolveDisplay = await buildOrderItemDisplayResolver(db, productIds);
 
       const enrichedOrders = visibleOrders.map((order: any) => {
         const archivedAt = archivedAtById.get(order.id) ?? null;
@@ -139,11 +139,13 @@ export function createAdminOrderArchiveRouter() {
           const costPrice = item.costPrice != null
             ? Number(item.costPrice)
             : (cost?.costKnown ? cost.costPrice : null);
+          const { image, productSlug } = resolveDisplay(item);
 
           return {
             ...item,
             productName: item.productName || cost?.name || `منتج #${String(item.productId ?? "").slice(0, 8)}`,
-            image: resolveImage(item),
+            image,
+            productSlug,
             price,
             costPrice,
           };
