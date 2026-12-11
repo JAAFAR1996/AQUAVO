@@ -5,6 +5,7 @@ import type { getDb } from "../db.js";
 
 type Db = NonNullable<ReturnType<typeof getDb>>;
 type ProductImages = Pick<Product, "id" | "images" | "thumbnail" | "variants">;
+type ProductDisplayMetadata = ProductImages & Pick<Product, "slug" | "deletedAt">;
 
 export interface OrderItemImageInput {
   productId?: string | null;
@@ -40,16 +41,26 @@ export function resolveOrderItemImage(item: OrderItemImageInput, product?: Produ
   return canonicalProductGallery(product.images)[0] ?? storedImage(product.thumbnail);
 }
 
+/** Resolve a safe catalog link; deleted products retain their historical image but have no public page. */
+export function resolveOrderItemProductSlug(
+  item: OrderItemImageInput,
+  product?: Pick<Product, "id" | "slug" | "deletedAt">,
+): string | null {
+  if (!product || product.id !== item.productId || product.deletedAt) return null;
+  return product.slug?.trim() || null;
+}
+
 /**
  * Call only after admin authorization, with IDs from the returned order rows.
- * This single read includes soft-deleted products for historical display only;
- * it never makes them purchasable or returns stock, prices or costs.
+ * One bounded read serves both historical images and current product-page links.
+ * Soft-deleted products keep their photos, but never receive a public link.
+ * No prices, costs, or stock data are returned.
  */
-export async function buildOrderItemImageResolver(
+export async function buildOrderItemDisplayResolver(
   db: Db,
   productIds: Set<string>,
-): Promise<(item: OrderItemImageInput) => string> {
-  let rows: ProductImages[] = [];
+): Promise<(item: OrderItemImageInput) => { image: string; productSlug: string | null }> {
+  let rows: ProductDisplayMetadata[] = [];
   if (productIds.size > 0) {
     try {
       rows = await db.select({
@@ -57,6 +68,8 @@ export async function buildOrderItemImageResolver(
         images: products.images,
         thumbnail: products.thumbnail,
         variants: products.variants,
+        slug: products.slug,
+        deletedAt: products.deletedAt,
       }).from(products).where(inArray(products.id, [...productIds]));
     } catch {
       // A missing optional photograph must not prevent admins reading orders.
@@ -65,5 +78,20 @@ export async function buildOrderItemImageResolver(
   }
 
   const byId = new Map(rows.map((product) => [product.id, product]));
-  return (item) => resolveOrderItemImage(item, item.productId ? byId.get(item.productId) : undefined);
+  return (item) => {
+    const product = item.productId ? byId.get(item.productId) : undefined;
+    return {
+      image: resolveOrderItemImage(item, product),
+      productSlug: resolveOrderItemProductSlug(item, product),
+    };
+  };
+}
+
+/** Compatibility helper for callers that only need the order item's photograph. */
+export async function buildOrderItemImageResolver(
+  db: Db,
+  productIds: Set<string>,
+): Promise<(item: OrderItemImageInput) => string> {
+  const resolveDisplay = await buildOrderItemDisplayResolver(db, productIds);
+  return (item) => resolveDisplay(item).image;
 }
