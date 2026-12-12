@@ -26,12 +26,13 @@ vi.mock("../services/accounting-engine.js", async (importOriginal) => {
 });
 
 import { createAdminOrderArchiveRouter } from "../routes/admin-order-archive.js";
-import { buildOrderItemImageResolver, resolveOrderItemImage } from "../services/order-item-images.js";
+import { buildOrderItemImageResolver, buildOrderItemDisplayResolver, resolveOrderItemImage, resolveOrderItemProductSlug } from "../services/order-item-images.js";
 import type { getDb } from "../db.js";
 
 type ProductImages = Pick<Product, "id" | "images" | "thumbnail" | "variants">;
-const product: ProductImages = {
-  id: "filter",
+type ProductDisplay = ProductImages & Pick<Product, "slug" | "deletedAt">;
+const product: ProductDisplay = {
+  id: "filter", slug: "filter-replacement", deletedAt: null,
   images: ["/images/filter-main.webp"],
   thumbnail: "/images/legacy-thumbnail.webp",
   variants: [
@@ -40,19 +41,20 @@ const product: ProductImages = {
       images: [" ", "/images/large.webp"], image: "/images/old-large.webp" },
   ],
 };
-const archivedProduct: ProductImages = {
-  id: "archived-product", images: [], thumbnail: "/images/archived.webp", variants: [],
+const archivedProduct: ProductDisplay = {
+  id: "archived-product", slug: "archived-product", deletedAt: new Date("2026-11-01T00:00:00Z"),
+  images: [], thumbnail: "/images/archived.webp", variants: [],
 };
 
-let imageRows: ProductImages[];
+let imageRows: ProductDisplay[];
 let archivedRows: Array<{ id: string; archived_at: string | null }>;
 let rejectImages: boolean;
 const execute = vi.fn(async (query: string, _params: unknown[]): Promise<{ rows: unknown[] }> => {
   if (query.includes("FROM public.orders")) return { rows: archivedRows };
   if (query.startsWith('select "order_id", "method", "status" from "payments"')) return { rows: [] };
-  if (query.startsWith('select "id", "images", "thumbnail", "variants" from "products"')) {
+  if (query.startsWith('select "id", "images", "thumbnail", "variants", "slug", "deleted_at" from "products"')) {
     if (rejectImages) throw new Error("Fixture image metadata unavailable");
-    return { rows: imageRows.map((row) => [row.id, row.images, row.thumbnail, row.variants]) };
+    return { rows: imageRows.map((row) => [row.id, row.images, row.thumbnail, row.variants, row.slug, row.deletedAt]) };
   }
   throw new Error("Unexpected fixture database read");
 });
@@ -117,9 +119,27 @@ describe("admin order image reads", () => {
     expect(execute).toHaveBeenCalledTimes(1);
     const [query, params] = execute.mock.calls[0];
     expect(query).toContain('"products"."id" in ($1, $2)');
-    expect(query).not.toMatch(/\b(insert|update|delete)\b|deleted_at|"(?:price|cost_price|stock)"/i);
+    expect(query).not.toMatch(/\b(insert|update|delete)\b|"(?:price|cost_price|stock)"/i);
     expect(params).toEqual([product.id, archivedProduct.id]);
     expect(resolve({ productId: archivedProduct.id })).toBe("/images/archived.webp");
+  });
+
+  it("only links active catalog products by their current slug, while keeping historic images", async () => {
+    const resolve = await buildOrderItemDisplayResolver(fixtureDb(), new Set([product.id, archivedProduct.id]));
+    expect(resolve({ productId: product.id })).toEqual({
+      image: "/images/filter-main.webp",
+      productSlug: "filter-replacement",
+    });
+    expect(resolve({ productId: archivedProduct.id })).toEqual({
+      image: "/images/archived.webp",
+      productSlug: null,
+    });
+    expect(resolve({ productId: "nonexistent", image: "/purchase/snapshot.webp" })).toEqual({
+      image: "/purchase/snapshot.webp",
+      productSlug: null,
+    });
+    expect(resolveOrderItemProductSlug({ productId: product.id }, product)).toBe("filter-replacement");
+    expect(resolveOrderItemProductSlug({ productId: archivedProduct.id }, archivedProduct)).toBeNull();
   });
 
   it("performs no image query when the order list has no product IDs", async () => {
@@ -145,10 +165,10 @@ describe("admin order image reads", () => {
 
     expect(response.status).toBe(200);
     expect(response.headers["cache-control"]).toBe("no-store, private");
-    expect(response.body[0].items[0]).toEqual({ ...item, price: 12500, costPrice: 4400, image: "/images/large.webp" });
+    expect(response.body[0].items[0]).toEqual({ ...item, price: 12500, costPrice: 4400, image: "/images/large.webp", productSlug: "filter-replacement" });
     expect(response.body[0].items[1]).toMatchObject({ priceAtPurchase: 0, price: 0, image: "/purchase/snapshot.webp" });
     expect(response.body[0]).toMatchObject({ total: "12500", profit: 3000, revenue: 12500, cogs: 4400, costsComplete: true });
-    expect(response.body[1]).toMatchObject({ archivedAt: "2026-11-02T09:00:00Z", items: [{ image: "/images/archived.webp" }] });
+    expect(response.body[1]).toMatchObject({ archivedAt: "2026-11-02T09:00:00Z", items: [{ image: "/images/archived.webp", productSlug: null }] });
     const imageCalls = execute.mock.calls.filter(([query]) => query.startsWith('select "id", "images"'));
     expect(imageCalls).toHaveLength(1);
     expect(imageCalls[0][1]).toEqual([product.id, archivedProduct.id]);

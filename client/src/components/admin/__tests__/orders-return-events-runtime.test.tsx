@@ -194,6 +194,42 @@ describe("OrdersManagement operational return events runtime", () => {
     expect(screen.queryByText("preserved as disputed legacy record")).not.toBeInTheDocument();
   });
 
+  it("opens an active invoice product by verified slug without linking removed catalog items", async () => {
+    const invoiceOrder = {
+      ...order,
+      items: [
+        { ...order.items[0], productSlug: "runtime-filter" },
+        { productId: "deleted-p2", productName: "Deleted Catalog Product", productSlug: null, quantity: 1, price: 4000 },
+      ],
+    };
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.startsWith("/api/admin/orders")) {
+        return new Response(JSON.stringify([invoiceOrder]), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      if (url.startsWith("/api/admin/accounting/return-events")) {
+        return new Response(JSON.stringify({ success: true, data: [] }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      throw new Error(`Unexpected fetch: ${url}`);
+    }));
+
+    render(<OrdersManagement />);
+    await screen.findByText("FH-RUNTIME-A");
+    fireEvent.click(screen.getByText("view-order"));
+
+    const link = await screen.findByRole("link", { name: /فتح صفحة المنتج: Runtime Product/ });
+    expect(link).toHaveAttribute("href", "/products/runtime-filter");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    expect(screen.getByText("Deleted Catalog Product").closest("a")).toBeNull();
+  });
+
   it("shows pending online payment explicitly and keeps preparation controls locked", async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);

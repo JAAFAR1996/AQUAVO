@@ -47,6 +47,7 @@ import { getOrderPaymentPresentation } from "@shared/order-payment-presentation"
 interface OrderItem {
   productId: string;
   productName: string;
+  productSlug?: string | null;
   quantity: number;
   price: number;
   priceAtPurchase?: number | string;
@@ -973,9 +974,10 @@ export function OrdersManagement() {
                     <TableBody>
                       {selectedOrder.items?.map((item, i) => {
                         const unitPrice = Number(item.priceAtPurchase ?? item.price ?? 0);
-                        return (
-                          <TableRow key={i}>
-                            <TableCell className="font-medium">
+                        const productHref = item.productSlug?.trim()
+                          ? `/products/${encodeURIComponent(item.productSlug.trim())}`
+                          : null;
+                        const productDisplay = (
                               <div className="flex items-center gap-2">
                                 <img
                                   src={item.image?.trim() || PRODUCT_IMAGE_PLACEHOLDER}
@@ -1000,6 +1002,22 @@ export function OrdersManagement() {
                                   )}
                                 </div>
                               </div>
+                        );
+                        return (
+                          <TableRow key={i}>
+                            <TableCell className="font-medium">
+                              {productHref ? (
+                                <a
+                                  href={productHref}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  aria-label={`فتح صفحة المنتج: ${item.productName} (تبويب جديد)`}
+                                  title="فتح صفحة المنتج في تبويب جديد"
+                                  className="block rounded-md transition-colors hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                                >
+                                  {productDisplay}
+                                </a>
+                              ) : productDisplay}
                             </TableCell>
                             <TableCell className="text-center">{item.quantity}</TableCell>
                             <TableCell className="text-center">{unitPrice.toLocaleString()} د.ع</TableCell>
