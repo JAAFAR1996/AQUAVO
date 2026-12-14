@@ -125,6 +125,7 @@ type GrowthOverview = {
     configured: boolean;
     sendWindowOpen: boolean;
     jobs: { planned?: number; ready?: number; completed?: number; failed?: number; suppressed?: number; read_count?: number };
+    outreach?: { delivered: number; failed: number; provider_failed: number; unconfirmed: number; read_count: number };
     consent: { opted_in?: number; opted_out?: number };
   };
 };
@@ -476,9 +477,13 @@ export function BusinessIntelligenceDashboard() {
               <div className="flex justify-between"><span>Marketing spend captured</span><strong>{iq(growth.data.expenses.marketingSpendCaptured)}</strong></div>
               <div className="flex justify-between"><span>مصروف غير مرحّل</span><strong>{iq(growth.data.expenses.capturedUnpostedAmount)}</strong></div>
               <div className="flex justify-between"><span>Provider conversions</span><strong>{growth.data.attribution.providerTrackedConversions}</strong></div>
-              <div className="flex justify-between"><span>WhatsApp تلقائي / مقروء</span><strong>{growth.data.lifecycle.summary.automaticCompleted} / {growth.data.lifecycle.summary.automaticRead}</strong></div>
-              <div className="flex justify-between"><span>WhatsApp failed</span><strong>{growth.data.lifecycle.summary.failed}</strong></div>
-              <div className="flex justify-between"><span>Marketing opt-in</span><strong>{Number(growth.data.whatsappLifecycle.consent.opted_in ?? 0)}</strong></div>
+              <div className="text-xs text-muted-foreground">متابعات واتساب التلقائية منذ بدء التسجيل، بما فيها ما بعد التسليم</div>
+              <div className="flex justify-between"><span>وصلت ومنها المقروءة</span><strong>{growth.data.whatsappLifecycle.outreach?.delivered ?? "—"}</strong></div>
+              <div className="flex justify-between"><span>مقروءة</span><strong>{growth.data.whatsappLifecycle.outreach?.read_count ?? "—"}</strong></div>
+              <div className="flex justify-between"><span>بانتظار تأكيد الوصول</span><strong>{growth.data.whatsappLifecycle.outreach?.unconfirmed ?? "—"}</strong></div>
+              <div className="flex justify-between"><span>إجمالي الفشل</span><strong>{growth.data.whatsappLifecycle.outreach?.failed ?? "—"}</strong></div>
+              <div className="flex justify-between"><span>منها فشل لدى المزوّد</span><strong>{growth.data.whatsappLifecycle.outreach?.provider_failed ?? "—"}</strong></div>
+              <div className="flex justify-between"><span>أرقام بموافقة موثقة</span><strong>{growth.data.whatsappLifecycle.consent.opted_in ?? "—"}</strong></div>
               <div className="flex justify-between"><span>Lifecycle config</span><strong>{growth.data.whatsappLifecycle.configured ? "ON" : "OFF"}</strong></div>
             </CardContent></Card>
           </div>
@@ -520,8 +525,8 @@ export function BusinessIntelligenceDashboard() {
                       <Badge variant="secondary">تلقائي</Badge>
                     ) : (
                       <>
-                        {job.whatsappUrl ? <a href={job.whatsappUrl} target="_blank" rel="noreferrer" className="text-sm font-semibold text-primary underline underline-offset-4">فتح WhatsApp</a> : <Badge variant="secondary">رقم غير صالح</Badge>}
-                        <Button size="sm" variant="outline" disabled={completeLifecycle.isPending} onClick={() => completeLifecycle.mutate(job.id)}>تم التواصل</Button>
+                        {job.whatsappUrl ? <a href={job.whatsappUrl} target="_blank" rel="noreferrer" className="text-sm font-semibold text-primary underline underline-offset-4">فتح WhatsApp</a> : <Badge variant="secondary">تحقق من الرقم والموافقة</Badge>}
+                        <Button size="sm" variant="outline" disabled={!job.whatsappUrl || completeLifecycle.isPending} onClick={() => completeLifecycle.mutate(job.id)}>تم التواصل</Button>
                       </>
                     )}
                   </div>

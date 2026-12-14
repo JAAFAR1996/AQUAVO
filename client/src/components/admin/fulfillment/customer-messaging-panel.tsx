@@ -214,7 +214,9 @@ export function CustomerMessagingPanel({ orderId }: { orderId: string }) {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Badge variant={statusVariant(job.status)}>{STATUS_LABELS[job.status] ?? job.status}</Badge>
+                      {job.provider_status === "failed"
+                        ? <Badge variant="destructive">فشل التسليم</Badge>
+                        : <Badge variant={statusVariant(job.status)}>{STATUS_LABELS[job.status] ?? job.status}</Badge>}
                       {job.provider_status && (
                         <span className="text-xs text-muted-foreground">
                           {PROVIDER_LABELS[job.provider_status] ?? job.provider_status}

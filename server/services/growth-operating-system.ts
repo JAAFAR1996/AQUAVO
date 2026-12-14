@@ -1,3 +1,4 @@
+import { hasOptionalConsent } from "./whatsapp-optional-consent.js";
 import { sql } from "drizzle-orm";
 import { getDb } from "../db.js";
 import {
@@ -1463,12 +1464,12 @@ export async function getLifecycleOverview(limitInput=50) {
     SELECT
       COUNT(*) FILTER(WHERE status='ready')::int AS ready,
       COUNT(*) FILTER(WHERE status='planned')::int AS planned,
-      COUNT(*) FILTER(WHERE status='completed')::int AS completed,
+      COUNT(*) FILTER(WHERE status='completed' AND provider_status IS DISTINCT FROM 'failed')::int AS completed,
       COUNT(*) FILTER(WHERE status='suppressed')::int AS suppressed,
       COUNT(*) FILTER(WHERE status='cancelled')::int AS cancelled,
-      COUNT(*) FILTER(WHERE status='failed')::int AS failed,
+      COUNT(*) FILTER(WHERE status='failed' OR provider_status='failed')::int AS failed,
       COUNT(*) FILTER(WHERE status='sending')::int AS sending,
-      COUNT(*) FILTER(WHERE channel='whatsapp' AND status='completed')::int AS automatic_completed,
+      COUNT(*) FILTER(WHERE channel='whatsapp' AND status='completed' AND provider_status IS DISTINCT FROM 'failed')::int AS automatic_completed,
       COUNT(*) FILTER(WHERE channel='whatsapp' AND provider_status='read')::int AS automatic_read,
       COUNT(*) FILTER(WHERE job_type='day7_care' AND status='ready')::int AS day7_ready,
       COUNT(*) FILTER(WHERE job_type='repurchase' AND status='ready')::int AS repurchase_ready
@@ -1478,6 +1479,7 @@ export async function getLifecycleOverview(limitInput=50) {
   const jobs=await db.execute(sql`
     SELECT
       j.id,j.job_type,j.due_at,j.status,j.channel,j.provider_status,j.last_error_code,
+      ${hasOptionalConsent} AS may_contact,
       j.customer_phone,j.recommended_product_ids,j.metadata,
       o.order_number,o.customer_name,
       COALESCE((
@@ -1487,6 +1489,7 @@ export async function getLifecycleOverview(limitInput=50) {
       ),'[]'::jsonb) AS recommended_products
     FROM public.customer_lifecycle_jobs j
     JOIN public.orders o ON o.id=j.order_id
+    LEFT JOIN public.customer_profiles cp ON cp.phone=public.aquavo_normalize_iraqi_phone(o.customer_phone)
     WHERE j.status IN ('ready','planned')
     ORDER BY CASE j.status WHEN 'ready' THEN 0 ELSE 1 END,j.due_at ASC
     LIMIT ${limit}
@@ -1540,7 +1543,7 @@ export async function getLifecycleOverview(limitInput=50) {
         customerPhone:phone,
         recommendedProducts:row.recommended_products ?? [],
         message,
-        whatsappUrl:phone ? `https://wa.me/${phone}?text=${encodeURIComponent(message)}` : null,
+        whatsappUrl:phone && row.may_contact === true ? `https://wa.me/${phone}?text=${encodeURIComponent(message)}` : null,
       };
     }),
     attention:rowsOf(attention).map((row)=>{

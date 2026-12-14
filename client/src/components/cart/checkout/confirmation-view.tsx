@@ -173,7 +173,7 @@ export function ConfirmationView({
                     ...(couponCode ? { couponCode } : {}),
                     useCashback: false,
                     cashbackToUse: 0,
-                    whatsappMarketingOptIn,
+                    whatsappOptionalMarketingOptIn: whatsappMarketingOptIn,
                 }),
             });
 
@@ -400,9 +400,6 @@ export function ConfirmationView({
                     onCheckedChange={(checked) => {
                         const accepted = checked === true;
                         setAgreed(accepted);
-                        // WhatsApp communications are disclosed inside the Terms page.
-                        // The existing required Terms checkbox is the single storefront consent control.
-                        setWhatsappMarketingOptIn(accepted);
                         if (accepted) setAgreementError(false);
                     }}
                     className="mt-0.5"
@@ -415,6 +412,18 @@ export function ConfirmationView({
             {agreementError && (
                 <p className="text-sm text-destructive" role="alert">{t("confirm.agreementRequired")}</p>
             )}
+            <div className="flex items-start gap-3 py-2">
+                <Checkbox
+                    id="whatsapp-marketing-opt-in"
+                    checked={whatsappMarketingOptIn}
+                    onCheckedChange={(value) => setWhatsappMarketingOptIn(value === true)}
+                    disabled={busy}
+                    className="mt-0.5"
+                />
+                <label htmlFor="whatsapp-marketing-opt-in" className="text-sm cursor-pointer leading-relaxed text-muted-foreground">
+                    {t("confirm.whatsappOptional")}
+                </label>
+            </div>
 
             <div className="flex flex-col gap-3 sm:flex-row">
                 <Button variant="outline" onClick={handleBack} className="order-2 h-11 w-full sm:order-1 sm:h-12 sm:flex-1" disabled={busy} aria-disabled={busy}>{t("confirm.edit")}</Button>

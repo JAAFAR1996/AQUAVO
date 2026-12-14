@@ -19,6 +19,7 @@ interface MultiDimensionVariantSelectorProps {
   variants: ProductVariant[];
   selectedVariantId: string;
   onVariantSelect: (variant: ProductVariant) => void;
+  onResolvedVariantSelect?: (variant: ProductVariant) => void;
   comingSoon?: boolean;
 }
 
@@ -87,6 +88,7 @@ export function MultiDimensionVariantSelector({
   variants: allVariants,
   selectedVariantId,
   onVariantSelect,
+  onResolvedVariantSelect,
   comingSoon = false,
 }: MultiDimensionVariantSelectorProps) {
   const { t } = useTranslation("product");
@@ -130,7 +132,8 @@ export function MultiDimensionVariantSelector({
     if (!nextVariant) return;
 
     setSelection(selectionFromVariant(nextVariant, dimensions));
-    onVariantSelect(nextVariant);
+    // Other dimensions may have been inferred from one click.
+    (onResolvedVariantSelect ?? onVariantSelect)(nextVariant);
   };
 
   return (

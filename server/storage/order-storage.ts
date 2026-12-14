@@ -1,3 +1,4 @@
+import { captureOptionalConsent } from "../services/whatsapp-optional-consent.js";
 import { customerShippingFee } from "../../shared/store-policy.js";
 import { isVariantActive, isVariantComingSoon, positiveVariantPrice } from "../../shared/variant-commerce.js";
 import { randomBytes } from "node:crypto";
@@ -383,7 +384,7 @@ export class OrderStorage {
                 customerEmail: customerInfo.email,
                 customerPhone: customerInfo.phone,
                 // Consent evidence must be committed atomically with the order.
-                // CRM/event fan-out is post-commit and repairable from these fields.
+                // The optional consent ledger must corroborate this flag.
                 whatsappMarketingOptIn: commerceContext.whatsappMarketingOptIn === true,
                 whatsappMarketingOptInAt: commerceContext.whatsappMarketingOptIn === true
                     ? snapshotAt
@@ -421,6 +422,7 @@ export class OrderStorage {
                     ? new Date(commerceContext.attribution.first_touch_captured_at)
                     : undefined,
             } as any).returning();
+            if (commerceContext.whatsappMarketingOptIn === true) await captureOptionalConsent(tx, newOrder.id);
 
             // 6b. Persist normalized line items into order_items_relational so that
             // sales analytics (top-selling, predictive, inventory) see website orders.

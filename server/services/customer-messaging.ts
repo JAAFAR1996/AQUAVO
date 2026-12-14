@@ -1,3 +1,4 @@
+import { hasOptionalConsent } from "./whatsapp-optional-consent.js";
 import { sql } from "drizzle-orm";
 import { getDb } from "../db.js";
 import {
@@ -278,26 +279,7 @@ async function loadOrderRecipient(orderId: string): Promise<OrderRecipient | nul
       o.customer_name,
       o.customer_phone,
       COALESCE(o.is_test,false) AS is_test,
-      COALESCE(
-        (
-          cp.whatsapp_marketing_opt_in=true
-          AND cp.whatsapp_marketing_opt_in_at IS NOT NULL
-          AND (
-            cp.whatsapp_marketing_opt_out_at IS NULL
-            OR cp.whatsapp_marketing_opt_in_at > cp.whatsapp_marketing_opt_out_at
-          )
-        )
-        OR
-        (
-          o.whatsapp_marketing_opt_in=true
-          AND o.whatsapp_marketing_opt_in_at IS NOT NULL
-          AND (
-            cp.whatsapp_marketing_opt_out_at IS NULL
-            OR o.whatsapp_marketing_opt_in_at > cp.whatsapp_marketing_opt_out_at
-          )
-        ),
-        false
-      ) AS whatsapp_marketing_opt_in
+      ${hasOptionalConsent} AS whatsapp_marketing_opt_in
     FROM public.orders o
     LEFT JOIN public.customer_profiles cp
       ON cp.phone=public.aquavo_normalize_iraqi_phone(o.customer_phone)
