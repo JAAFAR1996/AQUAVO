@@ -462,7 +462,8 @@ export default function ProductDetails() {
             )}
 
             <div className="grid lg:grid-cols-2 gap-12">
-              1relative min-w-02
+              {/* Product Image Gallery with Zoom */}
+              <div className="relative min-w-0">
                 {/* Product Badges */}
                 <div className="absolute top-4 right-4 z-10 flex flex-col gap-2">
                   {product.isNew && <Badge className="bg-blue-500 shadow-lg">{t("badges.new")}</Badge>}
