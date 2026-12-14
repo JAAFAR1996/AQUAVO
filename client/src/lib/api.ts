@@ -3,6 +3,7 @@ import { buildApiUrl } from "./config/env";
 import { addCsrfHeader } from "./csrf";
 import { getClientSessionId } from "./client-session";
 import { i18next } from "@/i18n";
+import type { ProductChoiceBody } from "@shared/product-choice-event";
 
 // Default timeout for API requests (30 seconds)
 const DEFAULT_TIMEOUT_MS = 30000;
@@ -88,6 +89,15 @@ export async function recordProductView(productId: string, clientSessionId: stri
     keepalive: true,
     body: JSON.stringify({ clientSessionId }),
   });
+}
+
+export async function recordProductChoice(productId: string, body: ProductChoiceBody): Promise<boolean> {
+  const result = await getJson<{ accepted: boolean }>(`/api/products/${encodeURIComponent(productId)}/choice`, {
+    method: "POST",
+    keepalive: true,
+    body: JSON.stringify(body),
+  }, 5000);
+  return result.accepted === true;
 }
 
 // Production functions - NO fallback to mock data (real database only)

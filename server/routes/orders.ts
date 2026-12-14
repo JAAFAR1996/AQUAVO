@@ -86,7 +86,8 @@ export const createOrderSchema = z.object({
     cashbackToUse: z.number().int().min(0).optional().default(0),
     clientSessionId: z.string().max(80).optional(),
     attribution: orderAttributionSchema.optional(),
-    whatsappMarketingOptIn: z.boolean().optional().default(false),
+    // Ignore older clients that implicitly set whatsappMarketingOptIn with the terms.
+    whatsappOptionalMarketingOptIn: z.boolean().optional().default(false),
 });
 
 const idempotencyKeySchema = z.string().uuid();
@@ -206,7 +207,7 @@ export function createOrderRouter(): RouterType {
                 return;
             }
 
-            const { items, customerInfo, couponCode, useCashback, cashbackToUse, clientSessionId, attribution, whatsappMarketingOptIn } = validationResult.data;
+            const { items, customerInfo, couponCode, useCashback, cashbackToUse, clientSessionId, attribution, whatsappOptionalMarketingOptIn: whatsappMarketingOptIn } = validationResult.data;
             const analyticsSessionId =
                 clientSessionId && CLIENT_VIEW_SESSION_ID.test(clientSessionId)
                     ? clientSessionId

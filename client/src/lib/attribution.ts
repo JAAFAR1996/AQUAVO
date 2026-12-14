@@ -27,6 +27,8 @@
  * identify a person, it does not belong in an analytics property.
  */
 
+import { captureChoiceSource } from "@shared/product-choice-event";
+
 const SID_KEY = "aq_sid";
 const FIRST_TOUCH_KEY = "aq_first_touch";
 const LAST_TOUCH_KEY = "aq_last_touch";
@@ -121,6 +123,7 @@ export function captureAttributionFromUrl(): void {
   getSessionId(); // ensure the id exists from the very first pageview
   const touch = readCurrentTouch();
   if (!touch) return;
+  captureChoiceSource(touch.utm_source);
   if (!safeGet(FIRST_TOUCH_KEY)) safeSet(FIRST_TOUCH_KEY, JSON.stringify(touch));
   safeSet(LAST_TOUCH_KEY, JSON.stringify(touch));
 }

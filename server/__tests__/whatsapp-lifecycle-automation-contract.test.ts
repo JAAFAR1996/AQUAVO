@@ -20,11 +20,11 @@ describe("automatic WhatsApp lifecycle contract",()=>{
     const orderRoute=read("server/routes/orders.ts");
     const wayl=read("server/routes/wayl.ts");
     const migration=read("migrations/0093_whatsapp_lifecycle_automation.sql");
-    expect(checkout).not.toContain('id="whatsapp-marketing-opt-in"');
+    expect(checkout).toContain('id="whatsapp-marketing-opt-in"');
     expect(checkout).toContain("whatsappMarketingOptIn");
     expect(orderRoute).toContain("whatsappMarketingOptIn");
     expect(wayl).toContain("whatsappMarketingOptIn");
-    expect(wayl).toContain("whatsappMarketingOptIn: parsed.data.whatsappMarketingOptIn");
+    expect(wayl).toContain("whatsappMarketingOptIn: parsed.data.whatsappOptionalMarketingOptIn");
     expect(migration).toContain("customer_messaging_consent_events");
     expect(migration).toContain("marketing_opt_in");
   });
@@ -43,7 +43,7 @@ describe("automatic WhatsApp lifecycle contract",()=>{
     const growth=read("server/services/growth-operating-system.ts");
     expect(service).toContain("syncCheckoutWhatsAppMarketingConsents");
     expect(service).toContain("customer_messaging_consent_events");
-    expect(service).toContain("source_event_id='order:' || o.id");
+    expect(read("server/services/whatsapp-optional-consent.ts")).toContain("source_event_id='order:' || o.id");
     expect(growth).toContain("syncCheckoutWhatsAppMarketingConsents()");
   });
 
@@ -261,10 +261,10 @@ describe("automatic WhatsApp lifecycle contract",()=>{
   it("uses durable order consent if the customer-profile projection is temporarily behind",()=>{
     const lifecycle=read("server/services/whatsapp-lifecycle.ts");
     const immediate=read("server/services/customer-messaging.ts");
-    expect(lifecycle).toContain("o.whatsapp_marketing_opt_in=true");
-    expect(lifecycle).toContain("o.whatsapp_marketing_opt_in_at > cp.whatsapp_marketing_opt_out_at");
-    expect(immediate).toContain("o.whatsapp_marketing_opt_in=true");
-    expect(immediate).toContain("o.whatsapp_marketing_opt_in_at > cp.whatsapp_marketing_opt_out_at");
+    expect(lifecycle).toContain("${hasOptionalConsent} AS marketing_opt_in");
+    expect(immediate).toContain("${hasOptionalConsent} AS whatsapp_marketing_opt_in");
+    expect(lifecycle).toContain("stillEligible(db, context.orderId, phone)");
+    expect(lifecycle).not.toContain("whatsapp_marketing_opt_out_at=CASE");
   });
 
   it("also gates lifecycle sends in-process when DB migrations lag deployment",()=>{

@@ -74,6 +74,7 @@ const onlineCheckoutSchema = z.object({
   clientSessionId: z.string().max(80).optional(),
   attribution: onlineAttributionSchema.optional(),
   whatsappMarketingOptIn: z.boolean().optional().default(false),
+  whatsappOptionalMarketingOptIn: z.boolean().optional().default(false),
 }).strict();
 
 const retrySchema = z.object({ paymentId: z.string().trim().min(1).max(300) }).strict();
@@ -201,7 +202,7 @@ export function createWaylRouter() {
           ? parsed.data.clientSessionId
           : (req as any).sessionID,
         attribution: parsed.data.attribution,
-        whatsappMarketingOptIn: parsed.data.whatsappMarketingOptIn,
+        whatsappMarketingOptIn: parsed.data.whatsappOptionalMarketingOptIn,
         customerInfo: parsed.data.customerInfo,
         items: parsed.data.items,
         couponCode: parsed.data.couponCode,

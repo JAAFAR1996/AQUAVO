@@ -1,3 +1,4 @@
+import { hasOptionalConsent, stillEligible, outreachTotals } from "./whatsapp-optional-consent.js";
 import { sql } from "drizzle-orm";
 import { getDb } from "../db.js";
 import {
@@ -368,30 +369,8 @@ async function loadLifecycleContext(job: ClaimedLifecycleJob): Promise<Lifecycle
       o.payment_status,COALESCE(o.cod_received,false) AS cod_received,
       pay.method AS payment_method,pay.status AS payment_record_status,
       COALESCE(o.is_test,false) AS is_test,o.created_at AS order_created_at,
-      COALESCE(
-        (
-          cp.whatsapp_marketing_opt_in=true
-          AND cp.whatsapp_marketing_opt_in_at IS NOT NULL
-          AND (
-            cp.whatsapp_marketing_opt_out_at IS NULL
-            OR cp.whatsapp_marketing_opt_in_at > cp.whatsapp_marketing_opt_out_at
-          )
-        )
-        OR
-        (
-          o.whatsapp_marketing_opt_in=true
-          AND o.whatsapp_marketing_opt_in_at IS NOT NULL
-          AND (
-            cp.whatsapp_marketing_opt_out_at IS NULL
-            OR o.whatsapp_marketing_opt_in_at > cp.whatsapp_marketing_opt_out_at
-          )
-        ),
-        false
-      ) AS marketing_opt_in,
-      GREATEST(
-        cp.whatsapp_marketing_opt_in_at,
-        o.whatsapp_marketing_opt_in_at
-      ) AS whatsapp_marketing_opt_in_at,
+      ${hasOptionalConsent} AS marketing_opt_in,
+      o.whatsapp_marketing_opt_in_at,
       cp.whatsapp_marketing_opt_out_at,
       (
         EXISTS (
@@ -823,11 +802,7 @@ async function dispatchLifecycleJob(jobId: string, config: LifecycleConfig): Pro
     }
 
     const consentIsCurrent = context.marketingOptIn
-      && context.marketingOptInAt != null
-      && (
-        context.marketingOptOutAt == null
-        || context.marketingOptInAt.getTime() > context.marketingOptOutAt.getTime()
-      );
+      && context.marketingOptInAt != null && context.marketingOptOutAt == null;
 
     let templateName: string | null = null;
     let bodyParameters: string[] = [];
@@ -884,6 +859,12 @@ async function dispatchLifecycleJob(jobId: string, config: LifecycleConfig): Pro
       bodyParameters = [firstName, productSummary];
     }
 
+    const db = getDb();
+    if (!db) throw new Error("DB_UNAVAILABLE");
+    if (!(await stillEligible(db, context.orderId, phone))) {
+      await suppressLifecycleJob(job.id, "WHATSAPP_OPT_IN_REQUIRED");
+      return "suppressed";
+    }
     const providerMessageId = await sendTemplate(config, {
       templateName,
       to: phone,
@@ -1015,7 +996,7 @@ export async function recordWhatsAppMarketingOptOut(
     WITH updated AS (
       UPDATE public.customer_profiles
          SET whatsapp_marketing_opt_in=false,
-             whatsapp_marketing_opt_out_at=${occurredAt},
+             whatsapp_marketing_opt_out_at=GREATEST(whatsapp_marketing_opt_out_at,${occurredAt}),
              whatsapp_marketing_consent_source='whatsapp',
              updated_at=clock_timestamp()
        WHERE phone=${canonicalPhone}
@@ -1028,7 +1009,7 @@ export async function recordWhatsAppMarketingOptOut(
       ${canonicalPhone},${orderId},'marketing_opt_out','whatsapp',${sourceEventId},
       jsonb_build_object('channel','whatsapp','purpose','whatsapp_lifecycle'),
       ${occurredAt}
-    FROM updated
+    -- Record STOP even if no customer profile currently exists.
     ON CONFLICT (source,source_event_id)
       WHERE source_event_id IS NOT NULL
     DO NOTHING
@@ -1289,19 +1270,15 @@ async function recordOrderWhatsAppMarketingOptIn(
   const orderId = String(orderIdInput ?? "").trim();
   if (!orderId) return { ok: false, reason: "invalid_order_id" };
 
-  // Durable order-level evidence. A repeated confirmation never moves the
-  // original consent timestamp forward and therefore cannot resurrect an
-  // opt-in that the customer later revoked.
-  const updated = await db.execute(sql`
-    UPDATE public.orders
-       SET whatsapp_marketing_opt_in=true,
-           whatsapp_marketing_opt_in_at=COALESCE(whatsapp_marketing_opt_in_at,clock_timestamp()),
-           updated_at=clock_timestamp()
-     WHERE id=${orderId}
-       AND COALESCE(is_test,false)=false
-     RETURNING customer_phone,whatsapp_marketing_opt_in_at
+  // Projection can consume explicit proof only. A replay cannot create proof.
+  const eligible = await db.execute(sql`
+    SELECT o.customer_phone,o.whatsapp_marketing_opt_in_at
+    FROM public.orders o
+    LEFT JOIN public.customer_profiles cp ON cp.phone=public.aquavo_normalize_iraqi_phone(o.customer_phone)
+    WHERE o.id=${orderId} AND ${hasOptionalConsent}
+      AND (CASE WHEN o.source='whatsapp' THEN 'whatsapp' ELSE 'checkout' END)=${source}
   `);
-  const order = rowsOf(updated)[0];
+  const order = rowsOf(eligible)[0];
   if (!order) return { ok: false, reason: "eligible_order_not_found" };
 
   const customerPhone = normalizeIraqiWhatsAppPhone(order.customer_phone);
@@ -1312,64 +1289,23 @@ async function recordOrderWhatsAppMarketingOptIn(
 
   await db.execute(sql`SELECT public.aquavo_refresh_customer_profile(${customerPhone})`);
 
-  // Only consent newer than the latest opt-out may reactivate marketing.
-  await db.execute(sql`
-    UPDATE public.customer_profiles
-       SET whatsapp_marketing_opt_in=CASE
-             WHEN whatsapp_marketing_opt_out_at IS NULL
-               OR ${consentAt} > whatsapp_marketing_opt_out_at
-             THEN true
-             ELSE whatsapp_marketing_opt_in
-           END,
-           whatsapp_marketing_opt_in_at=CASE
-             WHEN whatsapp_marketing_opt_out_at IS NULL
-               OR ${consentAt} > whatsapp_marketing_opt_out_at
-             THEN GREATEST(
-               COALESCE(whatsapp_marketing_opt_in_at,'-infinity'::timestamptz),
-               ${consentAt}
-             )
-             ELSE whatsapp_marketing_opt_in_at
-           END,
-           whatsapp_marketing_opt_out_at=CASE
-             WHEN whatsapp_marketing_opt_out_at IS NOT NULL
-               AND ${consentAt} > whatsapp_marketing_opt_out_at
-             THEN NULL
-             ELSE whatsapp_marketing_opt_out_at
-           END,
-           whatsapp_marketing_consent_source=CASE
-             WHEN whatsapp_marketing_opt_out_at IS NULL
-               OR ${consentAt} > whatsapp_marketing_opt_out_at
-             THEN ${source}
-             ELSE whatsapp_marketing_consent_source
-           END,
-           whatsapp_marketing_source_order_id=CASE
-             WHEN whatsapp_marketing_opt_out_at IS NULL
-               OR ${consentAt} > whatsapp_marketing_opt_out_at
-             THEN ${orderId}
-             ELSE whatsapp_marketing_source_order_id
-           END,
+  // Never clear a STOP, including one recorded between projection and refresh.
+  const result = await db.execute(sql`
+    UPDATE public.customer_profiles cp
+       SET whatsapp_marketing_opt_in=true,
+           whatsapp_marketing_opt_in_at=o.whatsapp_marketing_opt_in_at,
+           whatsapp_marketing_consent_source=${source},
+           whatsapp_marketing_source_order_id=o.id,
            updated_at=clock_timestamp()
-     WHERE phone=${customerPhone}
+      FROM public.orders o
+     WHERE o.id=${orderId} AND cp.phone=${customerPhone}
+       AND cp.phone=public.aquavo_normalize_iraqi_phone(o.customer_phone)
+       AND ${hasOptionalConsent}
+       AND (cp.whatsapp_marketing_opt_in_at IS NULL
+            OR cp.whatsapp_marketing_opt_in_at<=o.whatsapp_marketing_opt_in_at)
+     RETURNING cp.phone
   `);
-
-  await db.execute(sql`
-    INSERT INTO public.customer_messaging_consent_events(
-      customer_phone,order_id,event_type,source,source_event_id,metadata,occurred_at
-    ) VALUES(
-      ${customerPhone},${orderId},'marketing_opt_in',${source},
-      ${"order:" + orderId},
-      jsonb_build_object(
-        'channel','whatsapp',
-        'purpose','delivery_care_and_replenishment'
-      ),
-      ${consentAt}
-    )
-    ON CONFLICT (source,source_event_id)
-      WHERE source_event_id IS NOT NULL
-    DO NOTHING
-  `);
-
-  return { ok: true, customerPhone };
+  return rowsOf(result).length ? { ok: true, customerPhone } : { ok:false, reason:"not_current" };
 }
 
 export async function recordCheckoutWhatsAppMarketingOptIn(orderIdInput: string): Promise<{
@@ -1393,11 +1329,7 @@ export async function recordWhatsAppInvoiceMarketingOptIn(orderIdInput: string):
   return recordOrderWhatsAppMarketingOptIn(orderIdInput, "whatsapp");
 }
 
-/**
- * Daily repair for the deliberate non-blocking consent-projection boundary.
- * If checkout or a confirmed WhatsApp invoice succeeded but the post-commit
- * CRM write had a transient failure, the order-level evidence reconstructs it.
- */
+/** Repair profile projection from the latest explicit ledger evidence only. */
 export async function syncCheckoutWhatsAppMarketingConsents(limitInput = 200): Promise<{
   candidates: number;
   repaired: number;
@@ -1408,20 +1340,15 @@ export async function syncCheckoutWhatsAppMarketingConsents(limitInput = 200): P
 
   const limit = Math.max(1, Math.min(1000, Math.floor(Number(limitInput) || 200)));
   const pending = await db.execute(sql`
-    SELECT
+    SELECT DISTINCT ON (public.aquavo_normalize_iraqi_phone(o.customer_phone))
       o.id,
       CASE WHEN o.source='whatsapp' THEN 'whatsapp' ELSE 'checkout' END AS consent_source
     FROM public.orders o
-    WHERE COALESCE(o.is_test,false)=false
-      AND o.whatsapp_marketing_opt_in=true
-      AND o.whatsapp_marketing_opt_in_at IS NOT NULL
-      AND NOT EXISTS (
-        SELECT 1
-        FROM public.customer_messaging_consent_events e
-        WHERE e.source=CASE WHEN o.source='whatsapp' THEN 'whatsapp' ELSE 'checkout' END
-          AND e.source_event_id='order:' || o.id
-      )
-    ORDER BY o.whatsapp_marketing_opt_in_at ASC,o.id ASC
+    LEFT JOIN public.customer_profiles cp ON cp.phone=public.aquavo_normalize_iraqi_phone(o.customer_phone)
+    WHERE ${hasOptionalConsent}
+      AND (cp.whatsapp_marketing_opt_in_at IS NULL
+           OR cp.whatsapp_marketing_opt_in_at<o.whatsapp_marketing_opt_in_at)
+    ORDER BY public.aquavo_normalize_iraqi_phone(o.customer_phone), o.whatsapp_marketing_opt_in_at DESC,o.id DESC
     LIMIT ${limit}
   `);
 
@@ -1453,22 +1380,26 @@ export async function getWhatsAppLifecycleAutomationHealth() {
     SELECT
       COUNT(*) FILTER(WHERE channel='whatsapp' AND status='planned')::int AS planned,
       COUNT(*) FILTER(WHERE channel='whatsapp' AND status='ready')::int AS ready,
-      COUNT(*) FILTER(WHERE channel='whatsapp' AND status='completed')::int AS completed,
-      COUNT(*) FILTER(WHERE channel='whatsapp' AND status='failed')::int AS failed,
+      COUNT(*) FILTER(WHERE channel='whatsapp' AND status='completed' AND provider_status IS DISTINCT FROM 'failed')::int AS completed,
+      COUNT(*) FILTER(WHERE channel='whatsapp' AND (status='failed' OR provider_status='failed'))::int AS failed,
       COUNT(*) FILTER(WHERE channel='whatsapp' AND status='suppressed')::int AS suppressed,
       COUNT(*) FILTER(WHERE channel='whatsapp' AND provider_status='read')::int AS read_count
     FROM public.customer_lifecycle_jobs
   `);
+  const outreach = await db.execute(outreachTotals);
   const consent = await db.execute(sql`
     SELECT
-      COUNT(*) FILTER(WHERE whatsapp_marketing_opt_in=true)::int AS opted_in,
-      COUNT(*) FILTER(WHERE whatsapp_marketing_opt_out_at IS NOT NULL)::int AS opted_out
-    FROM public.customer_profiles
+      COUNT(DISTINCT public.aquavo_normalize_iraqi_phone(o.customer_phone))::int AS opted_in,
+      (SELECT COUNT(*)::int FROM public.customer_profiles WHERE whatsapp_marketing_opt_out_at IS NOT NULL) AS opted_out
+    FROM public.orders o
+    LEFT JOIN public.customer_profiles cp ON cp.phone=public.aquavo_normalize_iraqi_phone(o.customer_phone)
+    WHERE ${hasOptionalConsent}
   `);
   return {
     configured:Boolean(await readLifecycleConfig()),
     sendWindowOpen:isBaghdadLifecycleSendWindow(),
     jobs:rowsOf(result)[0] ?? {},
+    outreach:rowsOf(outreach)[0] ?? {},
     consent:rowsOf(consent)[0] ?? {},
   };
 }

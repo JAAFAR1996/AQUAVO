@@ -76,16 +76,20 @@ reminder; a later purchase suppresses stale recommendations.
 
 ## Consent model
 
-The existing required Terms acceptance is the storefront consent control. When accepted,
-checkout sends `whatsappMarketingOptIn=true`; test-mode orders force it false.
+The independent, default-off checkbox submits whatsappOptionalMarketingOptIn on
+COD, online payment and manual invoice confirmation. Legacy booleans cannot
+grant consent. A missing checkbox never constitutes a STOP event.
 
-The order-level consent flag and timestamp are written inside the same order-creation
-transaction for both COD and Wayl. Projection to `customer_profiles` and the append-only
-`customer_messaging_consent_events` ledger happens after commit and is repairable from
-the durable order evidence.
+Only an explicit, order-specific optional-v2 ledger event counts. It is recorded
+in a savepoint on fresh creation. Failure leaves the order intact and blocks
+proactive marketing. Never infer proof from a legacy flag during repair or replay.
+Any prior STOP on the normalised phone blocks future proactive sends, including
+new orders, until a dedicated verified resubscription flow is implemented.
+Operational order notices are separate. No migration or historical backfill.
 
-A later explicit WhatsApp opt-out wins over an older opt-in. An order that does not add
-new consent never revokes a previous consent by itself.
+Provider acceptance is not delivery. Count read as delivered, provider failure
+even after local completion as failed, and accepted or sent as unconfirmed.
+Do not automatically resend failed or ambiguous attempts.
 
 ## Free-text replies
 

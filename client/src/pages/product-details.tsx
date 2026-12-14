@@ -21,6 +21,7 @@ import { WishlistButton } from "@/components/wishlist/wishlist-button";
 import { CompareButton } from "@/components/products/product-comparison";
 import { useToast } from "@/hooks/use-toast";
 import { useProductView } from "@/hooks/use-product-view";
+import { trackProductChoice } from "@/lib/product-choice-tracking";
 import { ProductReviews } from "@/components/products/product-reviews";
 import { ProductImageGallery } from "@/components/products/product-image-gallery";
 import { productTransitionName } from "@/lib/motion/card-transition";
@@ -103,6 +104,7 @@ export default function ProductDetails() {
   const [isAddedToCart, setIsAddedToCart] = useState(false);
   const [isAddingToCart, setIsAddingToCart] = useState(false);
   const addPendingRef = useRef(false);
+  const recordedChoices = useRef(new Set<string>());
   const primaryAddRef = useRef<HTMLDivElement>(null);
   const [isPrimaryAddPastViewport, setIsPrimaryAddPastViewport] = useState(false);
   const [isEditingText, setIsEditingText] = useState(false);
@@ -287,6 +289,7 @@ export default function ProductDetails() {
         try {
           const ok = await addItem(productToAdd, quantity);
           if (!ok) return;
+          trackProductChoice(recordedChoices.current, product.id, variantId, "variant_cart_confirmed");
           setIsAddedToCart(true);
           setTimeout(() => setIsAddedToCart(false), 2000);
         } finally {
@@ -377,6 +380,14 @@ export default function ProductDetails() {
       </div>
     );
   }
+
+  const chooseVariant = (variant: ProductVariant, resolved = false) => {
+    setSelectedVariant(variant);
+    trackProductChoice(recordedChoices.current, product.id, variant.id,
+      resolved ? "variant_resolved" : "variant_select");
+  };
+  const noteVariantHandoff = () =>
+    trackProductChoice(recordedChoices.current, product.id, selectedVariant?.id, "variant_whatsapp_click");
 
   // Calculate rating
   // Format the translated copy before inserting the URL. The RTL range formatter
@@ -592,7 +603,8 @@ export default function ProductDetails() {
                     <MultiDimensionVariantSelector
                       variants={activeVariants}
                       selectedVariantId={selectedVariant?.id || ""}
-                      onVariantSelect={setSelectedVariant}
+                      onVariantSelect={chooseVariant}
+                      onResolvedVariantSelect={(variant) => chooseVariant(variant, true)}
                       comingSoon={isProductComingSoon(product)}
                     />
                     {/* Single-dimension products (for example: one fixed color + multiple sizes)
@@ -601,7 +613,7 @@ export default function ProductDetails() {
                     <EmbeddedVariantSelector
                       variants={activeVariants}
                       selectedVariantId={selectedVariant?.id || ""}
-                      onVariantSelect={setSelectedVariant}
+                      onVariantSelect={chooseVariant}
                       comingSoon={isProductComingSoon(product)}
                       productCategory={product.category}
                       productSlug={product.slug}
@@ -807,7 +819,10 @@ export default function ProductDetails() {
                       category={product.category}
                       message={productWhatsAppMessage("whatsapp.message")}
                       className="flex items-center justify-center gap-2 w-full h-11 rounded-md border border-green-600/30 text-green-600 hover:bg-green-50 dark:hover:bg-green-950/20 text-sm font-medium transition-colors"
-                      onClick={() => { void import("@/lib/analytics").then(m => m.trackWhatsAppClick("product", product.name)); }}
+                      onClick={() => {
+                        noteVariantHandoff();
+                        void import("@/lib/analytics").then(m => m.trackWhatsAppClick("product", product.name));
+                      }}
                     >
                       <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.625.846 5.059 2.284 7.034L.789 23.492l4.624-1.467A11.96 11.96 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.75c-2.115 0-4.142-.57-5.913-1.652l-.424-.252-2.744.871.876-2.67-.276-.44A9.72 9.72 0 012.25 12 9.75 9.75 0 0112 2.25 9.75 9.75 0 0121.75 12 9.75 9.75 0 0112 21.75z"/></svg>
                       {t("whatsapp.support")}
@@ -834,6 +849,7 @@ export default function ProductDetails() {
                       productName={product.name}
                       category={product.category}
                       message={productWhatsAppMessage("whatsapp.availabilityMessage")}
+                      onClick={noteVariantHandoff}
                       className="flex h-11 w-full items-center justify-center rounded-md border border-green-600/30 px-4 text-sm font-semibold text-green-700 transition-colors hover:bg-green-50 dark:text-green-400 dark:hover:bg-green-950/20"
                     >
                       {t("whatsapp.askAvailability")}

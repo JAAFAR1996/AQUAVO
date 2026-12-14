@@ -139,7 +139,7 @@ describe("post-delivery customer messaging contract", () => {
     expect(service).toContain("buildCustomerFirstName");
     expect(service).toContain("INVALID_CUSTOMER_NAME");
     expect(service).toContain("MARKETING_OPT_IN_REQUIRED");
-    expect(service).toContain("cp.whatsapp_marketing_opt_in=true");
+    expect(service).toContain("${hasOptionalConsent} AS whatsapp_marketing_opt_in");
     expect(service).not.toContain('sub_type: "quick_reply"');
     expect(service).not.toContain("WHATSAPP_DELIVERY_CARE_MARKETING_TEMPLATE");
     expect(service).not.toContain('marketingTemplateEligible ? "marketing_ugc" : "utility"');

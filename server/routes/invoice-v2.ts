@@ -1,3 +1,4 @@
+import { captureOptionalConsent } from "../services/whatsapp-optional-consent.js";
 import { isVariantPurchasable } from "../../shared/variant-commerce.js";
 import { randomUUID } from "node:crypto";
 import { Router, type NextFunction, type Request, type Response } from "express";
@@ -42,11 +43,8 @@ export function createInvoiceV2Router() {
     }
 
     try {
-      // The public invoice confirmation UI explicitly discloses that confirming
-      // the WhatsApp order opts the customer into AQUAVO order follow-up and
-      // related offers on WhatsApp. Older clients that omit this flag still
-      // confirm the order, but are not treated as marketing-opted-in.
-      const whatsappMarketingOptIn = req.body?.whatsappMarketingOptIn === true;
+      // Only the dedicated unchecked checkbox qualifies. Older clients always posted true.
+      const whatsappMarketingOptIn = req.body?.whatsappOptionalMarketingOptIn === true;
 
       const outcome = await db.transaction(async (tx) => {
         const lockedResult = await tx.execute(sql`
@@ -185,6 +183,7 @@ export function createInvoiceV2Router() {
           createdAt: new Date(),
           updatedAt: new Date(),
         } as any);
+        if (whatsappMarketingOptIn) await captureOptionalConsent(tx, orderId);
 
         await tx.insert(orderItems).values(lines.map(({ raw, snapshot }) => ({
           id: randomUUID(),

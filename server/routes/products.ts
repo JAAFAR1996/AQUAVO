@@ -14,6 +14,9 @@ import { localizeJsonResponses } from "../middleware/localize-response.js";
 import { DEFAULT_LOCALE } from "../../shared/i18n/locales.js";
 import { fitCatalogue } from "../../shared/tank-compatibility.js";
 import { getDb } from "../db.js";
+import { apiLimiter } from "../middleware/rate-limit.js";
+import { productInteractions } from "../../shared/schema.js";
+import { choiceRequest, choiceRow } from "../services/product-choice-event.js";
 import { setCanonicalVariantConfiguration } from "../services/inventory-adjustment-service.js";
 
 // Product availability is commerce-critical and must not depend on process-local
@@ -504,6 +507,30 @@ export function createProductRouter(): RouterType {
             res.json(attributes);
         } catch (err) {
             next(err);
+        }
+    });
+
+    // Separate from view, cart_add, order and marketing attribution. These
+    // events describe UI actions only. No messages, URLs or identity fields.
+    router.post("/:productId/choice", apiLimiter, async (req: Request, res: Response): Promise<void> => {
+        res.set("Cache-Control", "no-store");
+        const parsed = choiceRequest.safeParse({ productId: req.params.productId, body: req.body });
+        if (!parsed.success) {
+            res.status(400).json({ accepted: false });
+            return;
+        }
+        try {
+            const [product] = await storage.getProductsByIds([parsed.data.productId], { storefrontOnly: true });
+            const row = choiceRow(parsed.data, product);
+            if (!row) {
+                res.status(404).json({ accepted: false });
+                return;
+            }
+            await getDb().insert(productInteractions).values(row);
+            res.status(202).json({ accepted: true });
+        } catch {
+            // Keep bound parameters out of logs. Never retry in the background.
+            res.status(503).json({ accepted: false });
         }
     });
 

@@ -65,6 +65,7 @@ function ManualInvoice({ token }: { token: string }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<"unavailable" | "expired" | "s6" | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
+  const [whatsappOptionalMarketingOptIn, setOptionalMarketing] = useState(false);
   const [actionDone, setActionDone] = useState<"confirmed" | "rejected" | null>(null);
   useEffect(() => {
     const controller = new AbortController();
@@ -123,7 +124,7 @@ function ManualInvoice({ token }: { token: string }) {
         headers: addCsrfHeader({ "Content-Type": "application/json" }),
         credentials: "include",
         signal: controller.signal,
-        body: JSON.stringify({ whatsappMarketingOptIn: true }),
+        body: JSON.stringify({ whatsappOptionalMarketingOptIn }),
       });
       const d = await r.json();
       if (controller.signal.aborted) return;
@@ -308,7 +309,11 @@ function ManualInvoice({ token }: { token: string }) {
           {invoice.status === "sent" && !actionDone && (
             <div className="manual-invoice-screen-only" style={{ marginTop: 24 }}>
               <div style={{ marginBottom: 12, padding: "10px 12px", borderRadius: 10, background: "rgba(11,147,166,0.06)", border: "1px solid rgba(11,147,166,0.18)", color: "#94a3b8", fontSize: 12, lineHeight: 1.8 }}>
-                {t("invoice-view.s42")}
+                <label className="flex cursor-pointer items-start gap-2">
+                  <input type="checkbox" checked={whatsappOptionalMarketingOptIn} disabled={actionLoading}
+                    onChange={(event) => setOptionalMarketing(event.currentTarget.checked)} />
+                  {t("invoice-view.s42")}
+                </label>
               </div>
               <button
                 style={s.btnOk}
