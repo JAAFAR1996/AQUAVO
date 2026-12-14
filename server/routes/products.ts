@@ -526,7 +526,12 @@ export function createProductRouter(): RouterType {
                 res.status(404).json({ accepted: false });
                 return;
             }
-            await getDb().insert(productInteractions).values(row);
+            const db = getDb();
+            if (!db) {
+                res.status(503).json({ accepted: false });
+                return;
+            }
+            await db.insert(productInteractions).values(row);
             res.status(202).json({ accepted: true });
         } catch {
             // Keep bound parameters out of logs. Never retry in the background.
