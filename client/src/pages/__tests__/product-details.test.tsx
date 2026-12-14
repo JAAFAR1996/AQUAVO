@@ -500,7 +500,7 @@ describe('Product Details Page', () => {
         expect(decreaseButton).toBeDisabled();
     });
 
-    // ---- Tablet (768px) horizontal-overflow regression ----
+    it('allows the product gallery grid item to shrink with many thumbnails on narrow screens', async () => {\n        const { container } = render(<ProductDetails />, { wrapper: createWrapper() });\n        await waitFor(() => {\n            const galleryItem = container.querySelector('.grid.gap-12')?.firstElementChild;\n            expect(galleryItem).toHaveClass('min-w-0');\n        });\n    });\n\n    // ---- Tablet (768px) horizontal-overflow regression ----
     // scrollWidth 970 > clientWidth 753 was caused by the main gallery/info
     // grid activating two columns at `md` (768px), before there was room for
     // both columns. The fix defers the two-column layout to `lg` (desktop).
