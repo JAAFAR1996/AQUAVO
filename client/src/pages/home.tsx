@@ -84,6 +84,7 @@ type HomeBundle = {
 
 export default function Home() {
   const { t } = useTranslation("home");
+  const { t: tProduct } = useTranslation("product");
   const { locale, dir, href } = useLocale();
   const shippingFeeLabel = formatShippingFeeNumber(useShippingFee());
   const bundleGatewayCopy = BUNDLE_GATEWAY_COPY[locale];
@@ -222,7 +223,7 @@ export default function Home() {
                         <p className="mt-2 text-sm font-bold text-primary">
                           {priceDisplay.price !== null ? (
                             <>
-                              {priceDisplay.isFromPrice && <span className="me-1">{t("product:price.from")}</span>}
+                              {priceDisplay.isFromPrice && <span className="me-1">{tProduct("price.from")}</span>}
                               {formatLocalizedPrice(priceDisplay.price, locale)}
                             </>
                           ) : t("picks.seeDetails")}
