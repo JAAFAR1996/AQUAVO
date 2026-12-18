@@ -38,6 +38,8 @@ it("ranks invoice names before the limit without changing the storefront sort", 
     expect(results.slice(0, 3).map(p => p.id)).toEqual(["exact", "soil", "contains"]);
     expect(results[0].stock).toBe(0);
     expect((await lookup("تربة أكواسكيب للنباتات المائية"))[0].id).toBe("soil");
+    expect((await lookup("تربة اكواسكيب")).slice(0, 3).map(p => p.id)).toEqual(["exact", "soil", "contains"]);
+    expect((await lookup("اكواسكيب للنباتات"))[0].id).toBe("soil");
     expect((await lookup("aqua soil"))[0].name).toBe("تربة أكواسكيب للنباتات المائية");
     expect((await lookup("خاکی"))[0].id).toBe("soil");
     expect((await lookup("50%")).map(p => p.id)).toEqual(["literal"]);

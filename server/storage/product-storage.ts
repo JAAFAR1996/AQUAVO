@@ -64,16 +64,19 @@ function invoicePattern(term: string) {
     return term.replace(/[\\%_]/g, "\\$&");
 }
 
-function invoiceNameRank(search: string) {
-    const literal = invoicePattern(search);
-    const score = (name: SQLWrapper) => sql<number>`CASE
+function nameScore(name: SQLWrapper, literal: string) {
+    return sql<number>`CASE
         WHEN ${name} ILIKE ${literal} THEN 3
         WHEN ${name} ILIKE ${literal + "%"} THEN 2
         WHEN ${name} ILIKE ${"%" + literal + "%"} THEN 1
         ELSE 0 END`;
+}
+
+function invoiceNameRank(search: string) {
+    const literal = invoicePattern(search);
     // Retain one canonical Arabic row even when multiple translations match.
-    return sql<number>`GREATEST(${score(products.name)}, (
-        SELECT MAX(${score(sql`ct.data->>'name'`)})
+    return sql<number>`GREATEST(${nameScore(products.name, literal)}, (
+        SELECT MAX(${nameScore(sql`ct.data->>'name'`, literal)})
         FROM content_translations ct
         WHERE ct.entity_type = 'product' AND ct.entity_id = ${products.id}
           AND ct.locale IN ('en', 'ckb')
@@ -158,6 +161,11 @@ export class ProductStorage {
         if (filters?.minPrice) conditions.push(gte(products.price, filters.minPrice.toString()));
         if (filters?.maxPrice) conditions.push(lte(products.price, filters.maxPrice.toString()));
 
+        // Keep spelling variants behind literal matches but ahead of broad synonyms.
+        const alefRank = filters?.searchAllLocales && filters.search && /[اأإآٱ]/.test(filters.search)
+            ? nameScore(sql`translate(${products.name}, 'أإآٱ', 'اااا')`, invoicePattern(filters.search.replace(/[أإآٱ]/g, "ا")))
+            : null;
+
         if (filters?.search) {
             const searchTerms = expandSearchTerms(filters.search);
             const searchLocale = filters.locale && filters.locale !== "ar" ? filters.locale : null;
@@ -184,6 +192,7 @@ export class ProductStorage {
                       AND (ct.data->>'name' ILIKE ${likeTerm} OR ct.data->>'description' ILIKE ${likeTerm})
                 ))`;
             });
+            if (alefRank) searchConditions.push(sql`(${alefRank} > 0)`);
             conditions.push(sql`(${sql.join(searchConditions, sql` OR `)})`);
         }
 
@@ -220,6 +229,7 @@ export class ProductStorage {
             const priority = filters?.searchAllLocales && filters.search
                 ? [desc(invoiceNameRank(filters.search))]
                 : [];
+            if (alefRank) priority.push(desc(alefRank));
             query = query.orderBy(...priority, desc(availabilityRank), desc(products.createdAt), products.id) as any;
         }
 
