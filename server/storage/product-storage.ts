@@ -1,6 +1,6 @@
 import { storefrontVisible, availabilityRank } from "./catalog-availability.js";
 import { type Product, type Review, type ReviewRating, type Discount, type FishSpecies, products, reviews, reviewRatings, discounts, fishSpecies, categories, orderItems, orders, productViews } from "../../shared/schema.js";
-import { eq, desc, and, gte, lte, sql, isNull, isNotNull, notInArray, gt, inArray, or, getTableColumns } from "drizzle-orm";
+import { type SQLWrapper, eq, desc, and, gte, lte, sql, isNull, isNotNull, notInArray, gt, inArray, or, getTableColumns } from "drizzle-orm";
 import { getDb } from "../db.js";
 import { randomUUID } from "crypto";
 import { normalizeProductCostWrite } from "../services/product-cost-snapshot.js";
@@ -57,6 +57,27 @@ function expandSearchTerms(search: string): string[] {
         }
     }
     return [...new Set(terms)];
+}
+
+// Search the literal name before synonyms and descriptions can fill the invoice picker.
+function invoicePattern(term: string) {
+    return term.replace(/[\\%_]/g, "\\$&");
+}
+
+function invoiceNameRank(search: string) {
+    const literal = invoicePattern(search);
+    const score = (name: SQLWrapper) => sql<number>`CASE
+        WHEN ${name} ILIKE ${literal} THEN 3
+        WHEN ${name} ILIKE ${literal + "%"} THEN 2
+        WHEN ${name} ILIKE ${"%" + literal + "%"} THEN 1
+        ELSE 0 END`;
+    // Retain one canonical Arabic row even when multiple translations match.
+    return sql<number>`GREATEST(${score(products.name)}, (
+        SELECT MAX(${score(sql`ct.data->>'name'`)})
+        FROM content_translations ct
+        WHERE ct.entity_type = 'product' AND ct.entity_id = ${products.id}
+          AND ct.locale IN ('en', 'ckb')
+    ))`;
 }
 
 export class ProductStorage {
@@ -141,7 +162,7 @@ export class ProductStorage {
             const searchTerms = expandSearchTerms(filters.search);
             const searchLocale = filters.locale && filters.locale !== "ar" ? filters.locale : null;
             const searchConditions = searchTerms.map(term => {
-                const likeTerm = `%${term}%`;
+                const likeTerm = `%${filters.searchAllLocales ? invoicePattern(term) : term}%`;
                 if (filters.searchAllLocales) {
                     // Admin invoice picker searches every language, but the result rows
                     // stay Arabic so invoiced product names never depend on a cookie.
@@ -196,7 +217,10 @@ export class ProductStorage {
                 ? query.orderBy(desc(availabilityRank), sortColumn, products.id) as any
                 : query.orderBy(desc(availabilityRank), desc(sortColumn), products.id) as any;
         } else {
-            query = query.orderBy(desc(availabilityRank), desc(products.createdAt), products.id) as any;
+            const priority = filters?.searchAllLocales && filters.search
+                ? [desc(invoiceNameRank(filters.search))]
+                : [];
+            query = query.orderBy(...priority, desc(availabilityRank), desc(products.createdAt), products.id) as any;
         }
 
         if (filters?.limit) {
