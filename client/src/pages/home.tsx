@@ -35,6 +35,7 @@ import { fetchProducts } from "@/lib/api";
 import { cardImage, cardImageSrcSet } from "@/lib/cloudinary";
 import { SHOP_CATEGORY_LINKS } from "@/lib/product-category-links";
 import { getProductDisplayIdentity } from "@/lib/product-display";
+import { getProductPriceDisplay } from "@/lib/product-pricing";
 import { BUNDLE_GATEWAY_COPY, getBundleCopy } from "@/lib/bundle-copy";
 
 const serviceFacts = [
@@ -83,6 +84,7 @@ type HomeBundle = {
 
 export default function Home() {
   const { t } = useTranslation("home");
+  const { t: tProduct } = useTranslation("product");
   const { locale, dir, href } = useLocale();
   const shippingFeeLabel = formatShippingFeeNumber(useShippingFee());
   const bundleGatewayCopy = BUNDLE_GATEWAY_COPY[locale];
@@ -193,6 +195,7 @@ export default function Home() {
               <div className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
                 {storePicks.map((product) => {
                   const productDisplay = getProductDisplayIdentity(product);
+                  const priceDisplay = getProductPriceDisplay(product);
                   return (
                     <Link
                       key={product.id}
@@ -218,7 +221,12 @@ export default function Home() {
                         </p>
                         <h3 className="line-clamp-2 min-h-11 text-sm font-bold leading-6 text-foreground">{productDisplay.name}</h3>
                         <p className="mt-2 text-sm font-bold text-primary">
-                          {(product.price ?? 0) > 0 ? formatLocalizedPrice(product.price ?? 0, locale) : t("picks.seeDetails")}
+                          {priceDisplay.price !== null ? (
+                            <>
+                              {priceDisplay.isFromPrice && <span className="me-1">{tProduct("price.from")}</span>}
+                              {formatLocalizedPrice(priceDisplay.price, locale)}
+                            </>
+                          ) : t("picks.seeDetails")}
                         </p>
                       </div>
                     </Link>
