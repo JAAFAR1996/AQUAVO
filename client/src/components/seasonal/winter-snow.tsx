@@ -11,7 +11,7 @@ import { useEffect, useRef, useState } from "react";
 const SPRITE_SRC = "/images/seasonal/snowflakes.webp";
 const SPRITE_COUNT = 8;
 const SPRITE_SIZE = 96;
-const SEASON_START = new Date("2026-12-22T00:00:00+03:00");
+const SEASON_START = new Date("2026-12-21T00:00:00+03:00");
 const SEASON_END = new Date("2027-01-07T23:59:59+03:00");
 
 type Flake = {
