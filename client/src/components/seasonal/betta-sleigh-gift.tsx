@@ -3,16 +3,19 @@ import { useCallback, useEffect, useRef, useState } from "react";
 /**
  * هدية الشتاء — سمكة فايتر بعربة تسحبها شرمبات تطير بصفحة المنتجات.
  * - تطلع بوقت عشوائي ومن اتجاه وارتفاع عشوائي ضمن الشاشة الظاهرة.
- * - الضغط عليها يكشف كود الخصم.
+ * - الضغط عليها يكشف أكواد الخصم.
  * - بعد ما الزبون ياخذ الهدية ما تطلعله مرة ثانية (localStorage).
  * - إذا فاتته أول مرة، تنزل هدية صغيرة يم زر الدردشة، وترجع تطير بحد أقصى 3 مرات بالزيارة.
  * - تشتغل فقط ضمن فترة الموسم.
  */
 
 // الكود لازم يكون مضاف ومفعّل بجدول coupons قبل تفعيل هذا العنصر.
-const GIFT_CODE = "WINTER26";
-const GIFT_LINE = "هدية الشتاء من AQUAVO: خصم خاص على طلبك";
-const GIFT_TERMS = "مرة وحدة لكل زبون · طبّق الكود بالسلة";
+const GIFT_CODES: ReadonlyArray<{ code: string; label: string }> = [
+  { code: "WINTER5", label: "خصم 5,000 د.ع على أي طلب" },
+  { code: "WINTER10", label: "خصم 10,000 د.ع إذا طلبك 100,000 د.ع أو أكثر" },
+];
+const GIFT_LINE = "هدية الشتاء من AQUAVO";
+const GIFT_TERMS = "كل كود مرة وحدة لكل زبون · يحتاج تسجيل دخول · طبّق الكود بالسلة";
 const SEASON_START = new Date("2026-12-22T00:00:00+03:00");
 const SEASON_END = new Date("2027-01-07T23:59:59+03:00");
 
@@ -61,7 +64,7 @@ export function BettaSleighGift() {
   const [enabled, setEnabled] = useState(false);
   const [giftVisible, setGiftVisible] = useState(false);
   const [cardOpen, setCardOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<string | null>(null);
 
   const spriteRef = useRef<HTMLImageElement | null>(null);
   const tagRef = useRef<HTMLDivElement | null>(null);
@@ -192,8 +195,8 @@ export function BettaSleighGift() {
     setCardOpen(true);
   }, []);
 
-  const copy = useCallback(() => {
-    void navigator.clipboard?.writeText(GIFT_CODE).then(() => setCopied(true)).catch(() => setCopied(false));
+  const copy = useCallback((code: string) => {
+    void navigator.clipboard?.writeText(code).then(() => setCopied(code)).catch(() => setCopied(null));
   }, []);
 
   const close = useCallback(() => {
@@ -263,14 +266,19 @@ export function BettaSleighGift() {
               لزمت الفايتر
             </h3>
             <p className="text-[15px] text-[#6B6B6B]">{GIFT_LINE}</p>
-            <div className="mx-auto mb-1.5 mt-4 flex overflow-hidden rounded-lg border-2 border-dashed border-[#0B95A8]">
-              <b dir="ltr" className="flex-1 py-2.5 font-[Inter] text-[22px] tracking-[0.12em] text-[#0B95A8]">
-                {GIFT_CODE}
-              </b>
-              <button type="button" onClick={copy} className="bg-[#0B95A8] px-4 text-[15px] font-bold text-white">
-                {copied ? "انتسخ" : "انسخ"}
-              </button>
-            </div>
+            {GIFT_CODES.map((g) => (
+              <div key={g.code} className="mt-4">
+                <p className="mb-1 text-[14px] font-bold text-[#242424]">{g.label}</p>
+                <div className="flex overflow-hidden rounded-lg border-2 border-dashed border-[#0B95A8]">
+                  <b dir="ltr" className="flex-1 py-2 font-[Inter] text-[20px] tracking-[0.12em] text-[#0B95A8]">
+                    {g.code}
+                  </b>
+                  <button type="button" onClick={() => copy(g.code)} className="bg-[#0B95A8] px-4 text-[15px] font-bold text-white">
+                    {copied === g.code ? "انتسخ" : "انسخ"}
+                  </button>
+                </div>
+              </div>
+            ))}
             <p className="mt-2 text-xs text-[#6B6B6B]">{GIFT_TERMS}</p>
             <button type="button" onClick={close} className="mt-4 rounded-md bg-[#0B1E28] px-6 py-2 font-bold text-[#F6F4EF]">
               كمّل التسوق
