@@ -53,6 +53,7 @@ const Bundles = lazy(() => import("@/pages/bundles"));
 const NotFound = lazy(() => import("@/pages/404"));
 const Journey = lazyWithTranslations(["tools"], () => import("@/pages/journey"));
 const AdminDashboard = lazy(() => import("@/pages/admin-dashboard"));
+const WinterSnow = lazy(() => import("@/components/seasonal/winter-snow"));
 const FishBreedingCalculator = lazyWithTranslations(["tools"], () => import("@/pages/fish-breeding-calculator"));
 const FishEncyclopedia = lazyWithTranslations(["tools"], () => import("@/pages/fish-encyclopedia"));
 const FishFinder = lazyWithTranslations(["tools"], () => import("@/pages/fish-finder"));
@@ -1113,6 +1114,11 @@ function AppShell() {
                   </IdleMount>
 
                   <Toaster />
+                  {!isStandalonePage && !location.startsWith("/admin") && (
+                    <Suspense fallback={null}>
+                      <WinterSnow />
+                    </Suspense>
+                  )}
                   {!isStandalonePage && (
                     <Suspense fallback={null}>
                       <AuthenticatedBirthdayCelebration />
