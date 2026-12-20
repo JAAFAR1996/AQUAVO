@@ -24,6 +24,7 @@ import { buildProductQuery, filterListingProducts } from "@/lib/product-listing-
 import { fetchProducts, fetchProductAttributes, fetchPersonalizedOrder } from "@/lib/api";
 import { ProductCardSkeleton } from "@/components/ui/loading-skeleton";
 import { BackToTop } from "@/components/back-to-top";
+const BettaSleighGift = lazy(() => import("@/components/seasonal/betta-sleigh-gift"));
 import { useAuth } from "@/contexts/auth-context";
 import type { Product } from "@/types";
 import { trackViewItemList } from "@/lib/analytics";
@@ -660,6 +661,9 @@ export default function Products() {
       </main>
 
       <BackToTop />
+      <Suspense fallback={null}>
+        <BettaSleighGift />
+      </Suspense>
 
       <Suspense fallback={null}>
         {quickViewProduct && (
