@@ -642,7 +642,7 @@ export function renderAhrefsSsrContentSection(pathname: string): string {
 <h1>${esc(page.h1)}</h1>
 <p><strong>${esc(page.h1)}</strong> يغطي ${esc(page.topic)}. ${esc(page.audience)}.</p>
 <p>${esc(page.action)}. خلّ القرار مبني على حجم الحوض، قياسات المي، وتعليمات المنتج الفعلية، مو على التخمين.</p>
-<p>إذا تحتاج تكمل الصورة، راجع أيضاً ${esc(linkedLabels)}. AQUAVO يوفر معدات ومستلزمات أحواض الزينة، ولا يبيع أسماكاً حية أو كائنات حية أو نباتات مائية حية.</p>
+<p>إذا تحتاج تكمل الصورة، راجع أيضاً ${esc(linkedLabels)}. AQUAVO يوفر معدات ومستلزمات أحواض الزينة، ولا يبيع أسماكاً حية أو كائنات حية أو نباتات مائية حية، لكنه يوفرها عند الطلب من مصادر موثوقة.</p>
 <nav aria-label="روابط مرتبطة بهذه الصفحة">${linkHtml}</nav>
 </div>
 </section>`;

@@ -35,7 +35,9 @@ export interface ProductFilters {
 const SEARCH_SYNONYMS: string[][] = [
     ["مصباح", "إضاءة", "ليت", "نور", "LED", "لايت", "انارة", "ضوء"],
     ["فلتر", "فلترة", "تنقية", "تصفية", "منقي", "فلاتر"],
-    ["سخان", "هيتر", "تدفئة", "حرارة", "heater"],
+    // "حرارة" was here and pulled thermometers ("ميزان حرارة") above heaters for "هيتر".
+    ["سخان", "سخانات", "هيتر", "هيترات", "heater"],
+    ["بيتا", "فايتر", "فايتير", "betta"],
     ["مضخة", "بمب", "pump", "مضخات"],
     ["طعام", "أكل", "علف", "غذاء", "فود", "food"],
     ["حصى", "صخور", "تربة", "ركيزة", "substrate", "حجر"],
@@ -57,6 +59,29 @@ function expandSearchTerms(search: string): string[] {
         }
     }
     return [...new Set(terms)];
+}
+
+/**
+ * Storefront relevance: one point for every query word whose own text or one of
+ * its synonyms appears in the product NAME. Without it, results were ordered only
+ * by stock and age, so "هيتر" listed thermometers first and "طعام فايتر" put leaf
+ * litter ahead of betta food.
+ */
+function storefrontNameRank(search: string) {
+    const words = search.trim().split(/\s+/).filter((w) => w.length >= 2).slice(0, 5);
+    if (words.length === 0) return null;
+    const parts = words.map((word) => {
+        const lower = word.toLowerCase();
+        const terms = new Set<string>([word]);
+        for (const group of SEARCH_SYNONYMS) {
+            if (group.some((s) => lower.includes(s.toLowerCase()) || (lower.length >= 3 && s.toLowerCase().includes(lower)))) {
+                group.forEach((s) => terms.add(s));
+            }
+        }
+        const likes = [...terms].map((t) => sql`${products.name} ILIKE ${`%${invoicePattern(t)}%`}`);
+        return sql`(CASE WHEN ${sql.join(likes, sql` OR `)} THEN 1 ELSE 0 END)`;
+    });
+    return sql<number>`(${sql.join(parts, sql` + `)})`;
 }
 
 // Search the literal name before synonyms and descriptions can fill the invoice picker.
@@ -209,12 +234,14 @@ export class ProductStorage {
         // The default storefront ranking is actual viewed products from the last
         // 30 days: one vote per valid browser session per product. API-only
         // requests without a client session are not treated as a shopper view.
+        const relevance = filters?.search && !filters.searchAllLocales ? storefrontNameRank(filters.search) : null;
+        const relevanceFirst = relevance ? [desc(relevance)] : [];
         if (filters?.sortBy === 'views') {
             // Rows with no recent visits have the same zero count as before.
             const recentBrowserViews = sql<number>`COALESCE(${popularityRank!.views}, 0)`;
             query = filters.sortOrder === 'asc'
-                ? query.orderBy(desc(availabilityRank), recentBrowserViews, desc(products.createdAt), products.id) as any
-                : query.orderBy(desc(availabilityRank), desc(recentBrowserViews), desc(products.createdAt), products.id) as any;
+                ? query.orderBy(...relevanceFirst, desc(availabilityRank), recentBrowserViews, desc(products.createdAt), products.id) as any
+                : query.orderBy(...relevanceFirst, desc(availabilityRank), desc(recentBrowserViews), desc(products.createdAt), products.id) as any;
         } else if (filters?.sortBy) {
             const sortColumn = filters.sortBy === 'rating' ? products.rating :
                 filters.sortBy === 'price' ? products.price :
@@ -230,6 +257,7 @@ export class ProductStorage {
                 ? [desc(invoiceNameRank(filters.search))]
                 : [];
             if (alefRank) priority.push(desc(alefRank));
+            priority.push(...relevanceFirst);
             query = query.orderBy(...priority, desc(availabilityRank), desc(products.createdAt), products.id) as any;
         }
 
