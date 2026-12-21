@@ -16,7 +16,7 @@ const GIFT_CODES: ReadonlyArray<{ code: string; label: string }> = [
 ];
 const GIFT_LINE = "هدية الشتاء من AQUAVO";
 const GIFT_TERMS = "طبّق الكود بالسلة · صالح لغاية 7 كانون الثاني";
-const SEASON_START = new Date("2026-12-22T00:00:00+03:00");
+const SEASON_START = new Date("2026-12-21T00:00:00+03:00");
 const SEASON_END = new Date("2027-01-07T23:59:59+03:00");
 
 const CLAIMED_KEY = "aq-winter-gift-claimed";
