@@ -14,7 +14,7 @@
 
 export type LayoutGroup = 'standard' | 'navbarOnly' | 'bare';
 
-const NAVBAR_ONLY = new Set<string>(['/journey', '/admin/partners']);
+const NAVBAR_ONLY = new Set<string>(['/journey', '/journey/full', '/admin/partners']);
 
 const BARE_EXACT = new Set<string>([
   '/aquarium-wizard', '/tank-builder', '/experiments/ai-natural-matte-driftwood',
