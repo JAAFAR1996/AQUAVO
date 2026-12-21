@@ -60,6 +60,10 @@ try {
           switch (pathname) {
             case "/api/user": data = { id: "fixture-admin", role: "admin", email: "test@example.invalid" }; break;
             case "/api/admin/orders": data = []; break;
+            // The dashboard shell loads the catalog on mount. Answering it keeps
+            // react-query from retrying a 404 that WebKit reports as an access
+            // control error when the next navigation cancels it.
+            case "/api/admin/products": data = { products: [] }; break;
             case "/api/admin/invoices/stats": data = { success: true, data: {} }; break;
             case "/api/admin/invoices/product-search": data = { products: [product] }; break;
             case "/api/products":
