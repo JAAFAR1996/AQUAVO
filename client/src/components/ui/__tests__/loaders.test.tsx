@@ -2,7 +2,7 @@
  * Behavior guards for the branded route loader:
  *  - the pending marker mounts immediately so Flow Gate sees a lazy route,
  *  - the visual waits briefly so fast navigations do not flash,
- *  - once shown it exposes one polite status and the concise AQUAVO copy,
+ *  - once shown it exposes one polite status and plays the Blender logo intro,
  *  - it clears its timer cleanly on unmount.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
@@ -26,8 +26,10 @@ describe('PageLoader (branded route transition)', () => {
     expect(loader).toHaveAttribute('data-visible', 'false');
   });
 
-  it('reveals a single polite status with the concise Arabic message after 180ms', () => {
-    render(<PageLoader />);
+  it('reveals a single polite status and starts the logo intro only after 180ms', () => {
+    const { container } = render(<PageLoader />);
+    // The intro mounts with the visual so its 800ms draw starts on screen.
+    expect(container.querySelector('[data-aqv-logo-intro]')).not.toBeInTheDocument();
     act(() => {
       vi.advanceTimersByTime(180);
     });
@@ -35,7 +37,10 @@ describe('PageLoader (branded route transition)', () => {
     expect(status).toHaveAttribute('aria-live', 'polite');
     expect(status).toHaveAttribute('dir', 'rtl');
     expect(status).toHaveAttribute('data-visible', 'true');
-    expect(screen.getByText('العمق يتشكّل…')).toBeInTheDocument();
+    const intro = container.querySelector('[data-aqv-logo-intro]');
+    expect(intro).toBeInTheDocument();
+    expect(intro).toHaveAttribute('aria-hidden', 'true');
+    expect(container.querySelectorAll('[data-aqv-logo-intro]')).toHaveLength(1);
   });
 
   it('clears its delay timer on unmount (cannot get stuck / leak)', () => {
@@ -45,22 +50,17 @@ describe('PageLoader (branded route transition)', () => {
     expect(clearSpy).toHaveBeenCalled();
     clearSpy.mockRestore();
   });
-  it('finishes the legacy init only after the filled mark is ready and calls onDone once', async () => {
+  it('finishes the legacy init only after the logo intro has drawn and calls onDone once', () => {
     const onDone = vi.fn();
     const { container } = render(<AppInitLoader onDone={onDone} />);
 
-    // The animation is now fetched only when a loader is shown. Let that
-    // import commit before advancing its trace/fill timers.
-    await act(async () => { await vi.dynamicImportSettled(); });
-
-    // Previous implementation removed the mark after 320ms, before fill.
-    act(() => vi.advanceTimersByTime(320));
+    act(() => vi.advanceTimersByTime(700));
     expect(onDone).not.toHaveBeenCalled();
-    expect(container.querySelector("[data-aqv-logo-trace]")).toBeInTheDocument();
+    expect(container.querySelector("[data-aqv-logo-intro]")).toBeInTheDocument();
 
-    act(() => vi.advanceTimersByTime(400));
+    act(() => vi.advanceTimersByTime(200));
     expect(onDone).toHaveBeenCalledTimes(1);
-    expect(container.querySelector("[data-aqv-logo-trace]")).not.toBeInTheDocument();
+    expect(container.querySelector("[data-aqv-logo-intro]")).not.toBeInTheDocument();
 
     act(() => vi.advanceTimersByTime(500));
     expect(onDone).toHaveBeenCalledTimes(1);

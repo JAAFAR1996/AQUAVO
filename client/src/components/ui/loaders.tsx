@@ -1,21 +1,37 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import "./loaders.css";
 import "../../styles/flow-gate-copy.css";
 import { i18next } from "@/i18n";
-import type { LogoTraceLoaderProps } from "./logo-trace-loader";
 
-// The server-rendered home does not show a route loader. Fetch its animation
-// engine only when a pending route actually renders one, keeping the same
-// trace/fill animation and completion callback once the module is available.
-const AnimatedLogo = lazy(() => import("./logo-trace-loader").then(module => ({ default: module.LogoTraceLoader })));
+/**
+ * Brand logo intro rendered from Blender: the infinity mark draws itself in one
+ * stroke (600ms) and the wordmark settles in, 800ms in total, then the last
+ * frame holds for as long as the route is still pending. It is a 24-frame
+ * transparent sprite (6 x 4 cells) played with CSS steps(), so it is identical
+ * in light and dark themes and in every browser, with no video decoding.
+ */
+export const LOGO_INTRO_SPRITE = "/brand/aquavo-logo-intro-sprite.webp";
+export const LOGO_INTRO_DURATION_MS = 800;
 
-function LogoTraceLoader(props: LogoTraceLoaderProps) {
-  const size = props.size ?? 132;
-  return (
-    <Suspense fallback={<img src="/brand/aquavo-v2-icon.svg" width={size} height={Math.round(size * 339.54 / 599.50)} alt="" className={props.className} />}>
-      <AnimatedLogo {...props} />
-    </Suspense>
-  );
+let introSpriteRequested = false;
+function prefetchLogoIntro(): void {
+  if (introSpriteRequested || typeof window === "undefined" || typeof Image === "undefined") return;
+  introSpriteRequested = true;
+  const image = new Image();
+  image.decoding = "async";
+  image.src = LOGO_INTRO_SPRITE;
+}
+
+// Warm the sprite after the first paint so the first route wait can play the
+// full draw instead of an empty frame. It never competes with critical assets.
+if (typeof window !== "undefined") {
+  const idle = (window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number }).requestIdleCallback;
+  if (typeof idle === "function") idle(prefetchLogoIntro, { timeout: 4000 });
+  else window.setTimeout(prefetchLogoIntro, 2500);
+}
+
+function LogoIntro() {
+  return <div className="aqv-logo-intro" data-aqv-logo-intro aria-hidden="true" />;
 }
 
 /**
@@ -41,10 +57,8 @@ export function PageLoader() {
       aria-live="polite"
       aria-label={i18next.t("errors:loader.page")}
     >
-      <div className="aqv-loader__stage" aria-hidden="true">
-        <LogoTraceLoader loading size={132} strokeWidth={3} className="aqv-loader__logo" ariaLabel={i18next.t("errors:loader.page")} />
-      </div>
-      <p className="aqv-loader__text" aria-hidden="true">{i18next.t("errors:loader.text")}</p>
+      {/* Mount only once visible so the 800ms draw starts on screen. */}
+      {show ? <LogoIntro /> : null}
     </div>
   );
 }
@@ -67,28 +81,18 @@ export function AppInitLoader({ onDone }: AppInitLoaderProps) {
     onDoneRef.current();
   }, []);
 
-  // Let the real vector fill finish rather than hiding at 320ms, while a
-  // bounded fallback guarantees this legacy safety screen can never hang.
+  // Let the logo intro finish its draw, then hand over. Bounded, so this
+  // legacy safety screen can never hang.
   useEffect(() => {
-    const safetyTimer = window.setTimeout(triggerDone, 1000);
-    return () => window.clearTimeout(safetyTimer);
+    const doneTimer = window.setTimeout(triggerDone, LOGO_INTRO_DURATION_MS + 20);
+    return () => window.clearTimeout(doneTimer);
   }, [triggerDone]);
 
   if (hidden) return null;
 
   return (
     <div dir={i18next.dir()} className="aqv-loader" data-visible="true" role="status" aria-label={i18next.t("errors:loader.app")}>
-      <div className="aqv-loader__stage" aria-hidden="true">
-        <LogoTraceLoader
-          loading={false}
-          size={132}
-          strokeWidth={3}
-          className="aqv-loader__logo"
-          ariaLabel={i18next.t("errors:loader.app")}
-          onDone={triggerDone}
-        />
-      </div>
-      <p className="aqv-loader__text" aria-hidden="true">{i18next.t("errors:loader.text")}</p>
+      <LogoIntro />
     </div>
   );
 }
