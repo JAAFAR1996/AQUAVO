@@ -79,15 +79,15 @@ describe("tank planner page", () => {
     fireEvent.click(screen.getByRole("button", { name: /أريد حوض من AQUAVO/ }));
     const tank60 = await screen.findByRole("button", { name: /60×30×35/ });
     fireEvent.click(tank60);
-    fireEvent.click(screen.getByRole("button", { name: /التالي/ }));
+    fireEvent.click(screen.getAllByRole("button", { name: /التالي/ })[0]!);
 
     // الخطوة 2: النوع
-    fireEvent.click(screen.getByRole("button", { name: /أسماك مجتمع/ }));
-    fireEvent.click(screen.getByRole("button", { name: /التالي/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /أسماك مجتمع/ }));
+    fireEvent.click(screen.getAllByRole("button", { name: /التالي/ })[0]!);
 
     // الخطوة 3: غرفة باردة
-    fireEvent.click(screen.getByRole("button", { name: /باردة/ }));
-    fireEvent.click(screen.getByRole("button", { name: /شوف خطتك/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /باردة/ }));
+    fireEvent.click(screen.getAllByRole("button", { name: /شوف خطتك/ })[0]!);
 
     // الخطوة 4: الخطة — الحوض + سخان 100 واط (80 واط مطلوبة) + معالج
     await screen.findByText(/— 100 واط/);

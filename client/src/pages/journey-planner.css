@@ -1,0 +1,21 @@
+/* شريط مخطط الحوض بالتلفون: يكعد فوك شريط التنقل السفلي، وزر شريمب يصعد فوكه */
+.aq-planner-dock {
+  bottom: 0;
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+}
+
+@media (max-width: 767px) {
+  body:has(.aq-mobile-bottom-nav) .aq-planner-dock {
+    bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: 0.75rem;
+  }
+}
+
+@media (max-width: 1023px) {
+  body:has(.aq-planner-dock) .aq-shrimp-launcher {
+    bottom: calc(10rem + env(safe-area-inset-bottom, 0px));
+  }
+  body:has(.aq-planner-dock) .aq-scroll-top {
+    bottom: calc(10rem + env(safe-area-inset-bottom, 0px));
+  }
+}
