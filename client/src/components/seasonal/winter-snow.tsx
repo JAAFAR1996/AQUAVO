@@ -31,7 +31,7 @@ type Flake = {
 
 type Ledge = { x: number; top: number; w: number; bins: Float32Array; cap: number };
 // كتلة ثلج انفصلت من رف وتطيح بالجاذبية
-type Chunk = { x: number; y: number; vx: number; vy: number; r: number; rot: number; spin: number; life: number };
+type Chunk = { x: number; y: number; vx: number; vy: number; r: number; rot: number; spin: number; life: number; dead?: boolean };
 
 const GRAVITY = 1500; // px/s²
 const SHAKE_FROM = 450; // سرعة تمرير (px/s) يبدي عندها الثلج يوكع
@@ -176,12 +176,31 @@ export function WinterSnow() {
         c.vx *= 1 - 0.8 * dt; // مقاومة الهوا
         c.vy *= 1 - 0.15 * dt;
         c.x += c.vx * dt;
+        const prevY = c.y;
         c.y += c.vy * dt;
+        // الكتلة النازلة تستقر على أول رف تحتها وتنضاف لكومة الثلج بمكانها
+        if (c.vy > 0 && c.life > 0.08) {
+          for (const l of ledges) {
+            if (c.x < l.x || c.x > l.x + l.w) continue;
+            const i = Math.min(l.bins.length - 1, Math.max(0, Math.floor((c.x - l.x) / BIN)));
+            const surface = l.top - l.bins[i];
+            if (prevY < surface && c.y >= surface && l.bins[i] < l.cap) {
+              const add = c.r * 0.9;
+              for (let k = -2; k <= 2; k++) {
+                const j = i + k;
+                if (j >= 0 && j < l.bins.length) l.bins[j] = Math.min(l.cap, l.bins[j] + add * Math.exp(-(k * k) / 2.5));
+              }
+              c.dead = true;
+              break;
+            }
+          }
+        }
+        if (c.dead) continue;
         c.rot += c.spin * dt;
         ctx.save();
         ctx.translate(c.x, c.y);
         ctx.rotate(c.rot);
-        ctx.globalAlpha = Math.max(0, 1 - c.life / 2.2);
+        ctx.globalAlpha = Math.max(0, 1 - c.life / 3);
         ctx.beginPath();
         ctx.ellipse(0, 0, c.r * 1.25, c.r, 0, 0, Math.PI * 2);
         if (c.r > 2.2) ctx.ellipse(c.r * 0.9, -c.r * 0.4, c.r * 0.7, c.r * 0.6, 0, 0, Math.PI * 2);
@@ -189,7 +208,7 @@ export function WinterSnow() {
         ctx.restore();
       }
       ctx.restore();
-      chunks = chunks.filter((c) => c.y < H + 20 && c.life < 2.2);
+      chunks = chunks.filter((c) => !c.dead && c.y < H + 20 && c.life < 3);
     };
 
     const make = (anywhere: boolean): Flake => {
@@ -218,7 +237,7 @@ export function WinterSnow() {
         if (prevY < surface && f.y >= surface) {
           if (l.bins[i] >= l.cap) return false;
           const spread = Math.max(2, Math.round(f.size / BIN / 1.5));
-          const amount = 1.3 + f.size / 10;
+          const amount = 0.6 + f.size / 20;
           for (let k = -spread; k <= spread; k++) {
             const j = i + k;
             if (j < 0 || j >= l.bins.length) continue;
@@ -239,7 +258,7 @@ export function WinterSnow() {
       ctx.shadowOffsetY = 1;
       for (const l of ledges) {
         let any = false;
-        for (let i = 0; i < l.bins.length; i++) if (l.bins[i] > 0.3) { any = true; break; }
+        for (let i = 0; i < l.bins.length; i++) if (l.bins[i] > 0.8) { any = true; break; }
         if (!any) continue;
         ctx.beginPath();
         ctx.moveTo(l.x, l.top);
@@ -251,12 +270,10 @@ export function WinterSnow() {
           ctx.quadraticCurveTo(x, y, (x + nx) / 2, (y + ny) / 2);
         }
         ctx.lineTo(l.x + l.w, l.top);
-        ctx.lineTo(l.x + l.w, l.top + 1.5);
-        ctx.lineTo(l.x, l.top + 1.5);
         ctx.closePath();
         let peak = 0;
         for (let i = 0; i < l.bins.length; i++) peak = Math.max(peak, l.bins[i]);
-        const g = ctx.createLinearGradient(0, l.top - peak, 0, l.top + 1.5);
+        const g = ctx.createLinearGradient(0, l.top - peak, 0, l.top);
         g.addColorStop(0, "#ffffff");
         g.addColorStop(0.7, "#f3f8fb");
         g.addColorStop(1, "#d7e6ef");
