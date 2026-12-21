@@ -146,7 +146,7 @@ function tankImage(type: TankType, width: 480 | 960): string {
 }
 
 function tankVideo(type: TankType): string {
-  return `/images/journey/tank-${type}-v1-loop.mp4`;
+  return `/images/journey/tank-${type}-v2-loop.mp4`;
 }
 
 /** حوض متحرك (رندر بلندر) — يوكف إذا طلع من الشاشة، وصورة ثابتة لمن مفعّل تقليل الحركة */
