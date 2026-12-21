@@ -22,12 +22,12 @@ function prefetchLogoIntro(): void {
   image.src = LOGO_INTRO_SPRITE;
 }
 
-// Warm the sprite after the first paint so the first route wait can play the
-// full draw instead of an empty frame. It never competes with critical assets.
+// Warm the sprite in idle time so the first route wait can play the full draw.
+// Browsers without requestIdleCallback load it on first use instead: a fixed
+// timer would add a request at an arbitrary moment of the first visit.
 if (typeof window !== "undefined") {
   const idle = (window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number }).requestIdleCallback;
   if (typeof idle === "function") idle(prefetchLogoIntro, { timeout: 4000 });
-  else window.setTimeout(prefetchLogoIntro, 2500);
 }
 
 function LogoIntro() {
