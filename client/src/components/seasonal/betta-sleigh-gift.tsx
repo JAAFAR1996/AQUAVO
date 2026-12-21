@@ -207,8 +207,8 @@ export function BettaSleighGift() {
   if (!enabled) return null;
 
   return (
-    <div dir="rtl">
-      <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none fixed inset-0 z-[60] h-full w-full" />
+    <div dir="rtl" className="pointer-events-none fixed inset-0 z-[9990] overflow-hidden">
+      <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" />
       <img
         ref={spriteRef}
         src={SPRITE_SRC}
@@ -219,14 +219,14 @@ export function BettaSleighGift() {
         onKeyDown={(e) => {
           if (e.key === "Enter" || e.key === " ") claim();
         }}
-        className="fixed left-0 top-0 z-[61] cursor-pointer select-none opacity-0 drop-shadow-[0_6px_8px_rgba(11,30,40,0.25)]"
+        className="pointer-events-auto absolute left-0 top-0 cursor-pointer select-none opacity-0 drop-shadow-[0_6px_8px_rgba(11,30,40,0.25)]"
         style={{ width: `min(${SPRITE_WIDTH}px, 70vw)`, transform: "translate(-999px, 0)", willChange: "transform" }}
         draggable={false}
       />
       <div
         ref={tagRef}
         aria-hidden="true"
-        className="pointer-events-none fixed left-0 top-0 z-[62] whitespace-nowrap rounded-full bg-[#0B1E28] px-3 py-1 text-[13px] font-bold text-[#F6F4EF] opacity-0 transition-opacity duration-300"
+        className="pointer-events-none absolute left-0 top-0 whitespace-nowrap rounded-full bg-[#0B1E28] px-3 py-1 text-[13px] font-bold text-[#F6F4EF] opacity-0 transition-opacity duration-300"
       >
         اضغط على الفايتر، عنده هدية إلك
       </div>
@@ -236,7 +236,7 @@ export function BettaSleighGift() {
           type="button"
           onClick={claim}
           aria-label="افتح هدية الشتاء"
-          className="fixed bottom-6 left-[172px] z-[61] h-11 w-11 animate-in slide-in-from-top-10 duration-700"
+          className="pointer-events-auto absolute bottom-6 left-[172px] h-11 w-11 animate-in slide-in-from-top-10 duration-700"
         >
           <svg viewBox="0 0 44 44" aria-hidden="true">
             <rect x="4" y="16" width="36" height="26" rx="3" fill="#0B95A8" />
@@ -252,7 +252,7 @@ export function BettaSleighGift() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="aq-gift-title"
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-[#0B1E28]/55 p-4"
+          className="pointer-events-auto absolute inset-0 flex items-center justify-center bg-[#0B1E28]/55 p-4"
           onClick={close}
         >
           <div
