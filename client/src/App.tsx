@@ -1115,9 +1115,11 @@ function AppShell() {
 
                   <Toaster />
                   {!isStandalonePage && !location.startsWith("/admin") && (
-                    <Suspense fallback={null}>
-                      <WinterSnow />
-                    </Suspense>
+                    <IdleMount timeout={1500}>
+                      <Suspense fallback={null}>
+                        <WinterSnow />
+                      </Suspense>
+                    </IdleMount>
                   )}
                   {!isStandalonePage && (
                     <Suspense fallback={null}>
