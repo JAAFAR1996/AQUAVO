@@ -3,8 +3,9 @@ import { useEffect, useRef, useState } from "react";
 /**
  * ثلج الشتاء — 8 بلورات ثلج مرسومة ببلندر (sprite sheet واحد، 27KB)
  * تنزل على كل الموقع بطبقات عمق، وتدور وتتمايل ويا الهوا،
- * وتتجمع فوك كلمات العناوين وفوك القطع والأزرار.
- * من الزبون يحرك الصفحة بسرعة، الثلج المتجمع يتفكك ويطيح بفيزياء (عطالة + جاذبية + مقاومة هوا).
+ * وتتجمع بشويش فوك كلمات العناوين وفوك القطع والأزرار.
+ * أول ما الزبون يحرك الصفحة، الثلج المتجمع يختفي بنعومة (ما يتسحل ويا التمرير)،
+ * ومن توكف الصفحة يرجع يتجمع من الصفر.
  * لا يمنع الضغط على أي عنصر، يوقف من يطلع الزبون من التبويب،
  * ويحترم إعداد تقليل الحركة. يشتغل فقط ضمن فترة الموسم.
  */
@@ -30,13 +31,7 @@ type Flake = {
 };
 
 type Ledge = { x: number; top: number; w: number; bins: Float32Array; cap: number };
-// كتلة ثلج انفصلت من رف وتطيح بالجاذبية
-type Chunk = { x: number; y: number; vx: number; vy: number; r: number; rot: number; spin: number; life: number; lobes: number[]; dead?: boolean };
-
-const GRAVITY = 1500; // px/s²
-const SHAKE_FROM = 450; // سرعة تمرير (px/s) يبدي عندها الثلج يوكع
-const SHAKE_FULL = 2600; // سرعة يوكع عندها أغلب الثلج
-const MAX_CHUNKS = 260;
+const QUIET_MS = 700; // شكد لازم توكف الصفحة قبل ما يرجع الثلج يتجمع
 
 const BIN = 3; // عرض كل عمود ثلج متجمع بالبكسل
 const WORD_SELECTOR = "main h1, main h2, main h3";
@@ -44,13 +39,16 @@ const BOX_SELECTOR = "main [data-listing-item], main [data-snow-ledge], main a.r
 const MAX_LEDGES = 80;
 
 // تراكم الثلج محفوظ لكل عنصر (ولكل كلمة داخل العناوين) حتى يبقى ويا التمرير
-const store = new WeakMap<Element, Map<number, Float32Array>>();
+let generation = 0; // يزيد كل ما ينمسح الثلج، فكل الكومات ترجع من الصفر
+const store = new WeakMap<Element, Map<number, { gen: number; b: Float32Array }>>();
 function binsFor(el: Element, idx: number, w: number): Float32Array {
   let m = store.get(el);
   if (!m) { m = new Map(); store.set(el, m); }
   const n = Math.max(2, Math.ceil(w / BIN));
-  let b = m.get(idx);
-  if (!b || b.length !== n) { b = new Float32Array(n); m.set(idx, b); }
+  const e = m.get(idx);
+  if (e && e.gen === generation && e.b.length === n) return e.b;
+  const b = new Float32Array(n);
+  m.set(idx, { gen: generation, b });
   return b;
 }
 
@@ -84,7 +82,7 @@ function collectLedges(H: number): Ledge[] {
         range.setEnd(node, m.index + m[0].length);
         const r = range.getBoundingClientRect();
         if (visible(r, H) && unobstructed(el, r.left + r.width / 2, r.top + r.height / 2)) {
-          out.push({ x: r.left, top: r.top + r.height * 0.28, w: r.width, bins: binsFor(el, idx, r.width), cap: Math.max(5, Math.min(13, r.height * 0.2)) });
+          out.push({ x: r.left, top: r.top + r.height * 0.22, w: r.width, bins: binsFor(el, idx, r.width), cap: Math.max(3, Math.min(7, r.height * 0.11)) });
         }
         idx++;
       }
@@ -96,7 +94,7 @@ function collectLedges(H: number): Ledge[] {
     if (out.length >= MAX_LEDGES) return;
     const r = el.getBoundingClientRect();
     if (!visible(r, H) || !unobstructed(el, r.left + r.width / 2, r.top + 4)) return;
-    out.push({ x: r.left + 6, top: r.top, w: r.width - 12, bins: binsFor(el, -1, r.width - 12), cap: 12 });
+    out.push({ x: r.left + 6, top: r.top, w: r.width - 12, bins: binsFor(el, -1, r.width - 12), cap: 8 });
   });
   return out;
 }
@@ -133,102 +131,9 @@ export function WinterSnow() {
     let wind = 0;
     let ledges: Ledge[] = [];
     let ledgeStamp = 0;
-    let dirty = true;
-    const markDirty = () => { dirty = true; };
-    let chunks: Chunk[] = [];
     let lastScroll = window.scrollY;
-    let scrollVel = 0;
-
-    // هز الرفوف: كل ما التمرير أسرع، يتفكك ثلج أكثر وينقذف بسرعة حركة الصفحة ثم تسحبه الجاذبية
-    const shake = (v: number, dt: number) => {
-      const speed = Math.abs(v);
-      if (speed < SHAKE_FROM) return;
-      const s = Math.min(1, (speed - SHAKE_FROM) / (SHAKE_FULL - SHAKE_FROM));
-      const chance = Math.min(1, s * dt * 14);
-      for (const l of ledges) {
-        for (let i = 0; i < l.bins.length; i += 2) {
-          const h = l.bins[i];
-          if (h < 0.6 || Math.random() > chance) continue;
-          const take = h * (0.35 + 0.65 * s) * (0.6 + Math.random() * 0.4);
-          for (let k = i; k < Math.min(i + 2, l.bins.length); k++) l.bins[k] = Math.max(0, l.bins[k] - take);
-          if (chunks.length >= MAX_CHUNKS) continue;
-          const pieces = take > 3 ? 2 : 1;
-          for (let p = 0; p < pieces; p++) {
-            chunks.push({
-              x: l.x + i * BIN + Math.random() * BIN * 2,
-              y: l.top - h * Math.random(),
-              // الثلج يحتفظ بسرعة الصفحة لحظة الانفصال (عطالة) ويتطاير شوية لليمين واليسار
-              vx: (Math.random() - 0.5) * 90 + wind * 2,
-              vy: Math.max(-700, Math.min(700, -v * 0.35)) + (Math.random() - 0.5) * 80,
-              r: Math.max(1.6, Math.min(6, 1.2 + take / (pieces * 1.3))),
-              lobes: Array.from({ length: 4 }, () => Math.random()),
-              rot: Math.random() * Math.PI,
-              spin: (Math.random() - 0.5) * 8,
-              life: 0,
-            });
-          }
-        }
-      }
-    };
-
-    const stepChunks = (dt: number) => {
-      if (!chunks.length) return;
-      ctx.save();
-      ctx.fillStyle = "#ffffff";
-      ctx.shadowColor = "rgba(11, 60, 80, 0.5)";
-      ctx.shadowBlur = 3;
-      for (const c of chunks) {
-        c.life += dt;
-        c.vy += GRAVITY * dt;
-        c.vx *= 1 - 0.8 * dt; // مقاومة الهوا
-        c.vy *= 1 - 0.15 * dt;
-        c.x += c.vx * dt;
-        const prevY = c.y;
-        c.y += c.vy * dt;
-        // الكتلة النازلة تستقر على أول رف تحتها وتنضاف لكومة الثلج بمكانها
-        if (c.vy > 0 && c.life > 0.08) {
-          for (const l of ledges) {
-            if (c.x < l.x || c.x > l.x + l.w) continue;
-            const i = Math.min(l.bins.length - 1, Math.max(0, Math.floor((c.x - l.x) / BIN)));
-            const surface = l.top - l.bins[i];
-            if (prevY < surface && c.y >= surface && l.bins[i] < l.cap) {
-              const add = c.r * 0.9;
-              for (let k = -2; k <= 2; k++) {
-                const j = i + k;
-                if (j >= 0 && j < l.bins.length) l.bins[j] = Math.min(l.cap, l.bins[j] + add * Math.exp(-(k * k) / 2.5));
-              }
-              c.dead = true;
-              break;
-            }
-          }
-        }
-        if (c.dead) continue;
-        // الكتلة الكبيرة تتفتت بالهوا لقطع أصغر
-        if (c.r > 3.2 && c.life > 0.25 && Math.random() < dt * 2.5 && chunks.length < MAX_CHUNKS) {
-          const nr = c.r * 0.62;
-          c.r = nr;
-          chunks.push({ ...c, r: nr * 0.85, vx: c.vx + (Math.random() - 0.5) * 70, vy: c.vy - Math.random() * 40, lobes: c.lobes.map(() => Math.random()) });
-        }
-        c.rot += c.spin * dt;
-        ctx.save();
-        ctx.translate(c.x, c.y);
-        ctx.rotate(c.rot);
-        ctx.globalAlpha = Math.max(0, 1 - c.life / 3);
-        // كتلة ثلج غير منتظمة: جسم بيضوي وحواليه 3-4 فصوص صغيرة
-        ctx.beginPath();
-        ctx.ellipse(0, 0, c.r * 1.2, c.r * 0.95, 0, 0, Math.PI * 2);
-        for (let k = 0; k < c.lobes.length && c.r > 2; k++) {
-          const a = c.lobes[k] * Math.PI * 2;
-          const rr = c.r * (0.45 + c.lobes[(k + 1) % c.lobes.length] * 0.35);
-          ctx.moveTo(Math.cos(a) * c.r * 0.9 + rr, Math.sin(a) * c.r * 0.8);
-          ctx.arc(Math.cos(a) * c.r * 0.9, Math.sin(a) * c.r * 0.8, rr, 0, Math.PI * 2);
-        }
-        ctx.fill();
-        ctx.restore();
-      }
-      ctx.restore();
-      chunks = chunks.filter((c) => !c.dead && c.y < H + 20 && c.life < 3);
-    };
+    let lastMove = -Infinity; // آخر وكت تحركت بيه الصفحة
+    let pileAlpha = 1; // شفافية الثلج المتجمع (تنطفي وقت التمرير)
 
     const make = (anywhere: boolean): Flake => {
       const depth = Math.random(); // 0 بعيد ← 1 قريب
@@ -256,7 +161,7 @@ export function WinterSnow() {
         if (prevY < surface && f.y >= surface) {
           if (l.bins[i] >= l.cap) return false;
           const spread = Math.max(2, Math.round(f.size / BIN / 1.5));
-          const amount = 1.6 + f.size / 10;
+          const amount = 0.8 + f.size / 16;
           for (let k = -spread; k <= spread; k++) {
             const j = i + k;
             if (j < 0 || j >= l.bins.length) continue;
@@ -269,23 +174,21 @@ export function WinterSnow() {
       return false;
     };
 
-    // انهيار طبيعي: الثلج ما يبقى عمود حاد، ينزلق للجيران لحد زاوية ثابتة، والأطراف تبقى مدورة
+    // تراكم ناعم + انهيار طبيعي (زاوية استقرار) + أطراف مدورة
     const settle = (dt: number) => {
       const k = Math.min(1, dt * 6);
       for (const l of ledges) {
         const b = l.bins;
         const n = b.length;
-        // ثلج ناعم ما ينشاف (أصغر من البلورات المرسومة) يتراكم بشويش بنقاط عشوائية،
-        // فتوصل الكومة لسمكها الكامل بحدود دقيقة ونص من بدء الثلج
-        const drops = Math.max(1, Math.round(n * dt * 2));
+        const drops = Math.max(1, Math.round(n * dt * 1.5));
         for (let d = 0; d < drops; d++) {
           const i = Math.floor(Math.random() * n);
           if (b[i] < l.cap) b[i] = Math.min(l.cap, b[i] + Math.random() * l.cap * 0.05);
         }
         for (let i = 0; i < n - 1; i++) {
           const d = b[i] - b[i + 1];
-          if (Math.abs(d) > 1.1) {
-            const m = (d - Math.sign(d) * 1.1) * 0.5 * k;
+          if (Math.abs(d) > 0.9) {
+            const m = (d - Math.sign(d) * 0.9) * 0.5 * k;
             b[i] -= m;
             b[i + 1] += m;
           }
@@ -300,15 +203,16 @@ export function WinterSnow() {
     };
 
     const drawLedges = () => {
+      if (pileAlpha <= 0.01) return;
       ctx.save();
-      ctx.fillStyle = "#ffffff";
-      ctx.shadowColor = "rgba(11, 60, 80, 0.5)";
-      ctx.shadowBlur = 3;
-      ctx.shadowOffsetY = 1;
+      ctx.globalAlpha = pileAlpha * 0.92;
+      ctx.shadowColor = "rgba(11, 60, 80, 0.3)";
+      ctx.shadowBlur = 2;
+      ctx.shadowOffsetY = 0.5;
       for (const l of ledges) {
-        let any = false;
-        for (let i = 0; i < l.bins.length; i++) if (l.bins[i] > 0.8) { any = true; break; }
-        if (!any) continue;
+        let peak = 0;
+        for (let i = 0; i < l.bins.length; i++) peak = Math.max(peak, l.bins[i]);
+        if (peak < 0.8) continue;
         ctx.beginPath();
         ctx.moveTo(l.x, l.top);
         for (let i = 0; i < l.bins.length; i++) {
@@ -320,13 +224,10 @@ export function WinterSnow() {
         }
         ctx.lineTo(l.x + l.w, l.top);
         ctx.closePath();
-        let peak = 0;
-        for (let i = 0; i < l.bins.length; i++) peak = Math.max(peak, l.bins[i]);
         const g = ctx.createLinearGradient(0, l.top - peak, 0, l.top);
         g.addColorStop(0, "#ffffff");
-        g.addColorStop(0.45, "#fbfdfe");
-        g.addColorStop(0.85, "#e6f0f6");
-        g.addColorStop(1, "#c9dce8");
+        g.addColorStop(0.5, "#fbfdfe");
+        g.addColorStop(1, "#d9e8f1");
         ctx.fillStyle = g;
         ctx.fill();
       }
@@ -341,26 +242,41 @@ export function WinterSnow() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const target = Math.min(W < 640 ? 45 : 70, Math.round((W * H) / 16000));
       flakes = Array.from({ length: target }, () => make(true)).sort((a, b) => a.size - b.size);
+      lastMove = performance.now();
+    };
+
+    const onScroll = () => {
+      lastMove = performance.now();
     };
 
     const frame = (ts: number) => {
       const dt = last ? Math.min((ts - last) / 1000, 0.05) : 0.016;
       last = ts;
       wind = Math.sin(ts / 4000) * 12 + Math.sin(ts / 1700) * 4;
-      if (dirty || ts - ledgeStamp > 500) {
-        ledges = collectLedges(H);
-        ledgeStamp = ts;
-        dirty = false;
-      }
+
       const sy = window.scrollY;
-      const v = (sy - lastScroll) / Math.max(dt, 0.001);
+      if (Math.abs(sy - lastScroll) > 0.5) lastMove = ts;
       lastScroll = sy;
-      scrollVel = scrollVel * 0.5 + v * 0.5;
-      shake(scrollVel, dt);
-      settle(dt);
+      const moving = ts - lastMove < QUIET_MS;
+
+      if (moving) {
+        // وقت التمرير: الثلج المتجمع ينطفي بسرعة، وما نرسم رفوف (حتى ما يتسحل ويترك خط)
+        pileAlpha = Math.max(0, pileAlpha - dt * 9);
+        if (pileAlpha === 0 && ledges.length) {
+          generation++;
+          ledges = [];
+        }
+      } else {
+        if (pileAlpha === 0 || ts - ledgeStamp > 500) {
+          ledges = collectLedges(H);
+          ledgeStamp = ts;
+        }
+        pileAlpha = Math.min(1, pileAlpha + dt * 4);
+        settle(dt);
+      }
+
       ctx.clearRect(0, 0, W, H);
       drawLedges();
-      stepChunks(dt);
       if (sprite.complete && sprite.naturalWidth > 0) {
         // ظل خفيف حتى يبين الثلج الأبيض على خلفية الموقع الفاتحة
         ctx.shadowColor = "rgba(11, 60, 80, 0.55)";
@@ -372,7 +288,7 @@ export function WinterSnow() {
           f.x += (Math.sin(f.phase) * f.sway + wind * (f.size / 24)) * dt;
           f.rot += f.spin * dt;
           if (f.y > H + 30 || f.x < -40 || f.x > W + 40) Object.assign(f, make(false));
-          else if (f.land && land(f, prevY)) Object.assign(f, make(false));
+          else if (!moving && f.land && land(f, prevY)) Object.assign(f, make(false));
           ctx.save();
           ctx.globalAlpha = f.alpha;
           ctx.translate(f.x, f.y);
@@ -396,12 +312,12 @@ export function WinterSnow() {
     resize();
     raf = window.requestAnimationFrame(frame);
     window.addEventListener("resize", resize);
-    window.addEventListener("scroll", markDirty, { passive: true });
+    window.addEventListener("scroll", onScroll, { passive: true });
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
       window.cancelAnimationFrame(raf);
       window.removeEventListener("resize", resize);
-      window.removeEventListener("scroll", markDirty);
+      window.removeEventListener("scroll", onScroll);
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [enabled]);
