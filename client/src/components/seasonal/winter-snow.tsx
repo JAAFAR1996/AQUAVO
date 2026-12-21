@@ -58,6 +58,12 @@ function visible(r: DOMRect, H: number): boolean {
   return r.width > 8 && r.bottom > 0 && r.top < H;
 }
 
+// الرف لازم يكون ظاهر فعلاً: إذا مغطى بشريط التنقل السفلي أو الهيدر أو نافذة، ما يتجمع عليه ثلج
+function unobstructed(el: Element, x: number, y: number): boolean {
+  const hit = document.elementFromPoint(x, y);
+  return !!hit && (hit === el || el.contains(hit) || hit.contains(el));
+}
+
 function collectLedges(H: number): Ledge[] {
   const out: Ledge[] = [];
   // كل كلمة بالعناوين تصير رف صغير يتجمع عليه الثلج
@@ -77,7 +83,7 @@ function collectLedges(H: number): Ledge[] {
         range.setStart(node, m.index);
         range.setEnd(node, m.index + m[0].length);
         const r = range.getBoundingClientRect();
-        if (visible(r, H)) {
+        if (visible(r, H) && unobstructed(el, r.left + r.width / 2, r.top + r.height / 2)) {
           out.push({ x: r.left, top: r.top + r.height * 0.28, w: r.width, bins: binsFor(el, idx, r.width), cap: Math.max(5, Math.min(13, r.height * 0.2)) });
         }
         idx++;
@@ -89,7 +95,7 @@ function collectLedges(H: number): Ledge[] {
   document.querySelectorAll(BOX_SELECTOR).forEach((el) => {
     if (out.length >= MAX_LEDGES) return;
     const r = el.getBoundingClientRect();
-    if (!visible(r, H)) return;
+    if (!visible(r, H) || !unobstructed(el, r.left + r.width / 2, r.top + 4)) return;
     out.push({ x: r.left + 6, top: r.top, w: r.width - 12, bins: binsFor(el, -1, r.width - 12), cap: 12 });
   });
   return out;
