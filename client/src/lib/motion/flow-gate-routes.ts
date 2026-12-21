@@ -70,7 +70,7 @@ const SECTION_CHUNK: Record<string, () => Promise<unknown>> = {
   "/journey": async () => {
     const { loadArabicNamespaces } = await import("@/i18n");
     await loadArabicNamespaces(["tools"]);
-    return import("@/pages/journey");
+    return import("@/pages/journey-planner");
   },
   "/tank-builder": () => import("@/pages/aquarium-wizard"),
   "/order-tracking": () => import("@/pages/order-tracking"),

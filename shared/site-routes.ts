@@ -38,6 +38,7 @@ const STATIC_SITE_PATHS = new Set([
   "/beginner-guide",
   "/calculators",
   "/journey",
+  "/journey/full",
   "/ai-tools",
   "/fish-encyclopedia",
   "/fish-finder",
