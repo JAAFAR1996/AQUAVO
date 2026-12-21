@@ -52,7 +52,7 @@ const Bundles = lazy(() => import("@/pages/bundles"));
 // Lazy load ALL non-critical pages for better performance (code splitting)
 const NotFound = lazy(() => import("@/pages/404"));
 const Journey = lazyWithTranslations(["tools"], () => import("@/pages/journey"));
-const JourneyPlanner = lazy(() => import("@/pages/journey-planner"));
+const JourneyPlanner = lazyWithTranslations(["tools"], () => import("@/pages/journey-planner"));
 const AdminDashboard = lazy(() => import("@/pages/admin-dashboard"));
 const WinterSnow = lazy(() => import("@/components/seasonal/winter-snow"));
 const FishBreedingCalculator = lazyWithTranslations(["tools"], () => import("@/pages/fish-breeding-calculator"));

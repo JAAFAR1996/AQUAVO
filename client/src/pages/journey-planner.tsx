@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+import { useLocale } from "@/i18n/locale-context";
 import { ArrowLeft, ArrowRight, Check, Info, MessageCircle, ShoppingBag, Snowflake, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MetaTags } from "@/components/seo/meta-tags";
@@ -16,6 +18,8 @@ import {
   planAquarium,
   type CatalogTank,
   type PlannedNeed,
+  type PlannerInput,
+  type TankFacts,
   type RoomTemp,
   type TankType,
 } from "@/lib/aquarium-planner";
@@ -48,13 +52,63 @@ const DEFAULT_STATE: PlannerState = {
 };
 
 const TYPES: TankType[] = ["community", "planted", "betta", "goldfish", "shrimp"];
-const STEP_TITLES = ["حوضك", "شنو تربي", "مكانه وميزانيتك", "خطتك"];
+const STEP_KEYS = ["stepTank", "stepType", "stepPlace", "stepPlan"] as const;
 const SIZE_PRESETS = [
-  { l: 40, w: 25, h: 25, name: "صغير" },
-  { l: 60, w: 30, h: 35, name: "متوسط" },
-  { l: 80, w: 35, h: 40, name: "كبير" },
-  { l: 100, w: 40, h: 50, name: "كبير جداً" },
-];
+  { l: 40, w: 25, h: 25, key: "sizeSmall" },
+  { l: 60, w: 30, h: 35, key: "sizeMedium" },
+  { l: 80, w: 35, h: 40, key: "sizeLarge" },
+  { l: 100, w: 40, h: 50, key: "sizeXLarge" },
+] as const;
+const TYPE_KEYS: Record<TankType, string> = {
+  community: "typeCommunity",
+  planted: "typePlanted",
+  betta: "typeBetta",
+  goldfish: "typeGoldfish",
+  shrimp: "typeShrimp",
+};
+
+type Tp = (key: string, options?: Record<string, unknown>) => string;
+
+/** نص كل حاجة حسب اللغة ونوع الحوض */
+function needCopy(need: PlannedNeed, input: PlannerInput, facts: TankFacts, tp: Tp): { title: string; target: string; why: string } {
+  const info = TYPE_INFO[input.type];
+  const planted = input.type === "planted";
+  const dims = `\u2066${input.lengthCm}×${input.widthCm}×${input.heightCm}\u2069`;
+  switch (need.id) {
+    case "tank":
+      return { title: tp("needTank"), target: tp("needTankTarget", { v0: dims }), why: tp("needTankWhy") };
+    case "filter":
+      return info.gentleFlow
+        ? { title: tp("needSponge"), target: tp("needSpongeTarget"), why: tp("needSpongeWhy") }
+        : { title: tp("needFilter"), target: tp("needFilterTarget", { v0: facts.filterLph }), why: tp("needFilterWhy", { v0: info.turnover }) };
+    case "airpump":
+      return { title: tp("needAirPump"), target: tp("needAirPumpTarget"), why: tp("needAirPumpWhy") };
+    case "heater":
+      return {
+        title: tp("needHeater"),
+        target: tp((need.pick?.quantity ?? 1) > 1 ? "needHeaterTargetTwo" : "needHeaterTarget", { v0: facts.heaterWatts ?? 0 }),
+        why: tp(input.room === "cold" ? "needHeaterWhyCold" : "needHeaterWhyWarm"),
+      };
+    case "light":
+      return planted
+        ? { title: tp("needLightPlanted"), target: tp("needLightPlantedTarget"), why: tp("needLightPlantedWhy") }
+        : { title: tp("needLight"), target: tp("needLightTarget"), why: tp("needLightWhy") };
+    case "substrate":
+      return {
+        title: tp(planted ? "needSoil" : "needSand"),
+        target: tp("needSubstrateTarget", { v0: facts.substrateLiters }),
+        why: tp(planted ? "needSoilWhy" : "needSandWhy"),
+      };
+    case "conditioner":
+      return { title: tp("needConditioner"), target: tp("needConditionerTarget"), why: tp("needConditionerWhy") };
+    case "bacteria":
+      return { title: tp("needBacteria"), target: tp("needBacteriaTarget"), why: tp("needBacteriaWhy") };
+    case "thermometer":
+      return { title: tp("needThermometer"), target: tp("needThermometerTarget"), why: tp("needThermometerWhy") };
+    case "test":
+      return { title: tp("needTest"), target: tp("needTestTarget"), why: tp("needTestWhy") };
+  }
+}
 const LIMITS = { lengthCm: [20, 200], widthCm: [15, 80], heightCm: [15, 80] } as const;
 
 function clampDim(key: keyof typeof LIMITS, v: number): number {
@@ -126,7 +180,7 @@ function ChoiceCard({ selected, onClick, children, className }: { selected: bool
   );
 }
 
-function DimInput({ label, value, onChange, field }: { label: string; value: number; onChange: (v: number) => void; field: keyof typeof LIMITS }) {
+function DimInput({ label, value, onChange, field, unit, aria }: { label: string; value: number; onChange: (v: number) => void; field: keyof typeof LIMITS; unit: string; aria: string }) {
   const [draft, setDraft] = useState(String(value));
   useEffect(() => setDraft(String(value)), [value]);
   const [min, max] = LIMITS[field];
@@ -143,9 +197,9 @@ function DimInput({ label, value, onChange, field }: { label: string; value: num
           onChange={(e) => setDraft(e.target.value)}
           onBlur={() => onChange(clampDim(field, Number(draft)))}
           className="w-full bg-transparent px-3 py-2.5 text-lg font-semibold tabular-nums outline-none"
-          aria-label={`${label} بالسنتيمتر`}
+          aria-label={aria}
         />
-        <span className="pe-3 text-sm text-muted-foreground">سم</span>
+        <span className="pe-3 text-sm text-muted-foreground">{unit}</span>
       </div>
     </label>
   );
@@ -173,6 +227,11 @@ export default function JourneyPlannerPage() {
   const [adding, setAdding] = useState(false);
   const topRef = useRef<HTMLDivElement>(null);
   const { addItems } = useCart();
+  const { t } = useTranslation("tools");
+  const { dir } = useLocale();
+  const translate = t as unknown as (key: string, options?: Record<string, unknown>) => string;
+  const tp: Tp = (key, options) => translate(`journey-planner.${key}`, options);
+  const typeTitle = (type: TankType) => tp(TYPE_KEYS[type]);
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["products", { limit: 500, planner: true }],
@@ -232,17 +291,17 @@ export default function JourneyPlannerPage() {
   };
 
   const askWhatsApp = (items: PlannedNeed[]) => {
-    const lines = items.map((n) => `- ${n.title} (${n.target})`).join("\n");
+    const lines = items.map((n) => { const c = needCopy(n, input, plan.facts, tp); return `- ${c.title} (${c.target})`; }).join("\n");
     openWhatsApp({
       source: "other",
-      message: `هلو، سويت خطة حوض بموقعكم:\nالحوض \u2066${state.lengthCm}×${state.widthCm}×${state.heightCm}\u2069 سم (${facts.waterLiters} لتر ماي) — ${TYPE_INFO[state.type].title}\nأحتاج هذني الأغراض:\n${lines}`,
+      message: tp("waPlan", { v0: `\u2066${state.lengthCm}×${state.widthCm}×${state.heightCm}\u2069`, v1: facts.waterLiters, v2: typeTitle(state.type), v3: lines }),
     });
   };
 
   const askCustomTank = () =>
     openWhatsApp({
       source: "other",
-      message: "هلو، أريد حوض تفصال. المقاس (طول×عرض×ارتفاع): ",
+      message: tp("waCustom"),
     });
 
   /* ───── الخطوات ───── */
@@ -251,8 +310,8 @@ export default function JourneyPlannerPage() {
     <div className="space-y-5">
       <div className="grid gap-3 sm:grid-cols-2">
         <ChoiceCard selected={!state.needsTank} onClick={() => update({ needsTank: false })}>
-          <div className="font-semibold">عندي حوض</div>
-          <div className="mt-1 text-sm text-muted-foreground">دخّل قياساته ونحسبلك كل شي يحتاجه</div>
+          <div className="font-semibold">{tp("ownTank")}</div>
+          <div className="mt-1 text-sm text-muted-foreground">{tp("ownTankHint")}</div>
         </ChoiceCard>
         <ChoiceCard
           selected={state.needsTank}
@@ -262,8 +321,8 @@ export default function JourneyPlannerPage() {
             update(first ? { needsTank: true, lengthCm: first.lengthCm, widthCm: first.widthCm, heightCm: first.heightCm } : { needsTank: true });
           }}
         >
-          <div className="font-semibold">أريد حوض من AQUAVO</div>
-          <div className="mt-1 text-sm text-muted-foreground">اختار من الأحجام المتوفرة هسه</div>
+          <div className="font-semibold">{tp("buyTank")}</div>
+          <div className="mt-1 text-sm text-muted-foreground">{tp("buyTankHint")}</div>
         </ChoiceCard>
       </div>
 
@@ -274,61 +333,61 @@ export default function JourneyPlannerPage() {
               const on = p.l === state.lengthCm && p.w === state.widthCm && p.h === state.heightCm;
               return (
                 <button
-                  key={p.name}
+                  key={p.key}
                   type="button"
                   aria-pressed={on}
                   onClick={() => update({ lengthCm: p.l, widthCm: p.w, heightCm: p.h })}
                   className={cn("rounded-full border px-3.5 py-1.5 text-sm transition-colors", on ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-primary/50")}
                 >
-                  {p.name} <span className="opacity-75"><Dims l={p.l} w={p.w} h={p.h} /></span>
+                  {tp(p.key)} <span className="opacity-75"><Dims l={p.l} w={p.w} h={p.h} /></span>
                 </button>
               );
             })}
           </div>
           <div className="grid grid-cols-3 gap-3">
-            <DimInput label="الطول" field="lengthCm" value={state.lengthCm} onChange={(v) => update({ lengthCm: v })} />
-            <DimInput label="العرض" field="widthCm" value={state.widthCm} onChange={(v) => update({ widthCm: v })} />
-            <DimInput label="الارتفاع" field="heightCm" value={state.heightCm} onChange={(v) => update({ heightCm: v })} />
+            <DimInput label={tp("length")} unit={tp("cm")} aria={tp("dimAria", { v0: tp("length") })} field="lengthCm" value={state.lengthCm} onChange={(v) => update({ lengthCm: v })} />
+            <DimInput label={tp("width")} unit={tp("cm")} aria={tp("dimAria", { v0: tp("width") })} field="widthCm" value={state.widthCm} onChange={(v) => update({ widthCm: v })} />
+            <DimInput label={tp("height")} unit={tp("cm")} aria={tp("dimAria", { v0: tp("height") })} field="heightCm" value={state.heightCm} onChange={(v) => update({ heightCm: v })} />
           </div>
-          <p className="text-sm text-muted-foreground">قيس من برّه الزجاج. الطول هو الوجه اللي تشوفه.</p>
+          <p className="text-sm text-muted-foreground">{tp("measureHint")}</p>
         </div>
       ) : (
         <div className="space-y-3">
-          {isLoading && <p className="text-sm text-muted-foreground">جاي نجيب الأحجام المتوفرة…</p>}
-          {!isLoading && tanks.length === 0 && <p className="text-sm text-muted-foreground">ما كدرنا نجيب الأحواض هسه.</p>}
+          {isLoading && <p className="text-sm text-muted-foreground">{tp("tanksLoading")}</p>}
+          {!isLoading && tanks.length === 0 && <p className="text-sm text-muted-foreground">{tp("tanksNone")}</p>}
           <div className="grid gap-2.5 sm:grid-cols-2">
-            {tanks.map((t: CatalogTank) => {
-              const on = selectedTank === t;
+            {tanks.map((tank: CatalogTank) => {
+              const on = selectedTank === tank;
               return (
                 <ChoiceCard
-                  key={`${t.product.id}-${t.variant?.id ?? "base"}`}
+                  key={`${tank.product.id}-${tank.variant?.id ?? "base"}`}
                   selected={on}
-                  onClick={() => t.inStock && update({ lengthCm: t.lengthCm, widthCm: t.widthCm, heightCm: t.heightCm })}
-                  className={cn(!t.inStock && "cursor-not-allowed opacity-55")}
+                  onClick={() => tank.inStock && update({ lengthCm: tank.lengthCm, widthCm: tank.widthCm, heightCm: tank.heightCm })}
+                  className={cn(!tank.inStock && "cursor-not-allowed opacity-55")}
                 >
-                  <div className="font-semibold"><Dims l={t.lengthCm} w={t.widthCm} h={t.heightCm} /> سم</div>
+                  <div className="font-semibold"><Dims l={tank.lengthCm} w={tank.widthCm} h={tank.heightCm} /> {tp("cm")}</div>
                   <div className="mt-1 flex items-center justify-between gap-2 text-sm">
-                    <span className="text-muted-foreground tabular-nums">حوالي {t.liters} لتر</span>
-                    {t.inStock ? <span className="font-semibold">{formatIQD(t.price)}</span> : <span className="text-muted-foreground">غير متوفر هسه</span>}
+                    <span className="text-muted-foreground tabular-nums">{tp("aboutLiters", { v0: tank.liters })}</span>
+                    {tank.inStock ? <span className="font-semibold">{formatIQD(tank.price)}</span> : <span className="text-muted-foreground">{tp("unavailable")}</span>}
                   </div>
                 </ChoiceCard>
               );
             })}
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed border-border p-4 text-sm">
-            <span>تريد مقاس ثاني؟ نسوي أحواض تفصال بأي مقاس.</span>
+            <span>{tp("customText")}</span>
             <Button type="button" variant="outline" size="sm" onClick={askCustomTank}>
               <MessageCircle className="me-1.5 h-4 w-4" aria-hidden="true" />
-              اطلب تفصال
+              {tp("customCta")}
             </Button>
           </div>
         </div>
       )}
 
       <div className="grid grid-cols-3 gap-2">
-        <Fact label="حجم الحوض" value={`${facts.grossLiters} لتر`} />
-        <Fact label="ماي فعلي تقريباً" value={`${facts.waterLiters} لتر`} />
-        <Fact label="الوزن مليان تقريباً" value={`${facts.totalKg} كغ`} />
+        <Fact label={tp("factGross")} value={tp("liters", { v0: facts.grossLiters })} />
+        <Fact label={tp("factWater")} value={tp("liters", { v0: facts.waterLiters })} />
+        <Fact label={tp("factWeight")} value={tp("kg", { v0: facts.totalKg })} />
       </div>
     </div>
   );
@@ -337,10 +396,10 @@ export default function JourneyPlannerPage() {
     <div className="grid gap-3 sm:grid-cols-2">
       {TYPES.map((type) => (
         <ChoiceCard key={type} selected={state.type === type} onClick={() => update({ type })} className="overflow-hidden p-0">
-          <img src={tankImage(type, 480)} alt={`حوض ${TYPE_INFO[type].title}`} width={480} height={300} loading="lazy" decoding="async" className="aspect-[16/10] w-full object-cover" />
+          <img src={tankImage(type, 480)} alt={tp("tankAlt", { v0: typeTitle(type) })} width={480} height={300} loading="lazy" decoding="async" className="aspect-[16/10] w-full object-cover" />
           <div className="p-4">
-            <div className="font-semibold">{TYPE_INFO[type].title}</div>
-            <div className="mt-1 text-sm text-muted-foreground">{TYPE_INFO[type].blurb}</div>
+            <div className="font-semibold">{typeTitle(type)}</div>
+            <div className="mt-1 text-sm text-muted-foreground">{tp(`${TYPE_KEYS[type]}Blurb`)}</div>
           </div>
         </ChoiceCard>
       ))}
@@ -351,32 +410,32 @@ export default function JourneyPlannerPage() {
   const stepPlace = (
     <div className="space-y-6">
       <div className="space-y-2.5">
-        <div className="font-semibold">الغرفة بالشتاء</div>
+        <div className="font-semibold">{tp("roomTitle")}</div>
         <div className="grid gap-3 sm:grid-cols-2">
           <ChoiceCard selected={state.room === "cold"} onClick={() => update({ room: "cold" })}>
             <Snowflake className="mb-2 h-5 w-5 text-primary" aria-hidden="true" />
-            <div className="font-semibold">باردة</div>
-            <div className="mt-1 text-sm text-muted-foreground">ما بيها تدفئة دائمة، أو الحوض يم شباك</div>
+            <div className="font-semibold">{tp("roomCold")}</div>
+            <div className="mt-1 text-sm text-muted-foreground">{tp("roomColdHint")}</div>
           </ChoiceCard>
           <ChoiceCard selected={state.room === "warm"} onClick={() => update({ room: "warm" })}>
             <Sun className="mb-2 h-5 w-5 text-primary" aria-hidden="true" />
-            <div className="font-semibold">دافية</div>
-            <div className="mt-1 text-sm text-muted-foreground">مدفأة أغلب الوكت</div>
+            <div className="font-semibold">{tp("roomWarm")}</div>
+            <div className="mt-1 text-sm text-muted-foreground">{tp("roomWarmHint")}</div>
           </ChoiceCard>
         </div>
-        {!TYPE_INFO[state.type].tropical && <p className="text-sm text-muted-foreground">الجولدفش يحب المي الأبرد، فما نحسبله سخان.</p>}
+        {!TYPE_INFO[state.type].tropical && <p className="text-sm text-muted-foreground">{tp("goldfishNoHeater")}</p>}
       </div>
 
       <div className="space-y-2.5">
-        <div className="font-semibold">الميزانية</div>
+        <div className="font-semibold">{tp("budgetTitle")}</div>
         <div className="grid gap-3 sm:grid-cols-2">
           <ChoiceCard selected={state.budget === "full"} onClick={() => update({ budget: "full" })}>
-            <div className="font-semibold">كل شي يحتاجه</div>
-            <div className="mt-1 text-sm text-muted-foreground">الأساسيات مع الإضاءة والقاع والفحص</div>
+            <div className="font-semibold">{tp("budgetFull")}</div>
+            <div className="mt-1 text-sm text-muted-foreground">{tp("budgetFullHint")}</div>
           </ChoiceCard>
           <ChoiceCard selected={state.budget === "essential"} onClick={() => update({ budget: "essential" })}>
-            <div className="font-semibold">الأساسيات بس</div>
-            <div className="mt-1 text-sm text-muted-foreground">اللي بدونه الأسماك ما تعيش صح، والباقي تضيفه بعدين</div>
+            <div className="font-semibold">{tp("budgetEssential")}</div>
+            <div className="mt-1 text-sm text-muted-foreground">{tp("budgetEssentialHint")}</div>
           </ChoiceCard>
         </div>
       </div>
@@ -385,10 +444,9 @@ export default function JourneyPlannerPage() {
         <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
         <div className="space-y-1">
           <p>
-            الحوض مليان يوزن تقريباً <strong className="tabular-nums">{facts.totalKg} كغ</strong>.
-            {heavy ? " حطه على حامل أحواض أو قطعة قوية ومستوية، مو رف أو طاولة خفيفة." : " أي سطح قوي ومستوي يكفي."}
+            <strong>{tp("weightLine", { v0: facts.totalKg })}</strong> {tp(heavy ? "weightHeavy" : "weightLight")}
           </p>
-          <p className="text-muted-foreground">بعيد عن الشمس المباشرة (تكثر الطحالب)، وقريب على بلك كهرباء.</p>
+          <p className="text-muted-foreground">{tp("placeTip")}</p>
         </div>
       </div>
     </div>
@@ -397,28 +455,28 @@ export default function JourneyPlannerPage() {
   const stepPlan = (
     <div className="space-y-5">
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <Fact label="ماي فعلي تقريباً" value={`${plan.facts.waterLiters} لتر`} />
-        <Fact label="فلتر" value={`${plan.facts.filterLph} ل/س`} />
-        <Fact label="سخان" value={plan.facts.heaterWatts ? `${plan.facts.heaterWatts} واط` : "ما يحتاج"} />
-        <Fact label="الوزن مليان تقريباً" value={`${plan.facts.totalKg} كغ`} />
+        <Fact label={tp("factWater")} value={tp("liters", { v0: plan.facts.waterLiters })} />
+        <Fact label={tp("factFilter")} value={tp("lph", { v0: plan.facts.filterLph })} />
+        <Fact label={tp("factHeater")} value={plan.facts.heaterWatts ? tp("watts", { v0: plan.facts.heaterWatts }) : tp("factNoHeater")} />
+        <Fact label={tp("factWeight")} value={tp("kg", { v0: plan.facts.totalKg })} />
       </div>
 
       {isError && (
         <div className="rounded-2xl border border-border p-4 text-sm">
-          ما كدرنا نجيب المنتجات هسه.{" "}
-          <button type="button" className="font-semibold underline" onClick={() => refetch()}>حاول مرة ثانية</button>
+          {tp("planError")}{" "}
+          <button type="button" className="font-semibold underline" onClick={() => refetch()}>{tp("planRetry")}</button>
         </div>
       )}
-      {isLoading && <p className="text-sm text-muted-foreground">جاي نختار المنتجات المناسبة…</p>}
+      {isLoading && <p className="text-sm text-muted-foreground">{tp("planLoading")}</p>}
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/30 bg-primary/5 p-4">
         <div>
-          <div className="text-xs text-muted-foreground">المجموع ({pieces} قطع) بدون التوصيل</div>
+          <div className="text-xs text-muted-foreground">{tp("total", { v0: pieces })}</div>
           <div className="text-xl font-bold tabular-nums">{formatIQD(total)}</div>
         </div>
         <Button type="button" size="lg" disabled={!pieces || adding} onClick={addAll}>
           <ShoppingBag className="me-2 h-4 w-4" aria-hidden="true" />
-          {adding ? "جاي نضيف…" : "أضف الكل للسلة"}
+          {adding ? tp("adding") : tp("addAll")}
         </Button>
       </div>
 
@@ -427,6 +485,7 @@ export default function JourneyPlannerPage() {
           const pick = need.pick;
           const on = Boolean(pick) && !excluded.has(need.id);
           const image = pick?.product.thumbnail || pick?.product.images?.[0];
+          const copy = needCopy(need, input, plan.facts, tp);
           return (
             <li key={need.id} className={cn("flex gap-3 p-3.5 sm:p-4", pick && !on && "opacity-60")}>
               {pick ? (
@@ -434,7 +493,7 @@ export default function JourneyPlannerPage() {
                   type="button"
                   role="checkbox"
                   aria-checked={on}
-                  aria-label={`${on ? "شيل" : "رجّع"} ${need.title}`}
+                  aria-label={tp(on ? "removeItem" : "restoreItem", { v0: copy.title })}
                   onClick={() =>
                     setExcluded((prev) => {
                       const next = new Set(prev);
@@ -458,8 +517,8 @@ export default function JourneyPlannerPage() {
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
                   <div className="font-semibold">
-                    {need.title}
-                    {!need.essential && <span className="ms-2 text-xs font-normal text-muted-foreground">اختياري</span>}
+                    {copy.title}
+                    {!need.essential && <span className="ms-2 text-xs font-normal text-muted-foreground">{tp("optional")}</span>}
                   </div>
                   {pick ? (
                     <div className="text-sm font-semibold tabular-nums">
@@ -467,16 +526,16 @@ export default function JourneyPlannerPage() {
                       {formatIQD(pick.unitPrice * pick.quantity)}
                     </div>
                   ) : (
-                    <div className="text-sm text-amber-600 dark:text-amber-400">غير متوفر هسه</div>
+                    <div className="text-sm text-amber-600 dark:text-amber-400">{tp("unavailable")}</div>
                   )}
                 </div>
-                <div className="text-xs text-muted-foreground">{need.target}</div>
+                <div className="text-xs text-muted-foreground">{copy.target}</div>
                 {pick && (
                   <Link href={`/products/${pick.product.slug}`} className="mt-1 block min-h-0 truncate text-sm text-primary hover:underline">
                     {pick.label}
                   </Link>
                 )}
-                <p className="mt-1 text-sm text-muted-foreground">{need.why}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{copy.why}</p>
               </div>
             </li>
           );
@@ -486,24 +545,23 @@ export default function JourneyPlannerPage() {
       {missing.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm">
           <span>
-            {missing.length === 1 ? "قطعة وحدة" : `${missing.length} قطع`} من الخطة غير متوفرة هسه بالموقع: {missing.map((n) => n.title).join("، ")}.
+            {tp("missing", { v0: missing.map((n) => needCopy(n, input, plan.facts, tp).title).join(dir === "rtl" ? "، " : ", ") })}
           </span>
           <Button type="button" variant="outline" size="sm" onClick={() => askWhatsApp(missing)}>
             <MessageCircle className="me-1.5 h-4 w-4" aria-hidden="true" />
-            اسألنا بالواتساب
+            {tp("askWhatsApp")}
           </Button>
         </div>
       )}
 
       <Button type="button" size="lg" className="w-full" disabled={!pieces || adding} onClick={addAll}>
         <ShoppingBag className="me-2 h-4 w-4" aria-hidden="true" />
-        {adding ? "جاي نضيف…" : `أضف الكل للسلة · ${formatIQD(total)}`}
+        {adding ? tp("adding") : tp("addAllWithTotal", { v0: formatIQD(total) })}
       </Button>
 
       <p className="text-xs text-muted-foreground">
-        الحسابات تقريبية حسب القواعد المتعارف عليها بالهواية. الأسعار والمخزون من الموقع هسه وممكن تتغير.
-        تريد تفاصيل أكثر (الماي، دورة النيتروجين، اختيار الأسماك)؟{" "}
-        <Link href="/journey/full" className="underline">الرحلة الكاملة</Link>
+        {tp("note")} {tp("moreDetail")}{" "}
+        <Link href="/journey/full" className="underline">{tp("fullJourney")}</Link>
       </p>
     </div>
   );
@@ -512,23 +570,24 @@ export default function JourneyPlannerPage() {
   const isLast = state.step === steps.length - 1;
 
   return (
-    <div dir="rtl" className="mx-auto w-full max-w-6xl px-4 pb-16 pt-6 sm:pt-10" ref={topRef} style={{ fontFamily: '"IBM Plex Sans Arabic", "Cairo", Tahoma, sans-serif' }}>
+    <div dir={dir} className="mx-auto w-full max-w-6xl px-4 pb-16 pt-6 sm:pt-10" ref={topRef}>
       <MetaTags
-        title="جهّز حوضك — خطة ومعدات حوض أسماك بأربع خطوات | AQUAVO"
-        description="دخّل قياس حوضك وشنو تربي، ونحسبلك الفلتر والسخان والتربة وكل شي يحتاجه من منتجات AQUAVO مع السعر الكامل."
-        keywords={["تجهيز حوض سمك", "حاسبة معدات حوض", "حوض سمك للمبتدئين", "AQUAVO"]}
+        title={tp("metaTitle")}
+        description={tp("metaDescription")}
+        keywords={[tp("metaKeywordA"), tp("metaKeywordB"), tp("metaKeywordC"), "AQUAVO"]}
       />
 
       <header className="mb-6 sm:mb-8">
-        <h1 className="text-2xl font-bold sm:text-3xl">جهّز حوضك</h1>
-        <p className="mt-2 max-w-2xl text-muted-foreground">أربع خطوات، وبالأخير تطلعلك قائمة كاملة من منتجات الموقع بسعرها، تضيفها للسلة بضغطة.</p>
+        <h1 className="text-2xl font-bold sm:text-3xl">{tp("title")}</h1>
+        <p className="mt-2 max-w-2xl text-muted-foreground">{tp("intro")}</p>
       </header>
 
-      <ol className="mb-6 grid grid-cols-4 gap-1.5" aria-label="الخطوات">
-        {STEP_TITLES.map((title, i) => {
+      <ol className="mb-6 grid grid-cols-4 gap-1.5" aria-label={tp("stepsLabel")} data-tour="journey-progress">
+        {STEP_KEYS.map((key, i) => {
+          const title = tp(key);
           const reachable = i <= state.step || (i === state.step + 1 && canContinue);
           return (
-            <li key={title}>
+            <li key={key}>
               <button
                 type="button"
                 disabled={!reachable}
@@ -554,15 +613,15 @@ export default function JourneyPlannerPage() {
               src={tankImage(state.type, 960)}
               srcSet={`${tankImage(state.type, 480)} 480w, ${tankImage(state.type, 960)} 960w`}
               sizes="(min-width: 1024px) 520px, 100vw"
-              alt={`حوض ${TYPE_INFO[state.type].title} جاهز`}
+              alt={tp("previewAlt", { v0: typeTitle(state.type) })}
               width={960}
               height={600}
               className="aspect-[16/10] w-full animate-in fade-in object-cover duration-500"
             />
             <figcaption className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-card px-4 py-3 text-sm">
-              <span className="font-semibold">{TYPE_INFO[state.type].title}</span>
+              <span className="font-semibold">{typeTitle(state.type)}</span>
               <span className="tabular-nums text-muted-foreground">
-                <Dims l={state.lengthCm} w={state.widthCm} h={state.heightCm} /> سم · حوالي {facts.waterLiters} لتر ماي
+                <Dims l={state.lengthCm} w={state.widthCm} h={state.heightCm} /> {tp("cm")} · {tp("previewWater", { v0: facts.waterLiters })}
               </span>
             </figcaption>
           </figure>
@@ -570,13 +629,13 @@ export default function JourneyPlannerPage() {
 
         <section aria-labelledby="planner-step-title" className="min-w-0">
           <h2 id="planner-step-title" className="mb-4 text-xl font-semibold">
-            {STEP_TITLES[state.step]}
+            {tp(STEP_KEYS[state.step] ?? "stepTank")}
           </h2>
           {steps[state.step]}
 
           {state.step === 0 && state.needsTank && !selectedTank?.inStock && (
             <p className="mt-3 text-sm text-muted-foreground">
-              اختار حجم متوفر حتى تكمل.
+              {tp("pickAvailable")}
             </p>
           )}
 
@@ -584,22 +643,22 @@ export default function JourneyPlannerPage() {
             <div className="mt-6 flex items-center justify-between gap-3">
               {state.step > 0 ? (
                 <Button type="button" variant="ghost" onClick={() => goTo(state.step - 1)}>
-                  <ArrowRight className="me-1.5 h-4 w-4" aria-hidden="true" />
-                  رجوع
+                  {dir === "rtl" ? <ArrowRight className="me-1.5 h-4 w-4" aria-hidden="true" /> : <ArrowLeft className="me-1.5 h-4 w-4" aria-hidden="true" />}
+                  {tp("back")}
                 </Button>
               ) : (
                 <span />
               )}
               <Button type="button" size="lg" disabled={!canContinue} onClick={() => goTo(state.step + 1)}>
-                {state.step === 2 ? "شوف خطتك" : "التالي"}
-                <ArrowLeft className="ms-1.5 h-4 w-4" aria-hidden="true" />
+                {state.step === 2 ? tp("seePlan") : tp("next")}
+                {dir === "rtl" ? <ArrowLeft className="ms-1.5 h-4 w-4" aria-hidden="true" /> : <ArrowRight className="ms-1.5 h-4 w-4" aria-hidden="true" />}
               </Button>
             </div>
           )}
           {isLast && (
             <Button type="button" variant="ghost" className="mt-4" onClick={() => goTo(2)}>
-              <ArrowRight className="me-1.5 h-4 w-4" aria-hidden="true" />
-              رجوع
+              {dir === "rtl" ? <ArrowRight className="me-1.5 h-4 w-4" aria-hidden="true" /> : <ArrowLeft className="me-1.5 h-4 w-4" aria-hidden="true" />}
+              {tp("back")}
             </Button>
           )}
         </section>

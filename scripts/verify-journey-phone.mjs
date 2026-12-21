@@ -27,7 +27,7 @@ const server = createServer(async (req, res) => {
     const { pathname } = new URL(req.url, "http://127.0.0.1");
     if (pathname.startsWith("/api/")) {
       res.writeHead(404, { "Content-Type": "application/json" }).end('{"error":"Local UI fixture: no API"}');
-    } else if (pathname === "/journey") {
+    } else if (pathname === "/journey/full") {
       res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }).end(html);
     } else {
       const file = resolve(publicDir, `.${decodeURIComponent(pathname)}`);
@@ -64,7 +64,7 @@ try {
     page.on("pageerror", error => errors.push(error.message));
     try {
       await context.route("**/*", route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
-      await page.goto(origin + "/journey");
+      await page.goto(origin + "/journey/full");
       const field = page.locator("#journey-tank-liters");
       const toggle = page.locator(".aqv-journey-preview-toggle");
       const jump = page.locator(".aqv-journey-preview-jump");

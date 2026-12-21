@@ -41,11 +41,9 @@ export interface PlannedPick {
   label: string;
 }
 
+/** النصوص (العنوان والسبب) تنبني بالواجهة حسب اللغة؛ المحرك يرجع الحاجة والاختيار بس */
 export interface PlannedNeed {
   id: NeedId;
-  title: string;
-  target: string;
-  why: string;
   essential: boolean;
   pick: PlannedPick | null;
 }
@@ -60,12 +58,12 @@ export interface TankFacts {
   substrateLiters: number;
 }
 
-export const TYPE_INFO: Record<TankType, { title: string; blurb: string; tropical: boolean; gentleFlow: boolean; turnover: number }> = {
-  community: { title: "أسماك مجتمع", blurb: "أسماك صغيرة هادئة تعيش سوية", tropical: true, gentleFlow: false, turnover: 4 },
-  planted: { title: "حوض نباتي", blurb: "نباتات حية وتربة مغذية وإضاءة قوية", tropical: true, gentleFlow: false, turnover: 4 },
-  betta: { title: "فايتر", blurb: "سمكة وحدة بحوض هادئ ودافي", tropical: true, gentleFlow: true, turnover: 3 },
-  goldfish: { title: "جولدفش", blurb: "سمك كبير يوسخ هواي ويحب المي الأبرد", tropical: false, gentleFlow: false, turnover: 6 },
-  shrimp: { title: "روبيان", blurb: "روبيان صغير يحتاج فلتر إسفنجي ومي مستقرة", tropical: true, gentleFlow: true, turnover: 3 },
+export const TYPE_INFO: Record<TankType, { tropical: boolean; gentleFlow: boolean; turnover: number }> = {
+  community: { tropical: true, gentleFlow: false, turnover: 4 },
+  planted: { tropical: true, gentleFlow: false, turnover: 4 },
+  betta: { tropical: true, gentleFlow: true, turnover: 3 },
+  goldfish: { tropical: false, gentleFlow: false, turnover: 6 },
+  shrimp: { tropical: true, gentleFlow: true, turnover: 3 },
 };
 
 const NUM = /(\d+(?:\.\d+)?)/;
@@ -236,9 +234,6 @@ export function planAquarium(input: PlannerInput, products: Product[]): { facts:
   if (input.needsTank) {
     needs.push({
       id: "tank",
-      title: "الحوض",
-      target: `\u2066${input.lengthCm}×${input.widthCm}×${input.heightCm}\u2069 سم أو أكبر شوية`,
-      why: "أقرب حوض متوفر لمقاسك من نفس الحجم أو أكبر",
       essential: true,
       pick: toPick(pickTank(products, input)),
     });
@@ -247,20 +242,12 @@ export function planAquarium(input: PlannerInput, products: Product[]): { facts:
   const filterOpt = pickFilter(products, facts.filterLph, info.gentleFlow);
   needs.push({
     id: "filter",
-    title: info.gentleFlow ? "فلتر إسفنجي هادئ" : "فلتر",
-    target: info.gentleFlow ? "تيار خفيف، يكفي حجم الحوض" : `تدفق ${facts.filterLph} لتر/ساعة أو أكثر`,
-    why: info.gentleFlow
-      ? "الفايتر والروبيان يتعبون من التيار القوي، والإسفنج يحمي الصغار من السحب"
-      : `يدور ماي الحوض ${info.turnover} مرات بالساعة حتى تشتغل البكتيريا النافعة ويبقى الماي صافي`,
     essential: true,
     pick: toPick(filterOpt),
   });
   if (info.gentleFlow && filterOpt && MATCH.sponge(filterOpt.product)) {
     needs.push({
       id: "airpump",
-      title: "مضخة هواء",
-      target: "تشغّل الفلتر الإسفنجي",
-      why: "الفلتر الإسفنجي يشتغل بالهواء، فيحتاج مضخة وخرطوم",
       essential: true,
       pick: toPick(cheapest(products.filter(MATCH.airpump).flatMap(optionsOf))),
     });
@@ -270,9 +257,6 @@ export function planAquarium(input: PlannerInput, products: Product[]): { facts:
     const h = pickHeater(products, facts.heaterWatts);
     needs.push({
       id: "heater",
-      title: "سخان",
-      target: `${facts.heaterWatts} واط تقريباً${h && h.qty > 1 ? " (سخانين)" : ""}`,
-      why: input.room === "cold" ? "الغرفة تبرد بالشتاء، والأسماك الاستوائية تحتاج 24–27 درجة ثابتة" : "يثبت الحرارة بين 24–27 درجة ليل ونهار",
       essential: true,
       pick: h ? toPick(h.opt, h.qty) : null,
     });
@@ -280,9 +264,6 @@ export function planAquarium(input: PlannerInput, products: Product[]): { facts:
 
   needs.push({
     id: "light",
-    title: input.type === "planted" ? "إضاءة نباتات" : "إضاءة",
-    target: input.type === "planted" ? "إضاءة نباتات بمؤقت" : "إضاءة LED عادية",
-    why: input.type === "planted" ? "النباتات الحية تعيش على الضوء، 6–8 ساعات يومياً" : "حتى تشوف الحوض، 6–8 ساعات يومياً بمؤقت تقلل الطحالب",
     essential: input.type === "planted",
     pick: toPick(cheapest(products.filter(MATCH.light).flatMap(optionsOf))),
   });
@@ -290,42 +271,27 @@ export function planAquarium(input: PlannerInput, products: Product[]): { facts:
   const sub = pickSubstrate(products.filter(input.type === "planted" ? MATCH.plantSoil : MATCH.sand).flatMap(optionsOf), facts.substrateLiters);
   needs.push({
     id: "substrate",
-    title: input.type === "planted" ? "تربة نباتات" : "رمل للقاع",
-    target: `حوالي ${facts.substrateLiters} لتر`,
-    why: input.type === "planted" ? "تربة مغذية بسمك 5 سم تمسك جذور النباتات" : "طبقة 3 سم تعطي مكان للبكتيريا وشكل طبيعي",
     essential: input.type === "planted",
     pick: sub ? toPick(sub.opt, sub.qty) : null,
   });
 
   needs.push({
     id: "conditioner",
-    title: "معالج ماي",
-    target: "يكفي أول تعبئة وتبديلات الشهر",
-    why: "ماي الحنفية بيه كلور يقتل البكتيريا النافعة والأسماك",
     essential: true,
     pick: toPick(cheapest(products.filter(MATCH.conditioner).flatMap(optionsOf))),
   });
   needs.push({
     id: "bacteria",
-    title: "بكتيريا نافعة",
-    target: "للتأسيس",
-    why: "تسرّع دورة النيتروجين حتى يصير الحوض جاهز للأسماك أسرع",
     essential: true,
     pick: toPick(cheapest(products.filter(MATCH.bacteria).flatMap(optionsOf))),
   });
   needs.push({
     id: "thermometer",
-    title: "ميزان حرارة",
-    target: "تراقب الحرارة بعينك",
-    why: "حتى تتأكد السخان شغال صح",
     essential: facts.heaterWatts !== null,
     pick: toPick(cheapest(products.filter(MATCH.thermometer).flatMap(optionsOf))),
   });
   needs.push({
     id: "test",
-    title: "فحص ماي",
-    target: "نتريت أو شرائط شاملة",
-    why: "تعرف متى الحوض صار آمن تضيف أسماك",
     essential: false,
     pick: toPick(cheapest(products.filter(MATCH.test).flatMap(optionsOf))),
   });
