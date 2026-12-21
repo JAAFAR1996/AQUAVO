@@ -538,3 +538,37 @@
 .aqv-journey-step-panel {
   margin-block-start: 24px;
 }
+
+/* ───────────── Route waiting: Blender logo intro (replaces the trace) ─────
+   24 transparent frames in a 6 x 4 sprite. Columns step every 200ms (one row),
+   rows step across the full 800ms; both hold the last cell, so a long wait
+   shows the finished logo instead of looping. The mark draws in 600ms,
+   ease-in-out, no bounce — the only logo motion the identity allows. */
+.aqv-loader .aqv-logo-intro {
+  width: min(56vw, 200px);
+  aspect-ratio: 1;
+  background-image: url("/brand/aquavo-logo-intro-sprite.webp");
+  background-repeat: no-repeat;
+  background-size: 600% 400%;
+  background-position: 0% 0%;
+  animation:
+    aqv-logo-intro-col 200ms steps(6, jump-none) 4 forwards,
+    aqv-logo-intro-row 800ms steps(4, jump-none) 1 forwards !important;
+}
+
+@keyframes aqv-logo-intro-col {
+  from { background-position-x: 0%; }
+  to { background-position-x: 100%; }
+}
+
+@keyframes aqv-logo-intro-row {
+  from { background-position-y: 0%; }
+  to { background-position-y: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aqv-loader .aqv-logo-intro {
+    animation: none !important;
+    background-position: 100% 100%;
+  }
+}
