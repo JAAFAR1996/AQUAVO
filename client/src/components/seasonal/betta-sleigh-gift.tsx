@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 /**
  * هدية الشتاء — سمكة فايتر بعربة تسحبها شرمبات تطير بصفحة المنتجات.
@@ -141,7 +142,9 @@ export function BettaSleighGift() {
         sprite.style.opacity = "1";
         sprite.style.transform = `translate(${x}px, ${y}px) rotate(${rot}deg) scaleX(${run.dir < 0 ? 1 : -1})`;
         if (tag) {
-          tag.style.transform = `translate(${x + 90}px, ${y - 28}px)`;
+          const tw = tag.offsetWidth;
+          const tx0 = Math.min(window.innerWidth - tw - 8, Math.max(8, x + sprite.offsetWidth / 2 - tw / 2));
+          tag.style.transform = `translate(${tx0}px, ${y - 30}px)`;
           tag.style.opacity = p > 0.1 && p < 0.85 ? "1" : "0";
         }
         const w = sprite.offsetWidth;
@@ -206,7 +209,8 @@ export function BettaSleighGift() {
 
   if (!enabled) return null;
 
-  return (
+  // البورتال للـ body ضروري: غلاف الصفحة عليه filter يخلي fixed نسبة للصفحة مو للشاشة
+  return createPortal(
     <div dir="rtl" className="pointer-events-none fixed inset-0 z-[9990] overflow-hidden">
       <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" />
       <img
@@ -222,6 +226,8 @@ export function BettaSleighGift() {
         className="pointer-events-auto absolute left-0 top-0 cursor-pointer select-none opacity-0 drop-shadow-[0_6px_8px_rgba(11,30,40,0.25)]"
         style={{ width: `min(${SPRITE_WIDTH}px, 70vw)`, transform: "translate(-999px, 0)", willChange: "transform" }}
         draggable={false}
+        loading="eager"
+        decoding="async"
       />
       <div
         ref={tagRef}
@@ -286,7 +292,8 @@ export function BettaSleighGift() {
           </div>
         </div>
       )}
-    </div>
+    </div>,
+    document.body,
   );
 }
 
