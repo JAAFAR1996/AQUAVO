@@ -762,7 +762,7 @@ function AboutPage({ prerendered }: { prerendered?: string }) {
     <main id="main-content">
       <h1>عن AQUAVO</h1>
       <p>AQUAVO، المشغّل قانونياً باسم {AQUAVO_ENTITY.legalName}، متجر إلكتروني عراقي متخصص في معدات ومستلزمات أحواض الزينة.</p>
-      <p>العمل بالكامل عبر الموقع وواتساب، ولا يوجد محل لاستقبال الزبائن حالياً. AQUAVO لا يبيع أسماكاً أو كائنات أو نباتات حية.</p>
+      <p>العمل بالكامل عبر الموقع وواتساب، ولا يوجد محل لاستقبال الزبائن حالياً. AQUAVO لا يبيع أسماكاً أو كائنات أو نباتات حية، لكنه يوفرها عند الطلب من مصادر موثوقة.</p>
       <p>التوصيل لكل العراق خلال 24 ساعة، ورسومه الحالية تظهر قبل تأكيد الطلب، والدفع عند الاستلام أو إلكترونياً، والدعم متوفر 24/7.</p>
       {/* The real /about page, rendered from its own component at build time and
           appended: the disclosures above are published to a crawler only here,
