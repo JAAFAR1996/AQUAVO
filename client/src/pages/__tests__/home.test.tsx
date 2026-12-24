@@ -45,10 +45,13 @@ vi.mock('@/contexts/auth-context', () => ({
 
 import Home from '../home';
 
-const createWrapper = () => {
+const createWrapper = (seedProducts?: unknown[]) => {
     const queryClient = new QueryClient({
         defaultOptions: { queries: { retry: false } },
     });
+    if (seedProducts) {
+        queryClient.setQueryData(["products", "home-most-viewed", "30d"], { products: seedProducts });
+    }
     return ({ children }: { children: React.ReactNode }) => (
         <QueryClientProvider client={queryClient}>
             {children}
@@ -106,6 +109,18 @@ describe('Home Page', () => {
         expect(screen.getByRole('link', { name: /الفلاتر/i })).toHaveAttribute('href', '/products?category=%D8%A7%D9%84%D9%81%D9%84%D8%AA%D8%B1%D8%A9%20%D9%88%D8%A7%D9%84%D8%AA%D9%86%D9%82%D9%8A%D8%A9');
         expect(screen.getByRole('heading', { name: 'المعلومة قبل القطعة' })).toBeInTheDocument();
         expect(screen.getByRole('link', { name: /شوف أدلة AQUAVO/i })).toHaveAttribute('href', '/guides');
+    });
+
+    it('uses the lowest purchasable variant price instead of the stale base price in most-viewed cards', () => {
+        const { container } = render(<Home />, { wrapper: createWrapper([{
+            id: 'synthetic-variant', slug: 'synthetic-variant', name: 'Synthetic variant product',
+            brand: 'Test', images: [], price: '12000', hasVariants: true,
+            variants: [{ price: 12000, stock: 0 }, { price: 15000, stock: 1 }, { price: 20000, stock: 1 }],
+        }]) });
+        const card = container.querySelector('a[href="/products/synthetic-variant"]');
+        expect(card).toBeInTheDocument();
+        expect(card).toHaveTextContent('15,000');
+        expect(card).not.toHaveTextContent('12,000');
     });
 
     it('should not render a page-level WhatsApp widget', () => {
