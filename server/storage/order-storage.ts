@@ -1,4 +1,4 @@
-import { captureOptionalConsent } from "../services/whatsapp-optional-consent.js";
+import { captureOptionalConsent, type WhatsappConsentControl } from "../services/whatsapp-optional-consent.js";
 import { customerShippingFee } from "../../shared/store-policy.js";
 import { isVariantActive, isVariantComingSoon, positiveVariantPrice } from "../../shared/variant-commerce.js";
 import { randomBytes } from "node:crypto";
@@ -80,6 +80,7 @@ interface OrderCommerceContext {
     viewSessionId?: string;
     attribution?: Record<string, string>;
     whatsappMarketingOptIn?: boolean;
+    whatsappConsentControl?: WhatsappConsentControl;
 }
 
 type OrderWithLoyalty = Order & {
@@ -422,7 +423,7 @@ export class OrderStorage {
                     ? new Date(commerceContext.attribution.first_touch_captured_at)
                     : undefined,
             } as any).returning();
-            if (commerceContext.whatsappMarketingOptIn === true) await captureOptionalConsent(tx, newOrder.id);
+            if (commerceContext.whatsappMarketingOptIn === true) await captureOptionalConsent(tx, newOrder.id, commerceContext.whatsappConsentControl);
 
             // 6b. Persist normalized line items into order_items_relational so that
             // sales analytics (top-selling, predictive, inventory) see website orders.

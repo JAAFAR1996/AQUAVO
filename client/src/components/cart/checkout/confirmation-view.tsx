@@ -48,6 +48,8 @@ interface ConfirmationViewProps {
     couponDiscount?: number;
     loyaltyData?: LoyaltyBreakdown;
     isLoggedIn?: boolean;
+    whatsappMarketingOptIn: boolean;
+    setWhatsappMarketingOptIn: (value: boolean) => void;
 }
 
 type PaymentMethod = "cod" | "online";
@@ -77,6 +79,8 @@ export function ConfirmationView({
     couponDiscount = 0,
     loyaltyData,
     isLoggedIn = false,
+    whatsappMarketingOptIn,
+    setWhatsappMarketingOptIn,
 }: ConfirmationViewProps) {
     const { t } = useTranslation("checkout");
     const { href } = useLocale();
@@ -140,6 +144,7 @@ export function ConfirmationView({
                 })),
                 couponCode,
                 cashback: 0,
+                whatsappMarketingOptIn,
             });
             const idempotencyKey = getOrderIdempotencyKey(cartSignature);
             const governorate = GOVERNORATES.find((entry) => entry.value === customerInfo.governorate)?.label;
@@ -168,6 +173,8 @@ export function ConfirmationView({
                     ...(couponCode ? { couponCode } : {}),
                     useCashback: false,
                     cashbackToUse: 0,
+                    whatsappOptionalMarketingOptIn: whatsappMarketingOptIn,
+                    whatsappConsentControl: "terms-page-v1",
                 }),
             });
 
@@ -394,6 +401,8 @@ export function ConfirmationView({
                     onCheckedChange={(checked) => {
                         const accepted = checked === true;
                         setAgreed(accepted);
+                        // The WhatsApp messages are part of the linked terms (terms.s67), not named in this label.
+                        setWhatsappMarketingOptIn(accepted);
                         if (accepted) setAgreementError(false);
                     }}
                     className="mt-0.5"

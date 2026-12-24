@@ -13,6 +13,7 @@ import {
   verifyWaylWebhookSignature,
 } from "../services/wayl-client.js";
 import { recordCheckoutWhatsAppMarketingOptIn } from "../services/whatsapp-lifecycle.js";
+import { WHATSAPP_CONSENT_CONTROLS } from "../services/whatsapp-optional-consent.js";
 import {
   findWebhookSecretForReference,
   getVerifiedPaymentState,
@@ -75,6 +76,7 @@ const onlineCheckoutSchema = z.object({
   attribution: onlineAttributionSchema.optional(),
   whatsappMarketingOptIn: z.boolean().optional().default(false),
   whatsappOptionalMarketingOptIn: z.boolean().optional().default(false),
+  whatsappConsentControl: z.enum(WHATSAPP_CONSENT_CONTROLS).optional().default("optional-v2"),
 }).strict();
 
 const retrySchema = z.object({ paymentId: z.string().trim().min(1).max(300) }).strict();
@@ -203,6 +205,7 @@ export function createWaylRouter() {
           : (req as any).sessionID,
         attribution: parsed.data.attribution,
         whatsappMarketingOptIn: parsed.data.whatsappOptionalMarketingOptIn,
+        whatsappConsentControl: parsed.data.whatsappConsentControl,
         customerInfo: parsed.data.customerInfo,
         items: parsed.data.items,
         couponCode: parsed.data.couponCode,

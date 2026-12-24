@@ -15,10 +15,13 @@ describe("automatic WhatsApp lifecycle contract",()=>{
     expect(service).toContain("context.marketingOptIn");
   });
 
-  it("accepts marketing consent only from the explicit optional field",()=>{
+  it("captures explicit checkout marketing consent",()=>{
+    const checkout=read("client/src/components/cart/checkout/confirmation-view.tsx");
     const orderRoute=read("server/routes/orders.ts");
     const wayl=read("server/routes/wayl.ts");
     const migration=read("migrations/0093_whatsapp_lifecycle_automation.sql");
+    expect(checkout).toContain("setWhatsappMarketingOptIn(accepted)");
+    expect(checkout).toContain("whatsappMarketingOptIn");
     expect(orderRoute).toContain("whatsappMarketingOptIn");
     expect(wayl).toContain("whatsappMarketingOptIn");
     expect(wayl).toContain("whatsappMarketingOptIn: parsed.data.whatsappOptionalMarketingOptIn");
