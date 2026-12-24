@@ -12,7 +12,7 @@ import { createPortal } from "react-dom";
 
 // الكود لازم يكون مضاف ومفعّل بجدول coupons قبل تفعيل هذا العنصر.
 const GIFT_CODES: ReadonlyArray<{ code: string; label: string }> = [
-  { code: "WINTER5", label: "خصم 5,000 د.ع على أي طلب" },
+  { code: "WINTER5", label: "خصم 5,000 د.ع إذا طلبك 25,000 د.ع أو أكثر" },
   { code: "WINTER10", label: "خصم 10,000 د.ع إذا طلبك 100,000 د.ع أو أكثر" },
 ];
 const GIFT_LINE = "هدية الشتاء من AQUAVO";
