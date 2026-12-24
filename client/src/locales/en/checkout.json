@@ -129,7 +129,6 @@
     "agreePrefix": "I agree to the",
     "terms": "terms and conditions",
     "agreeSuffix": "and confirm my phone number is correct",
-    "whatsappOptional": "Optional. I'd like AQUAVO to send me follow-up, replenishment reminders and related offers for this order on WhatsApp. I can ask to stop at any time.",
     "edit": "Edit details",
     "processing": "Processing...",
     "payOnline": "Continue to secure payment — {{amount}}",

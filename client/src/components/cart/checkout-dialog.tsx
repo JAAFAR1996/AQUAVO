@@ -278,6 +278,7 @@ export function CheckoutDialog({ open, onOpenChange, cartItems, cartTotal, onChe
           pointsToUse: loyaltyData.pointsToUse,
           cashbackToUse: loyaltyData.cashbackToUse,
           whatsappOptionalMarketingOptIn: whatsappMarketingOptIn,
+          whatsappConsentControl: "terms-page-v1",
         }),
       });
 
@@ -391,6 +392,7 @@ export function CheckoutDialog({ open, onOpenChange, cartItems, cartTotal, onChe
   };
 
   const handleBack = () => {
+    setAgreed(false);
     setWhatsappMarketingOptIn(false);
     setStep('info');
   };
