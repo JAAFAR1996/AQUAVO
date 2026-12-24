@@ -500,6 +500,14 @@ describe('Product Details Page', () => {
         expect(decreaseButton).toBeDisabled();
     });
 
+    it('allows the product gallery grid item to shrink with many thumbnails on narrow screens', async () => {
+        const { container } = render(<ProductDetails />, { wrapper: createWrapper() });
+        await waitFor(() => {
+            const galleryItem = container.querySelector('.grid.gap-12')?.firstElementChild;
+            expect(galleryItem).toHaveClass('min-w-0');
+        });
+    });
+
     // ---- Tablet (768px) horizontal-overflow regression ----
     // scrollWidth 970 > clientWidth 753 was caused by the main gallery/info
     // grid activating two columns at `md` (768px), before there was room for
