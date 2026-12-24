@@ -13,7 +13,7 @@ describe("checkout WhatsApp consent contract",()=>{
     expect(view).not.toContain('id="whatsapp-marketing-opt-in"');
     expect(view.match(/<Checkbox/g)).toHaveLength(1);
     for (const file of ["pages/checkout.tsx","components/cart/checkout-dialog.tsx","components/cart/checkout/confirmation-view.tsx"]) {
-      expect(read(`client/src/${file}`)).toContain('whatsappConsentControl: "terms-bundled-v1"');
+      expect(read(`client/src/${file}`)).toContain('whatsappConsentControl: "terms-page-v1"');
     }
     for (const file of ["pages/checkout.tsx","components/cart/checkout-dialog.tsx"]) {
       const source=read(`client/src/${file}`);
@@ -22,12 +22,14 @@ describe("checkout WhatsApp consent contract",()=>{
     }
   });
 
-  it("names the WhatsApp messages in the checkbox label in every language",()=>{
-    const suffix=(l:string)=>JSON.parse(read(`client/src/locales/${l}/checkout.json`)).confirm.agreeSuffix;
-    expect(suffix("ar")).toMatch(/عروض.*واتساب.*الإيقاف/);
-    expect(suffix("en")).toMatch(/offers.*WhatsApp.*stop/);
-    expect(suffix("ckb")).toMatch(/ئۆفەر.*واتساپ.*وەستاندن/);
-    for (const l of ["ar","en","ckb"]) expect(suffix(l)).toContain("AQUAVO");
+  it("describes the WhatsApp messages in the terms, not in the checkbox label",()=>{
+    const load=(l:string,f:string)=>JSON.parse(read(`client/src/locales/${l}/${f}.json`));
+    const mention={ar:/واتساب|عروض/,en:/WhatsApp|offers/i,ckb:/واتساپ|واتسئاپ|ئۆفەر/};
+    for (const l of ["ar","en","ckb"] as const) {
+      expect(load(l,"checkout").confirm.agreeSuffix).not.toMatch(mention[l]);
+      expect(load(l,"pages").terms.s67).toMatch(mention[l]);
+      expect(load(l,"pages").terms.s67).toContain("AQUAVO");
+    }
   });
 
   it("keeps WhatsApp communication terms inside the terms page",()=>{

@@ -174,7 +174,7 @@ export function ConfirmationView({
                     useCashback: false,
                     cashbackToUse: 0,
                     whatsappOptionalMarketingOptIn: whatsappMarketingOptIn,
-                    whatsappConsentControl: "terms-bundled-v1",
+                    whatsappConsentControl: "terms-page-v1",
                 }),
             });
 
@@ -401,7 +401,7 @@ export function ConfirmationView({
                     onCheckedChange={(checked) => {
                         const accepted = checked === true;
                         setAgreed(accepted);
-                        // One required checkbox covers the terms and the WhatsApp messages named in its label.
+                        // The WhatsApp messages are part of the linked terms (terms.s67), not named in this label.
                         setWhatsappMarketingOptIn(accepted);
                         if (accepted) setAgreementError(false);
                     }}

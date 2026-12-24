@@ -16,7 +16,7 @@ export const hasOptionalConsent = sql`(
       AND proof.customer_phone=public.aquavo_normalize_iraqi_phone(o.customer_phone)
       AND proof.event_type='marketing_opt_in'
       AND proof.occurred_at=o.whatsapp_marketing_opt_in_at
-      AND proof.metadata->>'control' IN ('optional-v2','terms-bundled-v1')
+      AND proof.metadata->>'control' IN ('optional-v2','terms-page-v1')
   )
   AND NOT EXISTS (
     SELECT 1 FROM public.customer_messaging_consent_events revoked
@@ -26,8 +26,8 @@ export const hasOptionalConsent = sql`(
 )`;
 
 // Which control the customer actually ticked: a separate optional checkbox, or
-// the single checkout checkbox that names the WhatsApp messages with the terms.
-export const WHATSAPP_CONSENT_CONTROLS = ["optional-v2", "terms-bundled-v1"] as const;
+// the single checkout checkbox accepting the terms page that describes the messages.
+export const WHATSAPP_CONSENT_CONTROLS = ["optional-v2", "terms-page-v1"] as const;
 export type WhatsappConsentControl = typeof WHATSAPP_CONSENT_CONTROLS[number];
 
 type Executor = { execute(query: SQL): PromiseLike<unknown> };

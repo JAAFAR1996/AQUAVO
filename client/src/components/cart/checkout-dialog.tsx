@@ -278,7 +278,7 @@ export function CheckoutDialog({ open, onOpenChange, cartItems, cartTotal, onChe
           pointsToUse: loyaltyData.pointsToUse,
           cashbackToUse: loyaltyData.cashbackToUse,
           whatsappOptionalMarketingOptIn: whatsappMarketingOptIn,
-          whatsappConsentControl: "terms-bundled-v1",
+          whatsappConsentControl: "terms-page-v1",
         }),
       });
 

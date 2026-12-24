@@ -34,10 +34,10 @@ it("requires optional order proof, preserves STOP and counts final outcomes once
     await capture("a");
     await capture("a");
     await capture("b");
-    await db.transaction(tx => captureOptionalConsent(tx,"bundled","terms-bundled-v1"));
+    await db.transaction(tx => captureOptionalConsent(tx,"bundled","terms-page-v1"));
     expect(await eligible("bundled")).toBe(true);
     expect((await pg.query("SELECT metadata->>'control' c FROM customer_messaging_consent_events WHERE order_id IN ('a','bundled') ORDER BY order_id")).rows)
-      .toEqual([{c:"optional-v2"},{c:"terms-bundled-v1"}]);
+      .toEqual([{c:"optional-v2"},{c:"terms-page-v1"}]);
     await capture("test");
     await capture("rejected");
     expect(await eligible("a")).toBe(true);
