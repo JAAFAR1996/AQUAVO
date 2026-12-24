@@ -194,7 +194,6 @@ export default function CheckoutPage() {
   }, [isCartReady, cartItems.length, cartTotal, testMode]);
 
   const [agreed, setAgreed] = useState(false);
-  const [whatsappMarketingOptIn, setWhatsappMarketingOptIn] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formErrorSummary, setFormErrorSummary] = useState("");
   const [couponCode, setCouponCode] = useState("");
@@ -360,7 +359,6 @@ export default function CheckoutPage() {
     }
     if (cartCommerciallyChanged(cartItems, latestCart)) {
       setAgreed(false);
-      setWhatsappMarketingOptIn(false);
       resetCommercialAdjustments();
       toast({
         title: t("errors.cartChangedTitle"),
@@ -388,7 +386,6 @@ export default function CheckoutPage() {
         items: checkoutItems.map(({ productId, variantId, quantity }) => ({ productId, variantId, quantity })),
         couponCode: testMode ? null : appliedCoupon?.code ?? null,
         cashbackToUse: testMode ? 0 : loyaltyData.cashbackToUse,
-        whatsappMarketingOptIn: testMode ? false : whatsappMarketingOptIn,
         testMode,
       });
       const idempotencyKey = getOrderIdempotencyKey(cartSignature);
@@ -417,8 +414,6 @@ export default function CheckoutPage() {
           useCashback: testMode ? false : loyaltyData.useCashback,
           pointsToUse: testMode ? 0 : loyaltyData.pointsToUse,
           cashbackToUse: testMode ? 0 : loyaltyData.cashbackToUse,
-          whatsappOptionalMarketingOptIn: testMode ? false : whatsappMarketingOptIn,
-          whatsappConsentControl: "terms-page-v1",
           ...(testMode ? { notifyTelegram: true } : {}),
         }),
       });
@@ -560,8 +555,6 @@ export default function CheckoutPage() {
   };
 
   const handleBack = () => {
-    setAgreed(false);
-    setWhatsappMarketingOptIn(false);
     setStep("info");
     window.scrollTo(0, 0);
   };
@@ -773,8 +766,6 @@ export default function CheckoutPage() {
               couponDiscount={couponDiscount}
               loyaltyData={loyaltyData}
               isLoggedIn={!!user}
-              whatsappMarketingOptIn={whatsappMarketingOptIn}
-              setWhatsappMarketingOptIn={setWhatsappMarketingOptIn}
             />
           </div>
         )}

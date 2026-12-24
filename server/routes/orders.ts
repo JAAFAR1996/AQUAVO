@@ -26,7 +26,6 @@ import { persistCheckoutSession } from "../services/authenticated-session.js";
 import { apiMessage } from "../i18n/messages.js";
 import { payments } from "../../shared/schema.js";
 import { recordCheckoutWhatsAppMarketingOptIn } from "../services/whatsapp-lifecycle.js";
-import { WHATSAPP_CONSENT_CONTROLS } from "../services/whatsapp-optional-consent.js";
 
 const referralStorage = new ReferralStorage();
 
@@ -89,7 +88,6 @@ export const createOrderSchema = z.object({
     attribution: orderAttributionSchema.optional(),
     // Ignore older clients that implicitly set whatsappMarketingOptIn with the terms.
     whatsappOptionalMarketingOptIn: z.boolean().optional().default(false),
-    whatsappConsentControl: z.enum(WHATSAPP_CONSENT_CONTROLS).optional().default("optional-v2"),
 });
 
 const idempotencyKeySchema = z.string().uuid();
@@ -209,7 +207,7 @@ export function createOrderRouter(): RouterType {
                 return;
             }
 
-            const { items, customerInfo, couponCode, useCashback, cashbackToUse, clientSessionId, attribution, whatsappOptionalMarketingOptIn: whatsappMarketingOptIn, whatsappConsentControl } = validationResult.data;
+            const { items, customerInfo, couponCode, useCashback, cashbackToUse, clientSessionId, attribution, whatsappOptionalMarketingOptIn: whatsappMarketingOptIn } = validationResult.data;
             const analyticsSessionId =
                 clientSessionId && CLIENT_VIEW_SESSION_ID.test(clientSessionId)
                     ? clientSessionId
@@ -269,7 +267,6 @@ export function createOrderRouter(): RouterType {
                         : undefined,
                     attribution,
                     whatsappMarketingOptIn,
-                    whatsappConsentControl,
                     ownerSessionId: req.sessionID,
                     requestHash,
                 },

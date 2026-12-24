@@ -20,7 +20,7 @@ it("requires optional order proof, preserves STOP and counts final outcomes once
       CREATE TABLE customer_message_jobs(order_id text, job_type text, status text, provider_status text);
       CREATE TABLE customer_lifecycle_jobs(order_id text, channel text, status text, provider_status text);
       INSERT INTO orders(id,customer_phone,source) VALUES
-        ('a','one','website'),('bundled','one','website'),('b','one','whatsapp'),('legacy','one','website'),('test','one','website'),
+        ('a','one','website'),('b','one','whatsapp'),('legacy','one','website'),('test','one','website'),
         ('after','one','website'),('rejected','two','website'),('failed-proof','three','website');
       UPDATE orders SET is_test=true WHERE id='test';
       UPDATE orders SET whatsapp_marketing_opt_in=false WHERE id='rejected';
@@ -34,10 +34,6 @@ it("requires optional order proof, preserves STOP and counts final outcomes once
     await capture("a");
     await capture("a");
     await capture("b");
-    await db.transaction(tx => captureOptionalConsent(tx,"bundled","terms-page-v1"));
-    expect(await eligible("bundled")).toBe(true);
-    expect((await pg.query("SELECT metadata->>'control' c FROM customer_messaging_consent_events WHERE order_id IN ('a','bundled') ORDER BY order_id")).rows)
-      .toEqual([{c:"optional-v2"},{c:"terms-page-v1"}]);
     await capture("test");
     await capture("rejected");
     expect(await eligible("a")).toBe(true);
@@ -46,7 +42,7 @@ it("requires optional order proof, preserves STOP and counts final outcomes once
     expect(await eligible("test")).toBe(false);
     expect(await stillEligible(db,"a","different")).toBe(false);
     expect(await stillEligible(db,"rejected","two")).toBe(false);
-    expect((await pg.query("SELECT count(*)::int n FROM customer_messaging_consent_events")).rows[0]).toEqual({n:4});
+    expect((await pg.query("SELECT count(*)::int n FROM customer_messaging_consent_events")).rows[0]).toEqual({n:3});
     await pg.exec("INSERT INTO customer_profiles VALUES ('one',now())");
     expect(await eligible("a")).toBe(false);
     await pg.exec(`
