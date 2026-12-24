@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { ShippingProgress } from "@/components/cart/shipping-progress";
+import { CartSuggestions } from "@/components/cart/cart-suggestions";
 import { ScrollFadeList } from "@/components/ui/scroll-fade-list";
 import { ThemeSwitcher } from "@/components/ui/theme-switcher";
 import { LanguageSwitcher } from "@/components/ui/language-switcher";
@@ -561,6 +562,7 @@ export default function Navbar({ onOpenAssistant }: { onOpenAssistant?: () => vo
                           </li>
                           ))}
                         </ul>
+                        <CartSuggestions onNavigate={() => setIsCartOpen(false)} />
                       </ScrollFadeList>
 
                       <div className="shrink-0 border-t border-border bg-background px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4 sm:px-6">
