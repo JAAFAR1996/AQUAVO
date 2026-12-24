@@ -16,7 +16,7 @@ export const hasOptionalConsent = sql`(
       AND proof.customer_phone=public.aquavo_normalize_iraqi_phone(o.customer_phone)
       AND proof.event_type='marketing_opt_in'
       AND proof.occurred_at=o.whatsapp_marketing_opt_in_at
-      AND proof.metadata->>'control'='optional-v2'
+      AND proof.metadata->>'control' IN ('optional-v2','terms-bundled-v1')
   )
   AND NOT EXISTS (
     SELECT 1 FROM public.customer_messaging_consent_events revoked
@@ -25,12 +25,21 @@ export const hasOptionalConsent = sql`(
   )
 )`;
 
+// Which control the customer actually ticked: a separate optional checkbox, or
+// the single checkout checkbox that names the WhatsApp messages with the terms.
+export const WHATSAPP_CONSENT_CONTROLS = ["optional-v2", "terms-bundled-v1"] as const;
+export type WhatsappConsentControl = typeof WHATSAPP_CONSENT_CONTROLS[number];
+
 type Executor = { execute(query: SQL): PromiseLike<unknown> };
 type Savepoint = { transaction<T>(run: (tx: Executor) => Promise<T>): Promise<T> };
 
 // Only invoked inside the fresh INSERT path. Never called on replay or repair.
 // Saving a consent must not make a sale depend on CRM availability.
-export async function captureOptionalConsent(tx: Savepoint, orderId: string) {
+export async function captureOptionalConsent(
+  tx: Savepoint,
+  orderId: string,
+  control: WhatsappConsentControl = "optional-v2",
+) {
   try {
     await tx.transaction(async sp => {
       await sp.execute(sql`
@@ -39,7 +48,7 @@ export async function captureOptionalConsent(tx: Savepoint, orderId: string) {
         SELECT public.aquavo_normalize_iraqi_phone(o.customer_phone), o.id, 'marketing_opt_in',
           CASE WHEN o.source='whatsapp' THEN 'whatsapp' ELSE 'checkout' END,
           'order:' || o.id,
-          jsonb_build_object('channel','whatsapp','control','optional-v2',
+          jsonb_build_object('channel','whatsapp','control',${control}::text,
             'purpose','delivery_care_and_replenishment'), o.whatsapp_marketing_opt_in_at
         FROM public.orders o
         LEFT JOIN public.customer_profiles cp

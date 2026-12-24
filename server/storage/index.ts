@@ -69,6 +69,7 @@ export interface IStorage {
             viewSessionId?: string;
             attribution?: Record<string, string>;
             whatsappMarketingOptIn?: boolean;
+            whatsappConsentControl?: import("../services/whatsapp-optional-consent.js").WhatsappConsentControl;
         },
     ): Promise<Order>;
     seedProductsIfNeeded(): Promise<void>;

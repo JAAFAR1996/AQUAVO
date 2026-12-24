@@ -1,4 +1,4 @@
-import { captureOptionalConsent } from "./whatsapp-optional-consent.js";
+import { captureOptionalConsent, type WhatsappConsentControl } from "./whatsapp-optional-consent.js";
 import { isVariantPurchasable } from "../../shared/variant-commerce.js";
 import { randomBytes, randomUUID } from "node:crypto";
 import { assertCheckoutReplay, checkoutRequestHash, normalizeCheckoutLines, sessionHash } from "./checkout-security.js";
@@ -53,6 +53,7 @@ export interface OnlineCheckoutInput {
   ownerSessionId?: string;
   attribution?: Record<string, string>;
   whatsappMarketingOptIn?: boolean;
+  whatsappConsentControl?: WhatsappConsentControl;
   customerInfo: {
     name: string;
     phone: string;
@@ -499,7 +500,7 @@ export async function prepareOnlineOrder(input: OnlineCheckoutInput): Promise<Pr
             ? new Date(input.attribution.first_touch_captured_at)
             : undefined,
         } as any).returning();
-        if (input.whatsappMarketingOptIn === true) await captureOptionalConsent(tx, order.id);
+        if (input.whatsappMarketingOptIn === true) await captureOptionalConsent(tx, order.id, input.whatsappConsentControl);
 
         const [payment] = await tx.insert(payments).values({
           orderId: order.id,

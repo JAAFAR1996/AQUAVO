@@ -418,6 +418,7 @@ export default function CheckoutPage() {
           pointsToUse: testMode ? 0 : loyaltyData.pointsToUse,
           cashbackToUse: testMode ? 0 : loyaltyData.cashbackToUse,
           whatsappOptionalMarketingOptIn: testMode ? false : whatsappMarketingOptIn,
+          whatsappConsentControl: "terms-bundled-v1",
           ...(testMode ? { notifyTelegram: true } : {}),
         }),
       });
@@ -559,6 +560,7 @@ export default function CheckoutPage() {
   };
 
   const handleBack = () => {
+    setAgreed(false);
     setWhatsappMarketingOptIn(false);
     setStep("info");
     window.scrollTo(0, 0);

@@ -5,28 +5,29 @@ import { resolve } from "node:path";
 const read=(path:string)=>readFileSync(resolve(process.cwd(),path),"utf8");
 
 describe("checkout WhatsApp consent contract",()=>{
-  it("keeps optional WhatsApp consent independent from the required terms",()=>{
+  it("uses one required checkbox for the terms and the WhatsApp messages",()=>{
     const view=read("client/src/components/cart/checkout/confirmation-view.tsx");
     expect(view).toContain('id="agree"');
     expect(view).toContain("setAgreed(accepted)");
-    expect(view).not.toContain("setWhatsappMarketingOptIn(accepted)");
-    expect(view).toContain('id="whatsapp-marketing-opt-in"');
-    expect(view).toContain("setWhatsappMarketingOptIn(value === true)");
+    expect(view).toContain("setWhatsappMarketingOptIn(accepted)");
+    expect(view).not.toContain('id="whatsapp-marketing-opt-in"');
+    expect(view.match(/<Checkbox/g)).toHaveLength(1);
+    for (const file of ["pages/checkout.tsx","components/cart/checkout-dialog.tsx","components/cart/checkout/confirmation-view.tsx"]) {
+      expect(read(`client/src/${file}`)).toContain('whatsappConsentControl: "terms-bundled-v1"');
+    }
+    for (const file of ["pages/checkout.tsx","components/cart/checkout-dialog.tsx"]) {
+      const source=read(`client/src/${file}`);
+      expect(source).toContain("const [agreed, setAgreed] = useState(false)");
+      expect(source).toMatch(/const handleBack = \(\) => \{\s+setAgreed\(false\);\s+setWhatsappMarketingOptIn\(false\);/);
+    }
   });
 
-  it("shows a separate translated opt-in in every supported language",()=>{
-    const view=read("client/src/components/cart/checkout/confirmation-view.tsx");
-    const ar=read("client/src/locales/ar/checkout.json");
-    const en=read("client/src/locales/en/checkout.json");
-    const ckb=read("client/src/locales/ckb/checkout.json");
-    expect(ar).toContain("الشروط والأحكام");
-    expect(en).toContain("terms");
-    expect(JSON.parse(ar).confirm.agreeSuffix).not.toMatch(/واتساب|العروض/);
-    expect(JSON.parse(en).confirm.agreeSuffix).not.toMatch(/WhatsApp|offers/i);
-    expect(JSON.parse(ckb).confirm.agreeSuffix).not.toMatch(/واتسئاپ|پێشنیار/);
-    expect(ckb).toContain("AQUAVO");
-    for (const locale of [ar,en,ckb]) expect(JSON.parse(locale).confirm.whatsappOptional).toContain("AQUAVO");
-    expect(view).toContain('t("confirm.whatsappOptional")');
+  it("names the WhatsApp messages in the checkbox label in every language",()=>{
+    const suffix=(l:string)=>JSON.parse(read(`client/src/locales/${l}/checkout.json`)).confirm.agreeSuffix;
+    expect(suffix("ar")).toMatch(/عروض.*واتساب.*الإيقاف/);
+    expect(suffix("en")).toMatch(/offers.*WhatsApp.*stop/);
+    expect(suffix("ckb")).toMatch(/ئۆفەر.*واتساپ.*وەستاندن/);
+    for (const l of ["ar","en","ckb"]) expect(suffix(l)).toContain("AQUAVO");
   });
 
   it("keeps WhatsApp communication terms inside the terms page",()=>{

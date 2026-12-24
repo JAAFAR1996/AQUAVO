@@ -414,6 +414,36 @@ describe('Variant display and checkout flow', () => {
     expect(screen.getByText('الخيار: 1.7 متر')).toBeInTheDocument();
   });
 
+  it('uses one checkbox that sets the terms and the WhatsApp agreement together', () => {
+    const setAgreed = vi.fn();
+    const setWhatsappMarketingOptIn = vi.fn();
+    render(
+      <ConfirmationView
+        customerInfo={{ name: 'أحمد', phone: '07801234567', governorate: 'baghdad', address: 'المنصور', notes: '' }}
+        cartItems={[buildVariantItem({ variantLabel: '1.7 متر', price: 32000 })] as never}
+        cartTotal={32000}
+        deliveryFee={5000}
+        grandTotal={37000}
+        isFreeShipping={false}
+        getDeliveryEstimate={() => 'خلال 24 ساعة'}
+        agreed={false}
+        setAgreed={setAgreed}
+        isSubmitting={false}
+        handleBack={vi.fn()}
+        handleConfirmOrder={vi.fn()}
+        whatsappMarketingOptIn={false}
+        setWhatsappMarketingOptIn={setWhatsappMarketingOptIn}
+      />
+    );
+
+    const boxes = screen.getAllByRole('checkbox');
+    expect(boxes).toHaveLength(1);
+    expect(boxes[0]).not.toBeChecked();
+    boxes[0].click();
+    expect(setAgreed).toHaveBeenCalledWith(true);
+    expect(setWhatsappMarketingOptIn).toHaveBeenCalledWith(true);
+  });
+
   it('should show the selected variant label in the invoice dialog', () => {
     render(
       <InvoiceDialog
