@@ -451,7 +451,7 @@ async function suppressLifecycleJob(jobId: string, reason: string): Promise<void
            last_error_code=${reason.slice(0,120)},
            last_error_at=clock_timestamp(),
            metadata=metadata || jsonb_build_object(
-             'suppressReason',${reason.slice(0,120)},
+             'suppressReason',${reason.slice(0,120)}::text,
              'suppressedAt',clock_timestamp()
            ),
            updated_at=clock_timestamp()
@@ -534,7 +534,7 @@ async function deferLifecycleJobForFrequencyCap(job: ClaimedLifecycleJob, nextAl
            metadata=metadata || jsonb_build_object(
              'deferReason','marketing_frequency_cap_30d',
              'deferredAt',clock_timestamp(),
-             'nextAllowedAt',${nextAllowedAt}
+             'nextAllowedAt',${nextAllowedAt}::timestamptz
            ),
            updated_at=clock_timestamp()
      WHERE id=${job.id}
@@ -1096,25 +1096,25 @@ export async function handleLifecycleReply(event: LifecycleReplyEvent): Promise<
              CASE
                WHEN metadata->'reply' IS NULL THEN
                  jsonb_build_object(
-                   'inbound_message_id',${event.inboundMessageId},
-                   'choice',${choice},
-                   'received_at',${event.receivedAt},
-                   'latest_choice',${choice},
-                   'latest_choice_at',${event.receivedAt},
+                   'inbound_message_id',${event.inboundMessageId}::text,
+                   'choice',${choice}::text,
+                   'received_at',${event.receivedAt}::timestamptz,
+                   'latest_choice',${choice}::text,
+                   'latest_choice_at',${event.receivedAt}::timestamptz,
                    'subsequent_choices','[]'::jsonb
                  )
                ELSE
                  metadata->'reply'
                  || jsonb_build_object(
-                      'latest_choice',${choice},
-                      'latest_choice_at',${event.receivedAt},
+                      'latest_choice',${choice}::text,
+                      'latest_choice_at',${event.receivedAt}::timestamptz,
                       'subsequent_choices',
                         COALESCE(metadata->'reply'->'subsequent_choices','[]'::jsonb)
                         || jsonb_build_array(
                              jsonb_build_object(
-                               'inbound_message_id',${event.inboundMessageId},
-                               'choice',${choice},
-                               'received_at',${event.receivedAt}
+                               'inbound_message_id',${event.inboundMessageId}::text,
+                               'choice',${choice}::text,
+                               'received_at',${event.receivedAt}::timestamptz
                              )
                            )
                     )

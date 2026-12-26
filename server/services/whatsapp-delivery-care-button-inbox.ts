@@ -150,15 +150,15 @@ export async function recordSubsequentDeliveryCareChoice(
              '{delivery_care_reply}',
              COALESCE(job.metadata->'delivery_care_reply', '{}'::jsonb)
              || jsonb_build_object(
-                  'latest_choice', ${choice},
-                  'latest_choice_at', ${event.receivedAt},
+                  'latest_choice', ${choice}::text,
+                  'latest_choice_at', ${event.receivedAt}::timestamptz,
                   'subsequent_choices',
                     COALESCE(job.metadata->'delivery_care_reply'->'subsequent_choices', '[]'::jsonb)
                     || jsonb_build_array(
                          jsonb_build_object(
-                           'inbound_message_id', ${event.inboundMessageId},
-                           'choice', ${choice},
-                           'received_at', ${event.receivedAt}
+                           'inbound_message_id', ${event.inboundMessageId}::text,
+                           'choice', ${choice}::text,
+                           'received_at', ${event.receivedAt}::timestamptz
                          )
                        )
                 ),

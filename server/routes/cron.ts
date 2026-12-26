@@ -4,6 +4,7 @@ import { aiMonitor } from "../services/ai-monitor.js";
 import { getDb } from "../db.js";
 import { runAutomaticPeriodClose } from "../services/accounting-auto-close-v2.js";
 import { runDueDeliveryCareJobs } from "../services/customer-messaging.js";
+import { runDueOrderUpdates } from "../services/customer-order-updates.js";
 import { cleanupDeliveryCareButtonInbox } from "../services/whatsapp-delivery-care-button-inbox.js";
 import { runResilientDeliveryCareAutoReplyRecovery } from "../services/whatsapp-delivery-care-recovery.js";
 import { cleanupWhatsAppProviderStatusEvents } from "../services/whatsapp-provider-status.js";
@@ -283,6 +284,14 @@ router.get("/customer-messaging", async (_req: Request, res: Response) => {
   try {
     const result = await runDueDeliveryCareJobs(5);
 
+    let orderUpdates: Awaited<ReturnType<typeof runDueOrderUpdates>> | null = null;
+    let orderUpdatesFailed = false;
+    try {
+      orderUpdates = await runDueOrderUpdates(5);
+    } catch {
+      orderUpdatesFailed = true;
+    }
+
     let lifecycle: Awaited<ReturnType<typeof runDueLifecycleWhatsAppJobs>> | null = null;
     let lifecycleFailed = false;
     try {
@@ -361,6 +370,8 @@ router.get("/customer-messaging", async (_req: Request, res: Response) => {
         status: success ? "completed" : "payment_maintenance_failed",
         source: schedulerSource,
         ...result,
+        orderUpdates,
+        orderUpdatesFailed,
         lifecycle,
         lifecycleFailed,
         lifecycleRepliesReconciled,

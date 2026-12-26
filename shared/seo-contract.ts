@@ -201,6 +201,7 @@ export function isNoindexPath(pathname: string): boolean {
     clean.startsWith("/admin") ||
     clean.startsWith("/api/") ||
     clean.startsWith("/order-confirmation/") ||
-    clean.startsWith("/invoice/")
+    clean.startsWith("/invoice/") ||
+    clean.startsWith("/order-tracking/")
   );
 }

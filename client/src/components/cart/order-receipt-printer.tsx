@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { CheckCircle2, LoaderCircle, RotateCcw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { LOCALES, type Locale } from "@shared/i18n/locales";
+import { RECEIPT_STRINGS } from "@shared/receipt-strings";
 import { formatLocalizedPrice } from "@/i18n/format";
 import { formatIQD } from "@/lib/utils";
 import { PRINTER_FEED_DURATION, PRINTER_FEED_TIMES, playReceiptPrinterSound } from "@/lib/receipt-printer-audio";
@@ -32,24 +33,18 @@ type PrinterStage = "idle" | "processing" | "printing" | "complete";
 
 const strings = {
   ar: {
-    receipt: "إيصال الطلب", confirmed: "تم تسجيل الطلب", number: "رقم الطلب",
-    items: "المنتجات", subtotal: "المجموع الفرعي", delivery: "التوصيل",
-    discount: "الخصم", total: "الإجمالي", payment: "طريقة الدفع / الحالة",
-    thanks: "شكرا لتسوقك من AQUAVO", processing: "جاري تجهيز الإيصال",
+    ...RECEIPT_STRINGS.ar,
+    receipt: "إيصال الطلب", confirmed: "تم تسجيل الطلب", processing: "جاري تجهيز الإيصال",
     printing: "جاري طباعة الإيصال", complete: "الإيصال جاهز", store: "المتجر", replay: "إعادة عرض الحركة", soundUnavailable: "تعذر تشغيل صوت الطابعة. تأكد من اتصال الإنترنت والصوت بالجهاز وجرب إعادة الحركة.",
   },
   en: {
-    receipt: "Order receipt", confirmed: "Order received", number: "Order number",
-    items: "Items", subtotal: "Subtotal", delivery: "Delivery",
-    discount: "Discount", total: "Total", payment: "Payment method / status",
-    thanks: "Thank you for shopping with AQUAVO", processing: "Preparing receipt",
+    ...RECEIPT_STRINGS.en,
+    receipt: "Order receipt", confirmed: "Order received", processing: "Preparing receipt",
     printing: "Printing your receipt", complete: "Receipt ready", store: "Shop", replay: "Replay", soundUnavailable: "Printer audio could not start. Check your connection and device volume, then replay.",
   },
   ckb: {
-    receipt: "پسووڵەی داواکاری", confirmed: "داواکارییەکەت تۆمار کرا", number: "ژمارەی داواکاری",
-    items: "بەرهەمەکان", subtotal: "کۆی سەرەتایی", delivery: "گەیاندن",
-    discount: "داشکاندن", total: "کۆی گشتی", payment: "شێواز / دۆخی پارەدان",
-    thanks: "سوپاس بۆ کڕین لە AQUAVO", processing: "ئامادەکردنی پسووڵە",
+    ...RECEIPT_STRINGS.ckb,
+    receipt: "پسووڵەی داواکاری", confirmed: "داواکارییەکەت تۆمار کرا", processing: "ئامادەکردنی پسووڵە",
     printing: "چاپکردنی پسووڵە", complete: "پسووڵە ئامادەیە", store: "فرۆشگا", replay: "دووبارە پیشاندان", soundUnavailable: "دەنگی چاپکەرەکە کار نەکرد. پەیوەندی ئینتەرنێت و دەنگی ئامێرەکەت بپشکنە و دووبارە هەوڵ بدە.",
   },
 } as const;
