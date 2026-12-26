@@ -296,6 +296,7 @@ export default function Register() {
                                                     name="confirmPassword"
                                                     type={showPassword ? "text" : "password"}
                                                     placeholder="••••••"
+                                                    className="pl-14"
                                                     value={formData.confirmPassword}
                                                     onChange={handleChange}
                                                     required
@@ -304,7 +305,7 @@ export default function Register() {
                                                 <button
                                                     type="button"
                                                     onClick={() => setShowPassword(!showPassword)}
-                                                    className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                                                    className="absolute left-1 top-1/2 grid -translate-y-1/2 place-items-center text-muted-foreground hover:text-foreground"
                                                 >
                                                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                                                 </button>

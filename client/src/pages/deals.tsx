@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { documentDir } from "@/i18n/document-locale";
 import { useQuery } from "@tanstack/react-query";
 import { fetchProducts } from "@/lib/api";
 import { MetaTags } from "@/components/seo/meta-tags";
@@ -63,7 +64,7 @@ export default function Deals() {
         description={t("deals.s4")}
         keywords={[t("deals.s5"), t("deals.s6"), t("deals.s7"), t("deals.s8")]}
       />
-      <main id="main-content" className="flex-1 container mx-auto px-4 py-12" dir="rtl">
+      <main id="main-content" className="flex-1 container mx-auto px-4 py-12" dir={documentDir()}>
         {/* Hero Section */}
         <div className="mb-12 text-center relative overflow-hidden rounded-3xl bg-gradient-to-br from-orange-500 via-pink-500 to-rose-500 p-12 text-white shadow-2xl">
           <div className="absolute inset-0 bg-grid-white/5 [mask-image:radial-gradient(white,transparent_85%)]" />

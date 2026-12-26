@@ -267,7 +267,7 @@ export default function GuideTemperatureGuide() {
           background: #060812;
           color: #E2E8F0;
           font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-          direction: rtl;
+          
         }
         .tmp-bar {
           position: sticky; top: 0; z-index: 50;
@@ -335,7 +335,7 @@ export default function GuideTemperatureGuide() {
         /* Titles */
         .tmp-title {
           font-size: 1.3rem; font-weight: 800; color: #E2E8F0;
-          margin: 0 0 1rem; border-right: 3px solid #FB923C; padding-right: 0.75rem;
+          margin: 0 0 1rem; border-inline-start: 3px solid #FB923C; padding-inline-start: 0.75rem;
         }
 
         /* Zones */
@@ -354,8 +354,8 @@ export default function GuideTemperatureGuide() {
         .tmp-zone-hot .tmp-zone-range { color: #FCA5A5; }
         .tmp-zone-name { font-size: 0.78rem; font-weight: 600; margin-bottom: 0.75rem; color: #94A3B8; }
         .tmp-zone-ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.3rem; }
-        .tmp-zone-ul li { font-size: 0.82rem; color: #64748B; padding-right: 0.75rem; position: relative; line-height: 1.5; }
-        .tmp-zone-ul li::before { content: '–'; position: absolute; right: 0; }
+        .tmp-zone-ul li { font-size: 0.82rem; color: #64748B; padding-inline-start: 0.75rem; position: relative; line-height: 1.5; }
+        .tmp-zone-ul li::before { content: '–'; position: absolute; inset-inline-start:0; }
 
         /* Fish table */
         .tmp-fish-table { display: flex; flex-direction: column; border-radius: 10px; overflow: hidden; border: 1px solid rgba(251,146,60,0.12); }
@@ -408,8 +408,8 @@ export default function GuideTemperatureGuide() {
         .tmp-iraq-warn .tmp-iraq-label { color: #F87171; }
         .tmp-iraq-safe .tmp-iraq-label { color: #86EFAC; }
         .tmp-iraq-ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.35rem; }
-        .tmp-iraq-ul li { font-size: 0.82rem; color: #94A3B8; padding-right: 0.75rem; position: relative; line-height: 1.5; }
-        .tmp-iraq-ul li::before { content: '–'; position: absolute; right: 0; color: rgba(255,255,255,0.2); }
+        .tmp-iraq-ul li { font-size: 0.82rem; color: #94A3B8; padding-inline-start: 0.75rem; position: relative; line-height: 1.5; }
+        .tmp-iraq-ul li::before { content: '–'; position: absolute; inset-inline-start:0; color: rgba(255,255,255,0.2); }
         .tmp-cooling-list { display: flex; flex-direction: column; gap: 0.9rem; margin-bottom: 1rem; }
         .tmp-cooling-title { font-size: 0.8rem; font-weight: 700; color: #CBD5E1; margin-bottom: 0.5rem; letter-spacing: 0.3px; }
         .tmp-cooling-item { display: flex; gap: 0.9rem; align-items: flex-start; padding: 0.9rem; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); border-radius: 10px; }
@@ -417,7 +417,7 @@ export default function GuideTemperatureGuide() {
         .tmp-cooling-item strong { display: block; font-size: 0.9rem; color: #E2E8F0; margin-bottom: 0.2rem; }
         .tmp-cooling-item p { font-size: 0.82rem; color: #64748B; margin: 0 0 0.35rem; line-height: 1.6; }
         .tmp-cooling-warn { font-size: 0.78rem; color: #FDE68A; background: rgba(245,158,11,0.06); border: 1px solid rgba(245,158,11,0.15); border-radius: 6px; padding: 0.4rem 0.65rem; line-height: 1.5; }
-        .tmp-iraq-note { background: rgba(251,146,60,0.06); border-right: 3px solid rgba(251,146,60,0.4); border-radius: 0 8px 8px 0; padding: 0.75rem 1rem; font-size: 0.83rem; color: #FDBA74; line-height: 1.6; }
+        .tmp-iraq-note { background: rgba(251,146,60,0.06); border-inline-start: 3px solid rgba(251,146,60,0.4); border-radius: 0 8px 8px 0; padding: 0.75rem 1rem; font-size: 0.83rem; color: #FDBA74; line-height: 1.6; }
       `}</style>
 
     </div>

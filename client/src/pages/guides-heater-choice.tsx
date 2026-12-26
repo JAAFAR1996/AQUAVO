@@ -197,7 +197,7 @@ export default function GuideHeaterChoice() {
           background: #0A0608;
           color: #E2E8F0;
           font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-          direction: rtl;
+          
         }
         .htr-bar {
           position: sticky; top: 0; z-index: 50;
@@ -270,7 +270,7 @@ export default function GuideHeaterChoice() {
         /* Titles */
         .htr-title {
           font-size: 1.25rem; font-weight: 800; color: #E2E8F0;
-          margin: 0 0 1rem; border-right: 3px solid #FB7185; padding-right: 0.75rem;
+          margin: 0 0 1rem; border-inline-start: 3px solid #FB7185; padding-inline-start: 0.75rem;
         }
         .htr-body { font-size: 0.92rem; color: #94A3B8; line-height: 1.75; margin: 0 0 1rem; }
         .htr-hl { color: #FB7185; }
@@ -349,9 +349,9 @@ export default function GuideHeaterChoice() {
         .htr-tc-label-bad  { color: #F87171; }
         .htr-tc-label-good { color: #86EFAC; }
         .htr-tc-ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.35rem; }
-        .htr-tc-ul li { font-size: 0.82rem; color: #94A3B8; padding-right: 0.7rem; position: relative; line-height: 1.5; }
-        .htr-tc-bad .htr-tc-ul li::before  { content: '–'; position: absolute; right: 0; color: rgba(239,68,68,0.4); }
-        .htr-tc-good .htr-tc-ul li::before { content: '–'; position: absolute; right: 0; color: rgba(34,197,94,0.4); }
+        .htr-tc-ul li { font-size: 0.82rem; color: #94A3B8; padding-inline-start: 0.7rem; position: relative; line-height: 1.5; }
+        .htr-tc-bad .htr-tc-ul li::before  { content: '–'; position: absolute; inset-inline-start:0; color: rgba(239,68,68,0.4); }
+        .htr-tc-good .htr-tc-ul li::before { content: '–'; position: absolute; inset-inline-start:0; color: rgba(34,197,94,0.4); }
       `}</style>
 
     </div>

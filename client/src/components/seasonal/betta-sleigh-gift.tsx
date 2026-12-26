@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useLocale } from "@/i18n/locale-context";
 
 /**
  * هدية الشتاء — سمكة فايتر بعربة تسحبها شرمبات تطير بصفحة المنتجات.
@@ -11,12 +12,48 @@ import { createPortal } from "react-dom";
  */
 
 // الكود لازم يكون مضاف ومفعّل بجدول coupons قبل تفعيل هذا العنصر.
-const GIFT_CODES: ReadonlyArray<{ code: string; label: string }> = [
-  { code: "WINTER5", label: "خصم 5,000 د.ع إذا طلبك 25,000 د.ع أو أكثر" },
-  { code: "WINTER10", label: "خصم 10,000 د.ع إذا طلبك 100,000 د.ع أو أكثر" },
-];
-const GIFT_LINE = "هدية الشتاء من AQUAVO";
-const GIFT_TERMS = "طبّق الكود بالسلة · صالح لغاية 7 كانون الثاني";
+const GIFT_CODES = ["WINTER5", "WINTER10"] as const;
+const COPY = {
+  ar: {
+    labels: { WINTER5: "خصم 5,000 د.ع إذا طلبك 25,000 د.ع أو أكثر", WINTER10: "خصم 10,000 د.ع إذا طلبك 100,000 د.ع أو أكثر" },
+    alt: "سمكة فايتر بعربة تسحبها شرمبات — اضغط عليها لهدية",
+    tag: "اضغط على الفايتر، عنده هدية إلك",
+    open: "افتح هدية الشتاء",
+    close: "إغلاق",
+    title: "لزمت الفايتر",
+    line: "هدية الشتاء من AQUAVO",
+    copied: "انتسخ",
+    copy: "انسخ",
+    terms: "طبّق الكود بالسلة · صالح لغاية 7 كانون الثاني",
+    done: "كمّل التسوق",
+  },
+  ckb: {
+    labels: { WINTER5: "داشکاندنی 5,000 د.ع ئەگەر داواکارییەکەت 25,000 د.ع یان زیاتر بێت", WINTER10: "داشکاندنی 10,000 د.ع ئەگەر داواکارییەکەت 100,000 د.ع یان زیاتر بێت" },
+    alt: "ماسیی فایتەر لە گالیسکەیەکدا کە مەیگوو ڕایدەکێشن — بۆ دیاری کرتەی لێ بکە",
+    tag: "کرتە لە فایتەرەکە بکە، دیارییەکی بۆ تۆ پێیە",
+    open: "دیاریی زستان بکەرەوە",
+    close: "داخستن",
+    title: "فایتەرەکەت گرت",
+    line: "دیاریی زستان لە AQUAVO",
+    copied: "کۆپی کرا",
+    copy: "کۆپی",
+    terms: "کۆدەکە لە سەبەتەدا جێبەجێ بکە · تا 7ی کانوونی دووەم کار دەکات",
+    done: "بەردەوام بە لە کڕین",
+  },
+  en: {
+    labels: { WINTER5: "5,000 IQD off orders of 25,000 IQD or more", WINTER10: "10,000 IQD off orders of 100,000 IQD or more" },
+    alt: "A betta in a sleigh pulled by shrimp — press it for a gift",
+    tag: "Tap the betta, it has a gift for you",
+    open: "Open the winter gift",
+    close: "Close",
+    title: "You caught the betta",
+    line: "A winter gift from AQUAVO",
+    copied: "Copied",
+    copy: "Copy",
+    terms: "Apply the code in your cart · valid until 7 January",
+    done: "Keep shopping",
+  },
+} as const;
 const SEASON_START = new Date("2026-12-21T00:00:00+03:00");
 const SEASON_END = new Date("2027-01-07T23:59:59+03:00");
 
@@ -80,6 +117,8 @@ function inSeason(now: Date): boolean {
 }
 
 export function BettaSleighGift() {
+  const { locale, dir } = useLocale();
+  const copyText = COPY[locale];
   const [enabled, setEnabled] = useState(false);
   const [giftVisible, setGiftVisible] = useState(false);
   const [cardOpen, setCardOpen] = useState(false);
@@ -233,12 +272,12 @@ export function BettaSleighGift() {
 
   // البورتال للـ body ضروري: غلاف الصفحة عليه filter يخلي fixed نسبة للصفحة مو للشاشة
   return createPortal(
-    <div dir="rtl" className="pointer-events-none fixed inset-0 z-[9990] overflow-hidden">
+    <div dir={dir} className="pointer-events-none fixed inset-0 z-[9990] overflow-hidden">
       <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" />
       <img
         ref={spriteRef}
         src={SPRITE_SRC}
-        alt="سمكة فايتر بعربة تسحبها شرمبات — اضغط عليها لهدية"
+        alt={copyText.alt}
         role="button"
         tabIndex={0}
         data-track="winter_sleigh"
@@ -262,7 +301,7 @@ export function BettaSleighGift() {
         aria-hidden="true"
         className="pointer-events-none absolute left-0 top-0 whitespace-nowrap rounded-full bg-[#0B1E28] px-3 py-1 text-[13px] font-bold text-[#F6F4EF] opacity-0 transition-opacity duration-300"
       >
-        اضغط على الفايتر، عنده هدية إلك
+        {copyText.tag}
       </div>
 
       {giftVisible && !cardOpen && (
@@ -270,7 +309,7 @@ export function BettaSleighGift() {
           type="button"
           onClick={claim}
           data-track="winter_gift"
-          aria-label="افتح هدية الشتاء"
+          aria-label={copyText.open}
           className="aq-winter-gift pointer-events-auto absolute h-11 w-11 animate-in slide-in-from-top-10 duration-700"
         >
           <svg viewBox="0 0 44 44" aria-hidden="true">
@@ -294,29 +333,29 @@ export function BettaSleighGift() {
             className="relative w-full max-w-[380px] rounded-xl bg-[#F6F4EF] px-7 pb-6 pt-7 text-center font-[Cairo]"
             onClick={(e) => e.stopPropagation()}
           >
-            <button type="button" onClick={close} aria-label="إغلاق" className="absolute left-3 top-2 text-2xl text-[#6B6B6B]">
+            <button type="button" onClick={close} aria-label={copyText.close} className="absolute left-3 top-2 text-2xl text-[#6B6B6B]">
               ×
             </button>
             <h3 id="aq-gift-title" className="mb-1 mt-1 text-2xl font-bold text-[#242424]">
-              لزمت الفايتر
+              {copyText.title}
             </h3>
-            <p className="text-[15px] text-[#6B6B6B]">{GIFT_LINE}</p>
-            {GIFT_CODES.map((g) => (
-              <div key={g.code} className="mt-4">
-                <p className="mb-1 text-[14px] font-bold text-[#242424]">{g.label}</p>
+            <p className="text-[15px] text-[#6B6B6B]">{copyText.line}</p>
+            {GIFT_CODES.map((code) => (
+              <div key={code} className="mt-4">
+                <p className="mb-1 text-[14px] font-bold text-[#242424]">{copyText.labels[code]}</p>
                 <div className="flex overflow-hidden rounded-lg border-2 border-dashed border-[#0B95A8]">
                   <b dir="ltr" className="flex-1 py-2 font-[Inter] text-[20px] tracking-[0.12em] text-[#0B95A8]">
-                    {g.code}
+                    {code}
                   </b>
-                  <button type="button" onClick={() => copy(g.code)} className="bg-[#0B95A8] px-4 text-[15px] font-bold text-white">
-                    {copied === g.code ? "انتسخ" : "انسخ"}
+                  <button type="button" onClick={() => copy(code)} className="bg-[#0B95A8] px-4 text-[15px] font-bold text-white">
+                    {copied === code ? copyText.copied : copyText.copy}
                   </button>
                 </div>
               </div>
             ))}
-            <p className="mt-2 text-xs text-[#6B6B6B]">{GIFT_TERMS}</p>
+            <p className="mt-2 text-xs text-[#6B6B6B]">{copyText.terms}</p>
             <button type="button" onClick={close} className="mt-4 rounded-md bg-[#0B1E28] px-6 py-2 font-bold text-[#F6F4EF]">
-              كمّل التسوق
+              {copyText.done}
             </button>
           </div>
         </div>

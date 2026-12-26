@@ -157,7 +157,7 @@ const LOCALIZED_GUIDE_LABELS: Record<"en" | "ckb", Readonly<Record<string, strin
   },
   "ckb": {
     "/guides/5-mistakes": "هەڵەکانی دەستپێکەران لە حەوزی ماسی و چۆنیەتی خۆپاراستن لێیان",
-    "/guides/algae-control": "کۆنترۆڵکردنی ئەلگی حەوز",
+    "/guides/algae-control": "کۆنترۆڵکردنی قەوزەی حەوز",
     "/guides/aquarium-decor-stones-guide": "ڕێنمایی دیکۆر و بەردی حەوز لە عێراق",
     "/guides/aquarium-maintenance-checklist": "لیستی چاودێری حەوزی ماسی",
     "/guides/aquarium-salt": "خوێی حەوز: بەکارهێنانی دروست",
@@ -169,7 +169,7 @@ const LOCALIZED_GUIDE_LABELS: Record<"en" | "ckb", Readonly<Record<string, strin
     "/guides/feeding-table": "خشتەی خواردنی ماسییەکانی حەوز",
     "/guides/filter-choice": "چۆن فلتەری گونجاو بۆ حەوز هەڵبژێریت",
     "/guides/filter-maintenance": "چۆن فلتەری حەوز پاک بکەیتەوە",
-    "/guides/filter-media": "میدیای فلتەر و ڕیزبەندیی دروستی",
+    "/guides/filter-media": "ماددەی فلتەر و ڕیزبەندیی دروستی",
     "/guides/fish-gasping-surface": "بۆچی ماسی لە ڕووی ئاو هەناسە دەدات؟",
     "/guides/fish-hiding": "بۆچی ماسی خۆی دەشارێتەوە",
     "/guides/happy-fish-signs": "نیشانەکانی ماسی تەندروست",

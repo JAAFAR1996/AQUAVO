@@ -1,4 +1,5 @@
 import { ArrowLeft, Headphones, Mail, MessageCircle, Phone } from "lucide-react";
+import { documentDir } from "@/i18n/document-locale";
 import { Link } from "wouter";
 
 import { MetaTags } from "@/components/seo/meta-tags";
@@ -11,7 +12,7 @@ const actionClass = "mt-auto inline-flex min-h-11 w-full items-center justify-ce
 export default function Contact() {
   const { t } = useTranslation("pages");
   return (
-    <div className="flex-1 bg-background text-foreground" dir="rtl">
+    <div className="flex-1 bg-background text-foreground" dir={documentDir()}>
       <MetaTags title={t("contact.s1")} description={t("contact.s2")} />      <main id="main-content" className="mx-auto max-w-5xl px-4 pb-20 pt-28 sm:px-6 sm:pt-32">
         <header className="max-w-2xl">
           <p className="text-sm font-bold text-primary">{t("contact.s3")}</p>

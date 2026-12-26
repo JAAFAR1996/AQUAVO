@@ -53,7 +53,7 @@ describe('Order confirmation — inherits the global theme (no hard-coded dark)'
   });
 
   it('keeps RTL and keeps WhatsApp as a themed secondary action, not a forced green surface', () => {
-    expect(src).toContain('dir="rtl"');
+    expect(src).toContain('dir={documentDir()}');
     // 25a38eaa ("make order success definitive and WhatsApp optional") demoted
     // the CTA from a hard-coded green block to a theme-token secondary link, so
     // the confirmation itself stays the definitive outcome. A raw green surface

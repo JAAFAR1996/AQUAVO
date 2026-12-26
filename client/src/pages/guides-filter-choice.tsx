@@ -217,7 +217,7 @@ export default function GuideFilterChoice() {
           background: #050A12;
           color: #E2E8F0;
           font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-          direction: rtl;
+          
         }
         .fltr-bar {
           position: sticky; top: 0; z-index: 50;
@@ -286,7 +286,7 @@ export default function GuideFilterChoice() {
         /* Section */
         .fltr-title {
           font-size: 1.3rem; font-weight: 800; color: #E2E8F0;
-          margin: 0 0 0.75rem; border-right: 3px solid #06B6D4; padding-right: 0.75rem;
+          margin: 0 0 0.75rem; border-inline-start: 3px solid #06B6D4; padding-inline-start: 0.75rem;
         }
         .fltr-body { font-size: 0.92rem; color: #94A3B8; line-height: 1.75; margin: 0 0 1.25rem; }
 

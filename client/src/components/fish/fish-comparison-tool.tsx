@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { documentDir } from "@/i18n/document-locale";
 import { FishSpecies } from "@/data/freshwater-fish";
 import { useFishData } from "@/hooks/use-fish-data";
 import { Button } from "@/components/ui/button";
@@ -224,7 +225,7 @@ export function FishComparisonTool({ className }: FishComparisonToolProps) {
     return (
         <Card className={cn("", className)}>
             <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-right">
+                <CardTitle className="flex items-center gap-2 text-start">
                     <Scale className="h-5 w-5 text-primary" />
                     {t("fish-comparison-tool.s20")}
                 </CardTitle>
@@ -262,7 +263,7 @@ export function FishComparisonTool({ className }: FishComparisonToolProps) {
                             </DialogTrigger>
                             <DialogContent className="max-w-lg">
                                 <DialogHeader>
-                                    <DialogTitle className="text-right">{t("fish-comparison-tool.s22")}</DialogTitle>
+                                    <DialogTitle className="text-start">{t("fish-comparison-tool.s22")}</DialogTitle>
                                 </DialogHeader>
                                 <div className="relative mb-4">
                                     <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -270,8 +271,8 @@ export function FishComparisonTool({ className }: FishComparisonToolProps) {
                                         placeholder={t("fish-comparison-tool.s23")}
                                         value={searchQuery}
                                         onChange={(e) => setSearchQuery(e.target.value)}
-                                        className="pr-10 text-right"
-                                        dir="rtl"
+                                        className="pr-10 text-start"
+                                        dir={documentDir()}
                                     />
                                 </div>
                                 <ScrollArea className="h-[300px]">
@@ -284,7 +285,7 @@ export function FishComparisonTool({ className }: FishComparisonToolProps) {
                                                     onClick={() => !isSelected && addFish(fish)}
                                                     disabled={isSelected}
                                                     className={cn(
-                                                        "w-full flex items-center gap-3 p-3 rounded-lg transition-colors text-right",
+                                                        "w-full flex items-center gap-3 p-3 rounded-lg transition-colors text-start",
                                                         isSelected
                                                             ? "bg-muted/50 opacity-50 cursor-not-allowed"
                                                             : "hover:bg-muted"
@@ -295,7 +296,7 @@ export function FishComparisonTool({ className }: FishComparisonToolProps) {
                                                         alt={fish.arabicName}
                                                         className="w-12 h-12 rounded-lg object-contain bg-card"
                                                     />
-                                                    <div className="flex-1 text-right">
+                                                    <div className="flex-1 text-start">
                                                         <p className="font-medium">{fish.arabicName}</p>
                                                         <p className="text-sm text-muted-foreground italic">
                                                             {fish.scientificName}
@@ -325,7 +326,7 @@ export function FishComparisonTool({ className }: FishComparisonToolProps) {
                 {/* Compatibility Matrix */}
                 {selectedFish.length >= 2 && (
                     <div className="mb-6">
-                        <h4 className="font-medium mb-3 text-right">{t("fish-comparison-tool.s25")}</h4>
+                        <h4 className="font-medium mb-3 text-start">{t("fish-comparison-tool.s25")}</h4>
                         <div className="space-y-3">
                             {Array.from(compatibilityMatrix.entries()).map(([key, result]) => {
                                 const [id1, id2] = key.split("-");
@@ -354,7 +355,7 @@ export function FishComparisonTool({ className }: FishComparisonToolProps) {
                                                 <span className="font-medium text-sm">{fish2.arabicName}</span>
                                             </div>
                                         </div>
-                                        <ul className="text-sm text-muted-foreground space-y-1 text-right">
+                                        <ul className="text-sm text-muted-foreground space-y-1 text-start">
                                             {result.reasons.map((reason) => (
                                                 <li key={reason}>• {reason}</li>
                                             ))}
@@ -370,13 +371,13 @@ export function FishComparisonTool({ className }: FishComparisonToolProps) {
                 {selectedFish.length >= 1 && (
                     <>
                         <Separator className="my-6" />
-                        <h4 className="font-medium mb-4 text-right">{t("fish-comparison-tool.s26")}</h4>
+                        <h4 className="font-medium mb-4 text-start">{t("fish-comparison-tool.s26")}</h4>
                         <div className="overflow-x-auto">
                             <table role="table" className="w-full text-sm">
                                 <caption className="sr-only">{t("fish-comparison-tool.s27")}</caption>
                                 <thead>
                                     <tr className="border-b">
-                                        <th scope="col" className="text-right p-3 font-medium text-muted-foreground">{t("fish-comparison-tool.s28")}</th>
+                                        <th scope="col" className="text-start p-3 font-medium text-muted-foreground">{t("fish-comparison-tool.s28")}</th>
                                         {selectedFish.map((fish) => (
                                             <th key={fish.id} scope="col" className="p-3 text-center min-w-[120px]">
                                                 <div className="flex flex-col items-center gap-2">
@@ -393,7 +394,7 @@ export function FishComparisonTool({ className }: FishComparisonToolProps) {
                                 </thead>
                                 <tbody>
                                     <tr className="border-b">
-                                        <td className="p-3 text-right flex items-center gap-2">
+                                        <td className="p-3 text-start flex items-center gap-2">
                                             <Ruler className="h-4 w-4 text-muted-foreground" />
                                             {t("fish-comparison-tool.s29")}
                                         </td>
@@ -404,7 +405,7 @@ export function FishComparisonTool({ className }: FishComparisonToolProps) {
                                         ))}
                                     </tr>
                                     <tr className="border-b">
-                                        <td className="p-3 text-right flex items-center gap-2">
+                                        <td className="p-3 text-start flex items-center gap-2">
                                             <Thermometer className="h-4 w-4 text-muted-foreground" />
                                             {t("fish-comparison-tool.s30")}
                                         </td>
@@ -415,7 +416,7 @@ export function FishComparisonTool({ className }: FishComparisonToolProps) {
                                         ))}
                                     </tr>
                                     <tr className="border-b">
-                                        <td className="p-3 text-right flex items-center gap-2">
+                                        <td className="p-3 text-start flex items-center gap-2">
                                             <Droplets className="h-4 w-4 text-muted-foreground" />
                                             {t("fish-comparison-tool.s31")}
                                         </td>
@@ -426,7 +427,7 @@ export function FishComparisonTool({ className }: FishComparisonToolProps) {
                                         ))}
                                     </tr>
                                     <tr className="border-b">
-                                        <td className="p-3 text-right flex items-center gap-2">
+                                        <td className="p-3 text-start flex items-center gap-2">
                                             <Fish className="h-4 w-4 text-muted-foreground" />
                                             {t("fish-comparison-tool.s32")}
                                         </td>
@@ -435,7 +436,7 @@ export function FishComparisonTool({ className }: FishComparisonToolProps) {
                                         ))}
                                     </tr>
                                     <tr className="border-b">
-                                        <td className="p-3 text-right flex items-center gap-2">
+                                        <td className="p-3 text-start flex items-center gap-2">
                                             <Heart className="h-4 w-4 text-muted-foreground" />
                                             {t("fish-comparison-tool.s33")}
                                         </td>
@@ -446,7 +447,7 @@ export function FishComparisonTool({ className }: FishComparisonToolProps) {
                                         ))}
                                     </tr>
                                     <tr className="border-b">
-                                        <td className="p-3 text-right flex items-center gap-2">
+                                        <td className="p-3 text-start flex items-center gap-2">
                                             <Users className="h-4 w-4 text-muted-foreground" />
                                             {t("fish-comparison-tool.s34")}
                                         </td>
@@ -466,7 +467,7 @@ export function FishComparisonTool({ className }: FishComparisonToolProps) {
                                         ))}
                                     </tr>
                                     <tr>
-                                        <td className="p-3 text-right">{t("fish-comparison-tool.s35")}</td>
+                                        <td className="p-3 text-start">{t("fish-comparison-tool.s35")}</td>
                                         {selectedFish.map((fish) => (
                                             <td key={fish.id} className="p-3 text-center">{fish.lifespan}</td>
                                         ))}

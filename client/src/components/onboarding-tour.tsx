@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { documentDir } from "@/i18n/document-locale";
 import { Joyride, STATUS, type EventData, type Options, type Step, type Styles } from 'react-joyride';
 import { useLocation } from 'wouter';
 import { useTranslation } from "react-i18next";
@@ -29,7 +30,7 @@ export function OnboardingTour() {
                 {
                     target: 'body',
                     content: (
-                        <div className="text-right font-sans" dir="rtl">
+                        <div className="text-start font-sans" dir={documentDir()}>
                             <h2 className="text-xl font-extrabold mb-2 text-primary">{t("onboarding-tour.s1")}</h2>
                             <p className="text-muted-foreground leading-relaxed text-sm">
                                 {t("onboarding-tour.s2")}
@@ -42,7 +43,7 @@ export function OnboardingTour() {
                 {
                     target: '[data-tour="health-upload"]',
                     content: (
-                        <div className="text-right font-sans" dir="rtl">
+                        <div className="text-start font-sans" dir={documentDir()}>
                             <h3 className="font-bold mb-2 text-primary">{t("onboarding-tour.s3")}</h3>
                             <p className="text-muted-foreground leading-relaxed text-sm">
                                 {t("onboarding-tour.s4")}
@@ -53,7 +54,7 @@ export function OnboardingTour() {
                 {
                     target: '[data-tour="health-results"]',
                     content: (
-                        <div className="text-right font-sans" dir="rtl">
+                        <div className="text-start font-sans" dir={documentDir()}>
                             <h3 className="font-bold mb-2 text-primary">{t("onboarding-tour.s5")}</h3>
                             <p className="text-muted-foreground leading-relaxed text-sm">
                                 {t("onboarding-tour.s6")}
@@ -69,7 +70,7 @@ export function OnboardingTour() {
                 {
                     target: 'body',
                     content: (
-                        <div className="text-right font-sans" dir="rtl">
+                        <div className="text-start font-sans" dir={documentDir()}>
                             <h2 className="text-xl font-extrabold mb-2 text-primary">{t("onboarding-tour.s7")}</h2>
                             <p className="text-muted-foreground leading-relaxed text-sm">
                                 {t("onboarding-tour.s8")}
@@ -82,7 +83,7 @@ export function OnboardingTour() {
                 {
                     target: '[data-tour="calculators-tabs"]',
                     content: (
-                        <div className="text-right font-sans" dir="rtl">
+                        <div className="text-start font-sans" dir={documentDir()}>
                             <h3 className="font-bold mb-2 text-primary">{t("onboarding-tour.s9")}</h3>
                             <p className="text-muted-foreground leading-relaxed text-sm">
                                 {t("onboarding-tour.s10")}
@@ -93,7 +94,7 @@ export function OnboardingTour() {
                 {
                     target: '[data-tour="calculators-content"]',
                     content: (
-                        <div className="text-right font-sans" dir="rtl">
+                        <div className="text-start font-sans" dir={documentDir()}>
                             <h3 className="font-bold mb-2 text-primary">{t("onboarding-tour.s11")}</h3>
                             <p className="text-muted-foreground leading-relaxed text-sm">
                                 {t("onboarding-tour.s12")}
@@ -109,7 +110,7 @@ export function OnboardingTour() {
                 {
                     target: 'body',
                     content: (
-                        <div className="text-right font-sans" dir="rtl">
+                        <div className="text-start font-sans" dir={documentDir()}>
                             <h2 className="text-xl font-extrabold mb-2 text-primary">{t("onboarding-tour.s13")}</h2>
                             <p className="text-muted-foreground leading-relaxed text-sm">
                                 {t("onboarding-tour.s14")}
@@ -122,7 +123,7 @@ export function OnboardingTour() {
                 {
                     target: '[data-tour="gallery-upload"]',
                     content: (
-                        <div className="text-right font-sans" dir="rtl">
+                        <div className="text-start font-sans" dir={documentDir()}>
                             <h3 className="font-bold mb-2 text-primary">{t("onboarding-tour.s15")}</h3>
                             <p className="text-muted-foreground leading-relaxed text-sm">
                                 {t("onboarding-tour.s16")}
@@ -133,7 +134,7 @@ export function OnboardingTour() {
                 {
                     target: '[data-tour="gallery-grid"]',
                     content: (
-                        <div className="text-right font-sans" dir="rtl">
+                        <div className="text-start font-sans" dir={documentDir()}>
                             <h3 className="font-bold mb-2 text-primary">{t("onboarding-tour.s17")}</h3>
                             <p className="text-muted-foreground leading-relaxed text-sm">
                                 {t("onboarding-tour.s18")}
@@ -204,7 +205,7 @@ export function OnboardingTour() {
             fontFamily: 'inherit',
         },
         tooltipContainer: {
-            textAlign: 'right',
+            textAlign: 'start',
         },
         tooltipTitle: {
             margin: '0 0 10px 0',

@@ -212,7 +212,7 @@ export default function Profile() {
                                         </AvatarFallback>
                                     </Avatar>
 
-                                    <div className="flex-1 text-center md:text-right">
+                                    <div className="flex-1 text-center md:text-start">
                                         <h1 className="text-3xl font-bold mb-2">{user.fullName || t("profile.s18")}</h1>
                                         <p className="text-muted-foreground mb-3">{t("profile.s19")} {extraData.memberSince}</p>
 

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { documentDir } from "@/i18n/document-locale";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -62,7 +63,7 @@ export default function ForgotPassword() {
     };
 
     return (
-        <div className="flex-1 flex flex-col bg-gradient-to-br from-cyan-50 via-blue-50 to-teal-50 dark:from-slate-900 dark:via-slate-900 dark:to-slate-800" dir="rtl">
+        <div className="flex-1 flex flex-col bg-gradient-to-br from-cyan-50 via-blue-50 to-teal-50 dark:from-slate-900 dark:via-slate-900 dark:to-slate-800" dir={documentDir()}>
             <main id="main-content" className="flex-1 flex items-center justify-center py-12 px-4">
                 <motion.div
                     initial={{ opacity: 0, y: 20 }}

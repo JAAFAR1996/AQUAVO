@@ -116,7 +116,7 @@ export function ProfileOrders({ orders, isLoading }: ProfileOrdersProps) {
                                         {/* Order Header — Clickable */}
                                         <button
                                             onClick={() => toggleOrder(order.id)}
-                                            className="w-full flex items-center justify-between p-4 hover:bg-muted/40 transition-colors text-right"
+                                            className="w-full flex items-center justify-between p-4 hover:bg-muted/40 transition-colors text-start"
                                         >
                                             <div className="flex items-center gap-3">
                                                 <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center flex-shrink-0">

@@ -1,4 +1,5 @@
 import { Link } from "wouter";
+import { documentDir } from "@/i18n/document-locale";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -95,7 +96,7 @@ export function ProductVariantSelector({
     });
 
     return (
-        <Card className="border-primary/20 bg-gradient-to-br from-primary/5 to-transparent" dir="rtl">
+        <Card className="border-primary/20 bg-gradient-to-br from-primary/5 to-transparent" dir={documentDir()}>
             <CardHeader className="pb-3">
                 <CardTitle className="flex items-center gap-2 text-lg">
                     <Icon className="w-5 h-5 text-primary" aria-hidden="true" />

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { documentDir } from "@/i18n/document-locale";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { getClientSessionId } from "@/lib/client-session";
@@ -219,7 +220,7 @@ export function GlobalSearch({ open, onOpenChange }: GlobalSearchProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="gap-0 overflow-hidden p-0 sm:max-w-[680px]" dir="rtl">
+      <DialogContent className="gap-0 overflow-hidden p-0 sm:max-w-[680px]" dir={documentDir()}>
         <DialogTitle className="sr-only">{t("global-search.s1")}</DialogTitle>
         <DialogDescription className="sr-only">
           {t("global-search.s2")}
@@ -275,7 +276,7 @@ export function GlobalSearch({ open, onOpenChange }: GlobalSearchProps) {
                         aria-selected={isSelected}
                         onMouseEnter={() => setSelectedIndex(index)}
                         onClick={() => navigateToResult(result, index)}
-                        className={`flex min-h-16 w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-right transition-colors ${
+                        className={`flex min-h-16 w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-start transition-colors ${
                           isSelected
                             ? "border-primary/40 bg-primary/10"
                             : "border-transparent hover:border-border hover:bg-muted/60"
@@ -401,7 +402,7 @@ export function GlobalSearch({ open, onOpenChange }: GlobalSearchProps) {
                         onOpenChange(false);
                         setLocation(link.url);
                       }}
-                      className="flex min-h-12 items-center justify-between rounded-xl border border-border px-4 text-right text-sm font-medium hover:border-primary/45 hover:bg-primary/5"
+                      className="flex min-h-12 items-center justify-between rounded-xl border border-border px-4 text-start text-sm font-medium hover:border-primary/45 hover:bg-primary/5"
                     >
                       <span>{link.title}</span>
                       <ArrowLeft className="h-4 w-4 text-primary" aria-hidden="true" />

@@ -38,7 +38,7 @@ it("renders and prints a Sorani snapshot on an Arabic storefront and retains the
   fireEvent.click(screen.getByRole("button", { name: "چاپکردنی پسووڵە" }));
   expect(print).toHaveBeenCalledOnce();
   fireEvent.click(screen.getByRole("button", { name: "قبوڵکردنی داواکاری" }));
-  expect(await screen.findByRole("link", { name: /چاودێری/ })).toHaveAttribute("href", "/ckb/order-tracking");
+  expect(await screen.findByRole("link", { name: /بەدواداچوونی/ })).toHaveAttribute("href", "/ckb/order-tracking");
   expect(screen.getByRole("button", { name: "چاپکردنی پسووڵە" })).toBeInTheDocument();
   const printer = await screen.findByRole("region", { name: "پسووڵەی داواکاری" });
   expect(container.querySelectorAll("[data-aqv-receipt]")).toHaveLength(1);

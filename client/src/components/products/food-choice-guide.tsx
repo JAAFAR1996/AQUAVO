@@ -8,7 +8,7 @@ import type { Locale } from "@shared/i18n/locales";
 const labels: Record<Locale, Record<FoodFilter, string>> = {
   ar: { all: "كل الأكل ومستلزمات التغذية", betta: "بيتا (فايتر)", goldfish: "جولدفش ورانشو", "small-fish": "أسماك صغيرة مثل الجوبي والتترا", fry: "صغار الأسماك", shrimp: "روبيان الزينة", koi: "كوي", "hermit-crab": "سرطان الناسك", supplement: "غذاء تكميلي", accessories: "أدوات التغذية" },
   en: { all: "All food and feeding supplies", betta: "Betta", goldfish: "Goldfish and Ranchu", "small-fish": "Small fish such as guppies and tetras", fry: "Fry", shrimp: "Ornamental shrimp", koi: "Koi", "hermit-crab": "Hermit crabs", supplement: "Supplementary food", accessories: "Feeding accessories" },
-  ckb: { all: "هەموو خواردن و کەرەستەکانی خواردندان", betta: "بێتا (فایتەر)", goldfish: "گۆڵدفیش و ڕانچوو", "small-fish": "ماسی بچووک وەک گوپی و تێترا", fry: "بچووکەماسی", shrimp: "ڕووبیانی ڕازاوە", koi: "کۆی", "hermit-crab": "قڕژاڵی هێرمیت", supplement: "خواردنی تەواوکەر", accessories: "کەرەستەکانی خواردندان" },
+  ckb: { all: "هەموو خواردن و کەرەستەکانی خۆراکدان", betta: "بێتا (فایتەر)", goldfish: "گۆڵدفیش و ڕانچو", "small-fish": "ماسی بچووک وەک گۆپی و تێترا", fry: "بێچووە ماسی", shrimp: "مەیگووی ڕازاندنەوە", koi: "کۆی", "hermit-crab": "قڕژاڵی هێرمیت", supplement: "خواردنی تەواوکەر", accessories: "کەرەستەکانی خۆراکدان" },
 };
 
 const copy = {
@@ -37,7 +37,7 @@ const copy = {
     unknown: "دیاری نەکراوە؛ لەسەر پاکەتەکە بۆت دەسەلمێنین", floating: "لەسەر ئاو دەمێنێتەوە", sinking: "نوقم دەبێت", mixed: "لەسەر ئاو و نوقم", complete: "خواردنی تەواو بەپێی وەسفی بەرهەم", supplement: "خواردنی تەواوکەر؛ لەگەڵ خۆراکی جۆراوجۆری گونجاو بۆ جۆرەکە",
     note: "قەبارەی دانە دەبێت بۆ دەمی ماسی بگونجێت. جیاوازی قەبارەی پاکەت بە مانای یەکسانی پێکهاتە نییە.",
     help: "لەگەڵ AQUAVO لە خواردنەکە دڵنیا ببە", message: "سڵاو، دەمەوێت لە گونجاوی ئەم خواردنە بۆ جۆر و قەبارەی ماسییەکەم، قەبارەی دانە، نوقمبوون و تەواو یان تەواوکەر بوونی دڵنیا ببمەوە:",
-    alternatives: "خواردن بۆ هەمان جۆر بەراورد بکە", alternativesNote: "قەبارەی دانە، پاکەت و ڕێنمایی خواردندان بەراورد بکە؛ پێکهاتەکان لەوانەیە جیاواز بن.",
+    alternatives: "خواردن بۆ هەمان جۆر بەراورد بکە", alternativesNote: "قەبارەی دانە، پاکەت و ڕێنمایی خۆراکدان بەراورد بکە؛ پێکهاتەکان لەوانەیە جیاواز بن.",
   },
 };
 

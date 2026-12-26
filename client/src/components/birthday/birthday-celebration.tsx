@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { documentDir } from "@/i18n/document-locale";
 import { Link } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Copy, Check, Cake } from "lucide-react";
@@ -121,7 +122,7 @@ export function BirthdayCelebration() {
 
           <motion.div
             className="relative w-full max-w-md rounded-3xl border border-primary/30 bg-card dark:bg-[#0B1E28] p-8 text-center shadow-2xl shadow-primary/20"
-            dir="rtl"
+            dir={documentDir()}
             role="dialog"
             aria-modal="true"
             aria-label={tr("birthday-celebration.s1")}

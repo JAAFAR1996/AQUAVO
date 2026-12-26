@@ -882,7 +882,7 @@ export default function FishBreedingCalculator() {
           <div className="relative z-10 space-y-12">
             {/* Header */}
             <div className="flex items-center justify-between border-b-2 border-slate-900 pb-6">
-              <div className="text-right">
+              <div className="text-start">
                 <h1 className="text-3xl font-extrabold text-slate-950 mb-2">{t("fish-breeding-calculator.s113")} {species.arabicName} ({species.name})</h1>
                 <p className="text-lg text-slate-700 font-medium">{t("fish-breeding-calculator.s114")} {new Date().toLocaleDateString('ar-IQ')}</p>
                 <div className="flex gap-4 mt-2 text-sm font-semibold text-slate-600">
@@ -905,7 +905,7 @@ export default function FishBreedingCalculator() {
                 <h3 className="text-base font-bold text-slate-900 mb-3 flex items-center gap-2">
                   <Scale className="w-5 h-5 text-blue-700" /> {t("fish-breeding-calculator.s61")}
                 </h3>
-                <div className="space-y-2 text-right text-sm">
+                <div className="space-y-2 text-start text-sm">
                   <div className="flex justify-between border-b border-slate-200 pb-1">
                     <span className="text-slate-700 font-medium">{t("fish-breeding-calculator.s62")}</span>
                     <span className="font-bold text-slate-900">{species.type === 'snail' ? t("fish-breeding-calculator.s54") : species.type === 'shrimp' ? t("fish-breeding-calculator.s63") : t("fish-breeding-calculator.s56")}</span>

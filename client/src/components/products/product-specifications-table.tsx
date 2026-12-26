@@ -167,7 +167,7 @@ export function ProductSpecificationsTable({
                                         {spec.label}
                                     </span>
                                 </dt>
-                                <dd className="font-semibold text-sm text-right max-w-[50%] m-0">
+                                <dd className="font-semibold text-sm text-start max-w-[50%] m-0">
                                     {spec.value}
                                 </dd>
                             </div>

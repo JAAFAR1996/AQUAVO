@@ -20,7 +20,7 @@ const fit = {
         sources: [sources.mediaVolume],
         ar: "الغرام يقيس الوزن واللتر يقيس الحجم اللي تاخذه الميديا بالدرج. كيسين بنفس الوزن ممكن ياخذن حجم مختلف حسب المادة وشكل الحبات والفراغات بينها. اعتمد حجم التعبئة باللتر أو الملليلتر إذا مذكور لنفس العبوة. إذا الكيس عندك، صبّ الميديا بدون كبس بوعاء مدرّج نظيف وهي بنفس حالة الاستعمال، أو جرّبها بالدرج. خلي مجال للمي يمر والدرج ينغلق براحته.",
         en: "Grams measure mass. The space occupied in the basket also depends on the material, piece shape and gaps. Use the packed volume in litres or millilitres for that exact pack. If you have the media, measure it loosely in a clean graduated container or try it in the basket. Leave the flow path open and let the basket close freely.",
-        ckb: "گرام کێش دەپێوێت و لیتر قەبارە. بۆشایی نێوان پارچەکان و شێوە و جۆری ماددەکە کاریگەرییان لەسەر جێگای پێویست هەیە. قەبارەی دیاریکراوی هەمان پاکەت بە لیتر یان میلیلیتر بخوێنەوە. ئەگەر لاتە، بێ پاڵپێنان لە پێوانەیەکی پاک یان لە سەبەتەکە تاقی بکەوە. ڕێگای جۆگەکە بە کراوەیی بهێڵە.",
+        ckb: "گرام کێش دەپێوێت و لیتر قەبارە. بۆشایی نێوان پارچەکان و شێوە و جۆری ماددەکە کاریگەرییان لەسەر جێگای پێویست هەیە. قەبارەی دیاریکراوی هەمان پاکەت بە لیتر یان میلیلیتر بخوێنەوە. ئەگەر لاتە، بێ پاڵپێنان لە پێوانەیەکی پاک یان لە سەبەتەکە تاقی بکەرەوە. ڕێگای جۆگەکە بە کراوەیی بهێڵە.",
     },
     thermometer: {
         sources: [sources.externalThermometer, sources.thermometerProbe],

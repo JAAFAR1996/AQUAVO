@@ -477,7 +477,7 @@ export function ProductFiltersAdvanced({
                     </SheetTrigger>
                     <SheetContent side="right" className="w-[300px] overflow-y-auto">
                         <SheetHeader>
-                            <SheetTitle className="text-right">{t("product-filters-advanced.s17")}</SheetTitle>
+                            <SheetTitle className="text-start">{t("product-filters-advanced.s17")}</SheetTitle>
                         </SheetHeader>
                         <div className="py-4">
                             <FilterContent />
@@ -536,7 +536,7 @@ export function ProductSortDropdown({
                                     localStorage.setItem("aquavo_sort_preference", option.value);
                                 }}
                                 className={cn(
-                                    "w-full text-right px-3 py-2 text-sm hover:bg-muted transition-colors flex items-center justify-between",
+                                    "w-full text-start px-3 py-2 text-sm hover:bg-muted transition-colors flex items-center justify-between",
                                     value === option.value && "bg-muted"
                                 )}
                             >

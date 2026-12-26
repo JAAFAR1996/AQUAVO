@@ -1,4 +1,5 @@
 import { Download, ExternalLink } from "lucide-react";
+import { documentDir } from "@/i18n/document-locale";
 import { useTranslation } from "react-i18next";
 
 const PDF_URL = "/assets/guides/aquavo-guide-5-mistakes.pdf";
@@ -18,7 +19,7 @@ const pages = [
 export default function Guide5Mistakes() {
   const { t } = useTranslation("guides");
   return (
-    <div className="min-h-screen bg-card dark:bg-[#0B1E28] text-foreground dark:text-white" dir="rtl">
+    <div className="min-h-screen bg-card dark:bg-[#0B1E28] text-foreground dark:text-white" dir={documentDir()}>
       {/* Sticky top bar */}
       <header
         style={{ backdropFilter: "blur(8px)" }}

@@ -241,7 +241,7 @@ export default function GuideTankRescuePlan() {
           background: #0B1E28;
           color: #E2E8F0;
           font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-          direction: rtl;
+          
         }
         .rsc-bar {
           position: sticky; top: 0; z-index: 50;
@@ -297,7 +297,7 @@ export default function GuideTankRescuePlan() {
           border-radius: 50%;
           border: 3px solid transparent;
           border-top-color: #0EA5E9;
-          border-right-color: #0EA5E9;
+          border-inline-start-color: #0EA5E9;
           animation: rsc-spin 3s linear infinite;
         }
         @keyframes rsc-spin { to { transform: rotate(360deg); } }
@@ -314,7 +314,7 @@ export default function GuideTankRescuePlan() {
         .rsc-section {}
         .rsc-title {
           font-size: 1.35rem; font-weight: 800; color: #E2E8F0;
-          margin: 0 0 0.75rem; border-right: 3px solid #0EA5E9; padding-right: 0.75rem;
+          margin: 0 0 0.75rem; border-inline-start: 3px solid #0EA5E9; padding-inline-start: 0.75rem;
         }
         .rsc-body { font-size: 0.92rem; color: #94A3B8; line-height: 1.75; margin: 0 0 1.5rem; }
 
@@ -337,9 +337,9 @@ export default function GuideTankRescuePlan() {
         .rsc-prereq p { font-size: 0.85rem; color: #64748B; margin: 0; line-height: 1.6; }
 
         /* Timeline */
-        .rsc-timeline { position: relative; padding-right: 28px; }
+        .rsc-timeline { position: relative; padding-inline-start: 28px; }
         .rsc-tline-rail {
-          position: absolute; right: 17px; top: 20px; bottom: 20px;
+          position: absolute; inset-inline-start:17px; top: 20px; bottom: 20px;
           width: 2px; background: linear-gradient(to bottom, #0EA5E9, rgba(14,165,233,0.1));
         }
         .rsc-station {
@@ -376,11 +376,11 @@ export default function GuideTankRescuePlan() {
           display: flex; flex-direction: column; gap: 0.35rem;
         }
         .rsc-ul li {
-          font-size: 0.87rem; color: #94A3B8; padding-right: 1rem;
+          font-size: 0.87rem; color: #94A3B8; padding-inline-start: 1rem;
           position: relative; line-height: 1.6;
         }
         .rsc-ul li::before {
-          content: '—'; position: absolute; right: 0;
+          content: '—'; position: absolute; inset-inline-start:0;
           color: rgba(14,165,233,0.5);
         }
 

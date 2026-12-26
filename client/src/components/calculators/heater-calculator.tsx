@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { documentDir } from "@/i18n/document-locale";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -26,25 +27,25 @@ export function HeaterCalculator() {
     return (
         <Card>
             <CardHeader>
-                <CardTitle className="text-right">{tr("heater-calculator.s1")}</CardTitle>
-                <CardDescription className="text-right">{tr("heater-calculator.s2")}</CardDescription>
+                <CardTitle className="text-start">{tr("heater-calculator.s1")}</CardTitle>
+                <CardDescription className="text-start">{tr("heater-calculator.s2")}</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-6 text-right">
+            <CardContent className="space-y-6 text-start">
                 <div className="grid md:grid-cols-2 gap-6">
                     <div className="space-y-2">
-                        <Label className="block text-right">{tr("heater-calculator.s3")}</Label>
-                        <Input type="number" placeholder={tr("heater-calculator.s4")} value={volume} onChange={(e) => setVolume(e.target.value)} className="text-right" />
+                        <Label className="block text-start">{tr("heater-calculator.s3")}</Label>
+                        <Input type="number" placeholder={tr("heater-calculator.s4")} value={volume} onChange={(e) => setVolume(e.target.value)} className="text-start" />
                     </div>
                     <div className="space-y-2">
-                        <Label className="block text-right">{tr("heater-calculator.s5")}</Label>
+                        <Label className="block text-start">{tr("heater-calculator.s5")}</Label>
                         <Select onValueChange={setTempDiff}>
-                            <SelectTrigger className="text-right" dir="rtl">
+                            <SelectTrigger className="text-start" dir={documentDir()}>
                                 <SelectValue placeholder={tr("heater-calculator.s6")} />
                             </SelectTrigger>
-                            <SelectContent dir="rtl">
-                                <SelectItem value="5" className="text-right">{tr("heater-calculator.s7")}</SelectItem>
-                                <SelectItem value="10" className="text-right">{tr("heater-calculator.s8")}</SelectItem>
-                                <SelectItem value="15" className="text-right">{tr("heater-calculator.s9")}</SelectItem>
+                            <SelectContent dir={documentDir()}>
+                                <SelectItem value="5" className="text-start">{tr("heater-calculator.s7")}</SelectItem>
+                                <SelectItem value="10" className="text-start">{tr("heater-calculator.s8")}</SelectItem>
+                                <SelectItem value="15" className="text-start">{tr("heater-calculator.s9")}</SelectItem>
                             </SelectContent>
                         </Select>
                     </div>

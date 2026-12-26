@@ -1,4 +1,5 @@
 import { Banknote, Clock3, MapPinned, PackageCheck, Truck } from "lucide-react";
+import { documentDir } from "@/i18n/document-locale";
 import { Link } from "wouter";
 
 import { MetaTags } from "@/components/seo/meta-tags";
@@ -16,7 +17,7 @@ export default function Shipping() {
     { icon: MapPinned, title: t("shipping.s7"), detail: t("shipping.s8") },
   ];
   return (
-    <div className="flex-1 bg-background text-foreground" dir="rtl">
+    <div className="flex-1 bg-background text-foreground" dir={documentDir()}>
       <MetaTags title={t("shipping.s9")} description={t("shipping.s10", { fee: shippingFeeLabel })} />
       <main id="main-content" className="mx-auto max-w-6xl px-4 pb-20 pt-28 sm:px-6 sm:pt-32">
         <header className="max-w-3xl">

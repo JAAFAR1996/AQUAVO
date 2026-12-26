@@ -49,7 +49,7 @@ export function ProductReviewsSection({
                     </DialogTrigger>
                     <DialogContent className="max-w-lg">
                         <DialogHeader>
-                            <DialogTitle className="text-right">
+                            <DialogTitle className="text-start">
                                 {t("product-reviews-section.s3")} {productName && t("product-reviews-section.s4", { v0: productName })}
                             </DialogTitle>
                         </DialogHeader>

@@ -212,7 +212,7 @@ export default function GuideFilterMedia() {
           background: #060B14;
           color: #E2E8F0;
           font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-          direction: rtl;
+          
         }
         .fmd-bar {
           position: sticky; top: 0; z-index: 50;
@@ -283,7 +283,7 @@ export default function GuideFilterMedia() {
         /* Titles */
         .fmd-title {
           font-size: 1.25rem; font-weight: 800; color: #E2E8F0;
-          margin: 0 0 1rem; border-right: 3px solid #FCD34D; padding-right: 0.75rem;
+          margin: 0 0 1rem; border-inline-start: 3px solid #FCD34D; padding-inline-start: 0.75rem;
         }
         .fmd-body { font-size: 0.92rem; color: #94A3B8; line-height: 1.75; margin: 0 0 1.25rem; }
 
@@ -366,11 +366,11 @@ export default function GuideFilterMedia() {
         .fmd-tag-bad  { color: #F87171; }
         .fmd-tag-good { color: #6EE7B7; }
         .fmd-rule-ul { list-style: none; padding: 0; margin: 0 0 0.65rem; display: flex; flex-direction: column; gap: 0.3rem; }
-        .fmd-rule-ul li { font-size: 0.82rem; color: #94A3B8; padding-right: 0.7rem; position: relative; line-height: 1.5; }
-        .fmd-rule-bad .fmd-rule-ul li::before  { content: '–'; position: absolute; right: 0; color: rgba(239,68,68,0.4); }
-        .fmd-rule-good .fmd-rule-ul li::before { content: '–'; position: absolute; right: 0; color: rgba(52,211,153,0.4); }
+        .fmd-rule-ul li { font-size: 0.82rem; color: #94A3B8; padding-inline-start: 0.7rem; position: relative; line-height: 1.5; }
+        .fmd-rule-bad .fmd-rule-ul li::before  { content: '–'; position: absolute; inset-inline-start:0; color: rgba(239,68,68,0.4); }
+        .fmd-rule-good .fmd-rule-ul li::before { content: '–'; position: absolute; inset-inline-start:0; color: rgba(52,211,153,0.4); }
         .fmd-rule-result { font-size: 0.78rem; color: #F87171; background: rgba(239,68,68,0.06); border-radius: 6px; padding: 0.4rem 0.65rem; line-height: 1.5; }
-        .fmd-stagger-note { background: rgba(52,211,153,0.05); border-right: 3px solid rgba(52,211,153,0.35); border-radius: 0 8px 8px 0; padding: 0.75rem 1rem; font-size: 0.83rem; color: #6EE7B7; line-height: 1.6; }
+        .fmd-stagger-note { background: rgba(52,211,153,0.05); border-inline-start: 3px solid rgba(52,211,153,0.35); border-radius: 0 8px 8px 0; padding: 0.75rem 1rem; font-size: 0.83rem; color: #6EE7B7; line-height: 1.6; }
       `}</style>
 
     </div>

@@ -1,4 +1,5 @@
 import { Link } from "wouter";
+import { documentDir } from "@/i18n/document-locale";
 import { MetaTags, FAQSchema, BreadcrumbSchema } from "@/components/seo/meta-tags";
 import { useTranslation } from "react-i18next";
 import { i18next } from "@/i18n";
@@ -116,7 +117,7 @@ export default function GuideWaterTestGuide() {
 
       <FAQSchema questions={FAQ_ITEMS} />
 
-      <div className="wt-wrap" dir="rtl">
+      <div className="wt-wrap" dir={documentDir()}>
         <header className="wt-bar">
           <Link href="/" className="wt-brand">AQUAVO</Link>
           <nav className="wt-nav">
@@ -320,7 +321,7 @@ export default function GuideWaterTestGuide() {
         </main>
 
         <style>{`
-          .wt-wrap { min-height: 100vh; background: #0B1E28; color: #e2e8f0; font-family: 'Cairo','Segoe UI',system-ui,sans-serif; direction: rtl; }
+          .wt-wrap { min-height: 100vh; background: #0B1E28; color: #e2e8f0; font-family: 'Cairo','Segoe UI',system-ui,sans-serif; }
           .wt-bar { position: sticky; top:0; z-index:50; height:64px; background:rgba(10,22,40,0.96); backdrop-filter:blur(10px); border-bottom:1px solid rgba(11,147,166,0.2); display:flex; align-items:center; justify-content:space-between; padding:0 1.5rem; }
           .wt-brand { color:#0B93A6; font-weight:800; letter-spacing:3px; font-size:1.1rem; text-decoration:none; }
           .wt-nav { display:flex; gap:1rem; }
@@ -333,21 +334,21 @@ export default function GuideWaterTestGuide() {
           .wt-hero { text-align:center; }
           .wt-badge { display:inline-block; border:1px solid rgba(11,147,166,0.35); color:#0B93A6; font-size:0.7rem; font-weight:700; letter-spacing:1.5px; padding:4px 14px; border-radius:999px; margin-bottom:1.25rem; }
           .wt-h1 { font-size:clamp(1.5rem,5vw,2.4rem); font-weight:900; color:#f0f9ff; margin:0 0 1.25rem; line-height:1.2; }
-          .wt-answer-block { background:rgba(11,147,166,0.07); border:1px solid rgba(11,147,166,0.2); border-radius:12px; padding:1.25rem 1.5rem; text-align:right; margin-bottom:1rem; }
+          .wt-answer-block { background:rgba(11,147,166,0.07); border:1px solid rgba(11,147,166,0.2); border-radius:12px; padding:1.25rem 1.5rem; text-align: start; margin-bottom:1rem; }
           .wt-answer-text { font-size:0.97rem; color:#cbd5e1; line-height:1.8; margin:0; }
           .wt-meta { font-size:0.78rem; color:#475569; display:flex; gap:0.75rem; justify-content:center; }
           .wt-store-note { background:rgba(201,122,46,0.05); border:1px solid rgba(201,122,46,0.15); border-radius:10px; padding:1rem 1.25rem; font-size:0.88rem; color:#94a3b8; line-height:1.7; }
           .wt-store-note strong { color:var(--aqv-warning); }
           .wt-store-link { color:#0B93A6; text-decoration:none; font-weight:600; }
           .wt-section { display:flex; flex-direction:column; gap:1rem; }
-          .wt-title { font-size:1.2rem; font-weight:800; color:#e2e8f0; margin:0 0 0.5rem; border-right:3px solid #0B93A6; padding-right:0.75rem; }
+          .wt-title { font-size:1.2rem; font-weight:800; color:#e2e8f0; margin:0 0 0.5rem; border-inline-start:3px solid #0B93A6; padding-inline-start:0.75rem; }
           .wt-body { font-size:0.92rem; color:#94a3b8; line-height:1.8; margin:0; }
           .wt-list { list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:0.5rem; }
-          .wt-list li { font-size:0.9rem; color:#94a3b8; padding-right:1.25rem; position:relative; }
-          .wt-list li::before { content:'→'; position:absolute; right:0; color:#0B93A6; }
+          .wt-list li { font-size:0.9rem; color:#94a3b8; padding-inline-start:1.25rem; position:relative; }
+          .wt-list li::before { content:'→'; position:absolute; inset-inline-start:0; color:#0B93A6; }
           .wt-table-wrap { overflow-x:auto; }
           .wt-table { width:100%; border-collapse:collapse; font-size:0.84rem; min-width:600px; }
-          .wt-table th { background:rgba(11,147,166,0.12); color:#cbd5e1; padding:0.75rem 0.9rem; text-align:right; font-weight:700; border-bottom:1px solid rgba(11,147,166,0.2); white-space:nowrap; }
+          .wt-table th { background:rgba(11,147,166,0.12); color:#cbd5e1; padding:0.75rem 0.9rem; text-align: start; font-weight:700; border-bottom:1px solid rgba(11,147,166,0.2); white-space:nowrap; }
           .wt-table td { color:#94a3b8; padding:0.65rem 0.9rem; border-bottom:1px solid rgba(255,255,255,0.04); vertical-align:top; }
           .wt-table tr:last-child td { border-bottom:none; }
           .wt-table tr:hover td { background:rgba(255,255,255,0.02); }
@@ -362,8 +363,8 @@ export default function GuideWaterTestGuide() {
           .wt-scale-range { font-size:0.82rem; font-weight:700; color:#e2e8f0; min-width:70px; }
           .wt-scale-label { font-size:0.85rem; color:#94a3b8; }
           .wt-steps { padding: 0 0 0 1rem; margin:0; display:flex; flex-direction:column; gap:0.6rem; counter-reset:steps; list-style:none; }
-          .wt-steps li { font-size:0.9rem; color:#94a3b8; padding-right:2rem; position:relative; counter-increment:steps; }
-          .wt-steps li::before { content:counter(steps); position:absolute; right:0; width:22px; height:22px; background:rgba(11,147,166,0.15); color:#0B93A6; border-radius:50%; font-size:0.75rem; font-weight:700; display:flex; align-items:center; justify-content:center; }
+          .wt-steps li { font-size:0.9rem; color:#94a3b8; padding-inline-start:2rem; position:relative; counter-increment:steps; }
+          .wt-steps li::before { content:counter(steps); position:absolute; inset-inline-start:0; width:22px; height:22px; background:rgba(11,147,166,0.15); color:#0B93A6; border-radius:50%; font-size:0.75rem; font-weight:700; display:flex; align-items:center; justify-content:center; }
           .wt-tip { background:rgba(11,147,166,0.07); border:1px solid rgba(11,147,166,0.2); border-radius:8px; padding:0.85rem 1rem; font-size:0.85rem; color:#7dd3fc; }
           .wt-when-grid { display:grid; grid-template-columns:1fr 1fr; gap:0.75rem; }
           @media(max-width:560px){.wt-when-grid{grid-template-columns:1fr;}}

@@ -423,7 +423,7 @@ export default function GuideEssentialTools() {
       <style>{`
         *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
         body{background:#0B1E28}
-        .g-wrap{min-height:100vh;background:#0B1E28;color:#e8edf5;direction:rtl;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;line-height:1.7}
+        .g-wrap{min-height:100vh;background:#0B1E28;color:#e8edf5;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;line-height:1.7}
         .g-bar{position:sticky;top:0;z-index:50;height:60px;background:rgba(1,6,17,.96);border-bottom:1px solid rgba(11,147,166,.3);display:flex;align-items:center;justify-content:space-between;padding:0 20px;backdrop-filter:blur(10px)}
         .g-brand{color:#0B93A6;font-weight:800;letter-spacing:4px;font-size:17px;text-decoration:none}
         .g-bar-actions{display:flex;gap:10px;align-items:center}
@@ -439,7 +439,7 @@ export default function GuideEssentialTools() {
         .g-pdf-tag{font-size:12px;padding:4px 10px;border-radius:6px;font-weight:600}
         .g-draft{background:rgba(201,122,46,.08);color:rgba(201,122,46,.6)}
         .g-ready{background:rgba(11,147,166,.12);color:#0B93A6}
-        .g-disclaimer{font-size:12px;color:rgba(255,255,255,.28);border-right:2px solid rgba(255,255,255,.08);padding-right:10px;line-height:1.6}
+        .g-disclaimer{font-size:12px;color:rgba(255,255,255,.28);border-inline-start:2px solid rgba(255,255,255,.08);padding-inline-start:10px;line-height:1.6}
         .g-section{margin-bottom:52px}
         .g-title{font-size:19px;font-weight:700;color:#0B93A6;margin-bottom:18px;padding-bottom:9px;border-bottom:1px solid rgba(11,147,166,.2)}
         .g-title.g-title-inline{border-bottom:none;padding-bottom:0;margin-bottom:0;font-size:18px}
@@ -460,9 +460,9 @@ export default function GuideEssentialTools() {
         .g-safe-box .g-col-label{color:#0B93A6}
         .g-warn-box .g-col-label{color:#ff6c47}
         .g-simple-list{list-style:none;display:flex;flex-direction:column;gap:7px}
-        .g-simple-list li{font-size:13px;color:#b0c8d8;padding-right:14px;position:relative;line-height:1.5}
-        .g-safe-box .g-simple-list li::before{content:"—";position:absolute;right:0;color:rgba(11,147,166,.6)}
-        .g-warn-box .g-simple-list li::before{content:"—";position:absolute;right:0;color:rgba(255,108,71,.6)}
+        .g-simple-list li{font-size:13px;color:#b0c8d8;padding-inline-start:14px;position:relative;line-height:1.5}
+        .g-safe-box .g-simple-list li::before{content:"—";position:absolute;inset-inline-start:0;color:rgba(11,147,166,.6)}
+        .g-warn-box .g-simple-list li::before{content:"—";position:absolute;inset-inline-start:0;color:rgba(255,108,71,.6)}
         .g-action-box{background:rgba(10,22,40,.6);border:1px solid rgba(11,147,166,.18);border-radius:12px;padding:16px 20px;margin-bottom:12px}
         .g-action-label{font-size:11px;font-weight:700;color:#0B93A6;letter-spacing:.5px;margin-bottom:10px}
         .g-numbered{list-style:none;display:flex;flex-direction:column;gap:8px;counter-reset:steps}
@@ -472,8 +472,8 @@ export default function GuideEssentialTools() {
         .g-dont-label{font-size:11px;font-weight:700;color:rgba(255,108,71,.7);letter-spacing:.5px;margin-bottom:8px}
         .g-dont-items{display:flex;flex-wrap:wrap;gap:8px}
         .g-dont-chip{background:rgba(255,100,60,.05);color:rgba(255,140,120,.8);border:1px solid rgba(255,100,60,.15);border-radius:20px;padding:5px 12px;font-size:12px}
-        .g-info-note{background:rgba(11,147,166,.06);border-right:3px solid rgba(11,147,166,.5);border-radius:0 10px 10px 0;padding:12px 16px;font-size:13px;color:#8acad8;line-height:1.6;margin-bottom:14px}
-        .g-important-note{background:rgba(201,122,46,.05);border-right:3px solid rgba(201,122,46,.4);border-radius:0 10px 10px 0;padding:12px 16px;font-size:13px;color:#C97A2E;line-height:1.6;margin-top:14px}
+        .g-info-note{background:rgba(11,147,166,.06);border-inline-start:3px solid rgba(11,147,166,.5);border-radius:0 10px 10px 0;padding:12px 16px;font-size:13px;color:#8acad8;line-height:1.6;margin-bottom:14px}
+        .g-important-note{background:rgba(201,122,46,.05);border-inline-start:3px solid rgba(201,122,46,.4);border-radius:0 10px 10px 0;padding:12px 16px;font-size:13px;color:#C97A2E;line-height:1.6;margin-top:14px}
         .g-mistakes{display:flex;flex-direction:column;gap:10px}
         .g-mistake{background:rgba(10,22,40,.5);border:1px solid rgba(255,100,60,.1);border-radius:12px;padding:16px 18px}
         .g-check-item{border-color:rgba(11,147,166,.15)!important}
@@ -491,8 +491,8 @@ export default function GuideEssentialTools() {
         .g-send-info .g-send-card-title{color:rgba(201,122,46,.7)}
         .g-send-behavior .g-send-card-title{color:#8aaac8}
         .g-send-list-inner{list-style:none;display:flex;flex-direction:column;gap:7px}
-        .g-send-list-inner li{font-size:12px;color:#8aa8bc;line-height:1.5;padding-right:12px;position:relative}
-        .g-send-list-inner li::before{content:"—";position:absolute;right:0;color:rgba(11,147,166,.35)}
+        .g-send-list-inner li{font-size:12px;color:#8aa8bc;line-height:1.5;padding-inline-start:12px;position:relative}
+        .g-send-list-inner li::before{content:"—";position:absolute;inset-inline-start:0;color:rgba(11,147,166,.35)}
         .g-cta{background:linear-gradient(135deg,rgba(11,147,166,.08),rgba(10,22,40,.8));border:1px solid rgba(11,147,166,.25);border-radius:16px;padding:36px 28px;text-align:center}
         .g-cta h2{font-size:22px;font-weight:800;color:#fff;margin-bottom:10px}
         .g-cta p{font-size:15px;color:#9ab5c8;margin-bottom:6px}

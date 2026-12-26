@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { documentDir } from "@/i18n/document-locale";
 import { cn } from "@/lib/utils";
 import type { Product } from "@/types";
 import { isProductComingSoon } from "@shared/product-availability";
@@ -56,7 +57,7 @@ export function VolcanicSizeOptions({ product }: { product: VolcanicSizeProduct 
       : t("stock.unavailable");
 
   return (
-    <fieldset className="mb-6 space-y-3 rounded-xl border border-primary/20 bg-card p-4" dir="rtl">
+    <fieldset className="mb-6 space-y-3 rounded-xl border border-primary/20 bg-card p-4" dir={documentDir()}>
       <legend className="px-1 text-sm font-bold">{t("volcanicSizes.title")}</legend>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {STONE_SIZES.map((size) => {

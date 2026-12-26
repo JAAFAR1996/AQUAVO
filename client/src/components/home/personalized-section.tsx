@@ -31,7 +31,7 @@ function PredictedNeedCard({ prediction }: {
           loading="lazy"
         />
       </div>
-      <div className="flex-1 min-w-0 text-right">
+      <div className="flex-1 min-w-0 text-start">
         <h4 className="font-bold text-sm truncate">{prediction.product.name}</h4>
         <div className="flex items-center gap-2 justify-end mt-1">
           <span className="text-xs text-muted-foreground">{Math.round(prediction.probability)}%</span>
@@ -98,7 +98,7 @@ export function PersonalizedSection() {
       <div>
         <div className="flex items-center justify-between mb-6">
           <div />
-          <h2 className="text-2xl md:text-3xl font-bold flex items-center gap-2 text-right">
+          <h2 className="text-2xl md:text-3xl font-bold flex items-center gap-2 text-start">
             {isPersonalized ? (
               <>
                 {tr("personalized-section.s2")} <Sparkles className="w-6 h-6 text-primary" />
@@ -141,7 +141,7 @@ export function PersonalizedSection() {
         <div id="predicted-needs">
           <div className="flex items-center justify-between mb-6">
             <div />
-            <h2 className="text-2xl md:text-3xl font-bold flex items-center gap-2 text-right">
+            <h2 className="text-2xl md:text-3xl font-bold flex items-center gap-2 text-start">
               {tr("personalized-section.s5")} <Clock className="w-6 h-6 text-accent" />
             </h2>
           </div>

@@ -26,3 +26,38 @@ export const GALLERY_PRIZES: readonly string[] = Object.freeze([
   "مشاركة حوضك على حسابات AQUAVO",
   'شهادة "أفضل حوض الشهر"',
 ]);
+
+/** The same rules, in the same order, for Sorani and English readers. */
+export const GALLERY_ENTRY_TERMS_BY_LOCALE: Record<"ar" | "ckb" | "en", readonly string[]> = {
+  ar: GALLERY_ENTRY_TERMS,
+  ckb: [
+    "وێنەکە دەبێت هی حەوزێکی ماسیی ڕاستەقینە بێت کە هی خۆتە",
+    "وێنەکە ڕوون بێت (وردیی بەرز)",
+    "دەتوانیت مانگانە یەک جار بەشداری بکەیت",
+    "وێنەکان پێش بڵاوکردنەوە پێداچوونەوەیان بۆ دەکرێت",
+    "براوە لەلایەن بەڕێوەبەرایەتی AQUAVO هەڵدەبژێردرێت",
+  ],
+  en: [
+    "The photo must show a real aquarium that you own",
+    "The photo must be clear (high resolution)",
+    "You can enter once a month",
+    "Photos are reviewed before they are published",
+    "The winner is chosen by AQUAVO management",
+  ],
+};
+
+export const GALLERY_PRIZES_BY_LOCALE: Record<"ar" | "ckb" | "en", readonly string[]> = {
+  ar: GALLERY_PRIZES,
+  ckb: [
+    "کۆپۆنی داشکاندن بۆ بەرهەمەکان (بەڕێوەبەرایەتی دیاری دەکات)",
+    "پیشاندانی وێنە و ناوت لە لاپەڕەی سەرەکی",
+    "هاوبەشکردنی حەوزەکەت لە هەژمارەکانی AQUAVO",
+    'بڕوانامەی "باشترین حەوزی مانگ"',
+  ],
+  en: [
+    "A discount coupon for products (set by management)",
+    "Your photo and name shown on the home page",
+    "Your aquarium shared on AQUAVO's accounts",
+    'A "Best aquarium of the month" certificate',
+  ],
+};

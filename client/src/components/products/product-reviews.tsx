@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import { documentDir } from "@/i18n/document-locale";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -329,7 +330,7 @@ export function ProductReviews({ productId, productName }: ProductReviewsProps) 
   }
 
   return (
-    <div className="space-y-6" dir="rtl">
+    <div className="space-y-6" dir={documentDir()}>
       {/* Rating Breakdown Summary */}
       <Card className="overflow-hidden">
         <CardHeader className="bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-950/30 dark:to-orange-950/30">
@@ -342,7 +343,7 @@ export function ProductReviews({ productId, productName }: ProductReviewsProps) 
           {reviews.length > 0 ? (
             <div className="flex flex-col md:flex-row gap-8">
               {/* Average Rating */}
-              <div className="text-center md:text-right space-y-2 md:min-w-[120px]">
+              <div className="text-center md:text-start space-y-2 md:min-w-[120px]">
                 <div className="text-5xl font-bold text-amber-600 dark:text-amber-400">
                   {averageRating.toFixed(1)}
                 </div>
@@ -384,7 +385,7 @@ export function ProductReviews({ productId, productName }: ProductReviewsProps) 
                           )}
                         />
                       </div>
-                      <div className="w-12 text-xs text-muted-foreground text-right">
+                      <div className="w-12 text-xs text-muted-foreground text-start">
                         ({count})
                       </div>
                     </button>
@@ -429,8 +430,8 @@ export function ProductReviews({ productId, productName }: ProductReviewsProps) 
                   value={guestName}
                   onChange={(e) => setGuestName(e.target.value)}
                   placeholder={t("product-reviews.s27")}
-                  className="text-right"
-                  dir="rtl"
+                  className="text-start"
+                  dir={documentDir()}
                   maxLength={60}
                   required
                 />
@@ -470,8 +471,8 @@ export function ProductReviews({ productId, productName }: ProductReviewsProps) 
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder={t("product-reviews.s30")}
-                className="text-right"
-                dir="rtl"
+                className="text-start"
+                dir={documentDir()}
                 maxLength={100}
               />
             </div>
@@ -485,8 +486,8 @@ export function ProductReviews({ productId, productName }: ProductReviewsProps) 
                 onChange={(e) => setComment(e.target.value)}
                 placeholder={t("product-reviews.s32")}
                 rows={4}
-                className="resize-none text-right"
-                dir="rtl"
+                className="resize-none text-start"
+                dir={documentDir()}
                 maxLength={2000}
               />
             </div>

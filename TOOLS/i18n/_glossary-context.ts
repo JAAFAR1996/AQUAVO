@@ -15,8 +15,10 @@ export function sourceForGlossaryConcept(source: string, concept: string, contex
   if (concept === "pellet-food" && /^رمل\s/u.test(source.trim())) {
     return source.replace(/حجم الحبيبات|(?<![\p{L}\p{M}])وب?حبيبات(?=\s+(?:ناعمة\s+)?[0-9٠-٩])/gu, "حبات الرمل");
   }
+  // "نقاط الربط" are the places where a thread ties a plant, not loyalty points.
+  if (concept === "point") return source.replace(/(?<![\p{L}\p{M}])نقاط الربط(?![\p{L}\p{M}])/gu, "");
   if (concept !== "payment") return source;
   // Remove only this physical occurrence. A later payment reference in the
   // same sentence must still be checked against the financial glossary.
-  return source.replace(/(?<![\p{L}\p{M}])دفع(?=\s+(?:السلك|العوالق|فرشاة)(?:[^\p{L}\p{M}]|$))/gu, "");
+  return source.replace(/(?<![\p{L}\p{M}])دفع(?=\s+(?:السلك|العوالق|فرشاة|الفلتر)(?:[^\p{L}\p{M}]|$))/gu, "");
 }

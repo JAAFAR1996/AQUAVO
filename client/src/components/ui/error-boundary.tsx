@@ -1,4 +1,5 @@
 import { Component, ErrorInfo, ReactNode } from 'react';
+import { documentDir } from "@/i18n/document-locale";
 import { Button } from './button';
 import { AlertTriangle, RefreshCw, Home, PackageCheck } from 'lucide-react';
 import { i18next } from "@/i18n";
@@ -143,7 +144,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             if (isOrderConfirmationPath()) {
                 return (
                     <div className="min-h-[300px] flex items-center justify-center bg-background">
-                        <div dir="rtl" className="text-center space-y-4 p-8 max-w-md">
+                        <div dir={documentDir()} className="text-center space-y-4 p-8 max-w-md">
                             <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto">
                                 <PackageCheck className="w-8 h-8 text-primary" />
                             </div>

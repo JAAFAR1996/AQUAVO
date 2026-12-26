@@ -34,7 +34,7 @@ export function GuideRelatedProducts() {
 
   return (
     <section className="container mx-auto px-4 pb-12" aria-labelledby="guide-products-title">
-      <h2 id="guide-products-title" className="mb-4 text-right text-xl font-semibold text-foreground">{GUIDE_PRODUCTS_HEADING}</h2>
+      <h2 id="guide-products-title" className="mb-4 text-start text-xl font-semibold text-foreground">{GUIDE_PRODUCTS_HEADING}</h2>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
         {visible.map((product) => (
           <ProductCard key={product.id} product={product} />

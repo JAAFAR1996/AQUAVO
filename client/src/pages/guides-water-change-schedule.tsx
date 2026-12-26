@@ -282,7 +282,7 @@ export default function GuideWaterChangeSchedule() {
           background: #0B1E28;
           color: #E8EDF2;
           font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-          direction: rtl;
+          
         }
 
         /* ── Top bar ── */
@@ -439,8 +439,8 @@ export default function GuideWaterChangeSchedule() {
           font-size: 1.3rem;
           font-weight: 700;
           color: #E8EDF2;
-          border-right: 3px solid #0B93A6;
-          padding-right: 0.75rem;
+          border-inline-start: 3px solid #0B93A6;
+          padding-inline-start: 0.75rem;
           margin: 0;
         }
         .wc-section-intro {
@@ -615,7 +615,7 @@ export default function GuideWaterChangeSchedule() {
         .wc-step:not(:last-child)::before {
           content: '';
           position: absolute;
-          right: 18px;
+          inset-inline-start: 18px;
           top: 40px;
           bottom: 0;
           width: 2px;
@@ -675,8 +675,8 @@ export default function GuideWaterChangeSchedule() {
           line-height: 1.7;
           margin: 0 0 1.5rem;
           max-width: 440px;
-          margin-left: auto;
-          margin-right: auto;
+          margin-inline-end: auto;
+          margin-inline-start: auto;
         }
         .wc-cta-btn {
           display: inline-block;

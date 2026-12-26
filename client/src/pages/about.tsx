@@ -143,7 +143,7 @@ export default function About() {
               <Fish className="inline w-8 h-8 text-primary ml-2" />
               {t("about.s38")}
             </h2>
-            <div className="prose prose-lg dark:prose-invert max-w-none text-right space-y-4">
+            <div className="prose prose-lg dark:prose-invert max-w-none text-start space-y-4">
               <p data-speakable>
                 {t("about.s39")}
               </p>

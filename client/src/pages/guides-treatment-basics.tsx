@@ -156,7 +156,7 @@ export default function GuideTreatmentBasics() {
           background: #060510;
           color: #E2E8F0;
           font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-          direction: rtl;
+          
         }
         .trt-bar {
           position: sticky; top: 0; z-index: 50;
@@ -219,7 +219,7 @@ export default function GuideTreatmentBasics() {
         /* Titles */
         .trt-title {
           font-size: 1.25rem; font-weight: 800; color: #E2E8F0;
-          margin: 0 0 1.25rem; border-right: 3px solid #A78BFA; padding-right: 0.75rem;
+          margin: 0 0 1.25rem; border-inline-start: 3px solid #A78BFA; padding-inline-start: 0.75rem;
         }
 
         /* Steps */

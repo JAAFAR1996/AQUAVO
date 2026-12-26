@@ -27,9 +27,9 @@ const BUNDLE_COPY: Record<string, Record<StorefrontLocale, BundleCopy>> = {
     ckb: {
       name: "حەوزی چوارگۆشەی ٣٥ سم لەگەڵ فلتەری ئیسفەنجی",
       description: "حەوزی شووشەیی ٣٥×٣٥×٣٥ سم، فلتەرێکی ئیسفەنجی بچووک، پەمپی هەوای SUNSUN بە دوو دەرچە و ٤ مەتر بۆریی هەوای ڕەش.",
-      scope: "پێش دانانی خۆڵ و دیکۆر نزیکەی ٤٣ لیترە. گەرمکەرەوە، ڕووناکی و چارەسەری ئاو بە جیا دەفرۆشرێن.",
+      scope: "پێش دانانی خاک و دیکۆر نزیکەی ٤٣ لیترە. گەرمکەرەوە، ڕووناکی و چارەسەری ئاو بە جیا دەفرۆشرێن.",
       fitNote: "جۆر و ژمارەی ماسییەکانمان بۆ بنێرە بۆ ئەوەی گونجاوی فلتەرەکە بپشکنین.",
-      installationNote: "پەمپەکە لە شوێنێکی وشک لە سەرووی ڕووی ئاو دابنێ. ئەگەر لە خوارەوە بێت پێویستی بە ڤاڵڤی ڕێگری لە گەڕانەوەی ئاو هەیە. پێش زیادکردنی ماسی سووڕی حەوزەکە تەواو بکە.",
+      installationNote: "پەمپەکە لە شوێنێکی وشک لە سەرووی ڕووی ئاو دابنێ. ئەگەر لە خوارەوە بێت پێویستی بە ڤاڵڤی نەگەڕانەوە هەیە. پێش زیادکردنی ماسی سووڕی حەوزەکە تەواو بکە.",
     },
   },
   "filter-media-starter": {
@@ -44,9 +44,9 @@ const BUNDLE_COPY: Record<string, Record<StorefrontLocale, BundleCopy>> = {
       scope: "For a filter with a media chamber. Measure it first, trim the floss and use as much media as the chamber holds.",
     },
     ckb: {
-      name: "پاکێجی میدیای فلتەر",
-      description: "٥٠٠ گرام میدیای کونکونی YEE، پەموی فلتەر ٣٠×٥٠ سم و کیسەی تۆڕی ١٥×٢٠ سم.",
-      scope: "بۆ فلتەرێکە کە ژووری میدیای هەبێت. پێش داواکردن بیپێوە، پەمەکە ببڕە و میدیا بەپێی بۆشاییەکە دابنێ.",
+      name: "پاکێجی ماددەی فلتەر",
+      description: "٥٠٠ گرام ماددەی فلتەری کوندارەی YEE، لۆکەی فلتەر ٣٠×٥٠ سم و کیسەی تۆڕی ١٥×٢٠ سم.",
+      scope: "بۆ فلتەرێکە کە ژووری ماددەی فلتەری هەبێت. پێش داواکردن بیپێوە، لۆکەکە ببڕە و ماددەکە بەپێی بۆشاییەکە دابنێ.",
     },
   },
   "betta-care-starter": {
@@ -69,7 +69,7 @@ const BUNDLE_COPY: Record<string, Record<StorefrontLocale, BundleCopy>> = {
       description: "خواردنی بێتا، فلتەری ئیسفەنجی، پەمپ و بۆری هەوا، چارەسەری ئاو و پێوەری گەرمی بۆ حەوزێک کە پێشتر هەتە.",
       scope: "کەرەستەی چاودێری؛ حەوز و گەرمکەرەوە لە پاکێجەکەدا نین.",
       fitNote: "بۆ هەڵبژاردنی فلتەر و پەمپ یارمەتیت دەوێت؟ قەبارەی حەوز و ژمارەی ماسییەکانمان بۆ بنێرە تا پێکەوە دڵنیا بینەوە.",
-      installationNote: "ئەگەر پەمپەکە لە خوار ئاستی ئاوە، پێویستی بە ڤاڵڤی ڕێگری لە گەڕانەوەی ئاو هەیە؛ لە پاکێجەکەدا نییە.",
+      installationNote: "ئەگەر پەمپەکە لە خوار ئاستی ئاوە، پێویستی بە ڤاڵڤی نەگەڕانەوە هەیە؛ لە پاکێجەکەدا نییە.",
     },
   },
   "guppy-starter": {
@@ -88,11 +88,11 @@ const BUNDLE_COPY: Record<string, Record<StorefrontLocale, BundleCopy>> = {
       installationNote: "An air pump below the water level needs a separate check valve, which is not included.",
     },
     ckb: {
-      name: "پاکێجی دەستپێکی گوپی",
-      description: "خواردنی گوپی، فلتەری ئیسفەنجی، پەمپ و بۆری هەوا، چارەسەری ئاو و پێوەری گەرمی بۆ حەوزێک کە پێشتر هەتە.",
+      name: "پاکێجی دەستپێکی گۆپی",
+      description: "خواردنی گۆپی، فلتەری ئیسفەنجی، پەمپ و بۆری هەوا، چارەسەری ئاو و پێوەری گەرمی بۆ حەوزێک کە پێشتر هەتە.",
       scope: "کەرەستەی چاودێری؛ حەوز و گەرمکەرەوە لە پاکێجەکەدا نین.",
       fitNote: "قەبارەی حەوز و ژمارەی ماسی گرنگن بۆ هەڵبژاردنی فلتەر و پەمپ. پێش داواکردن یارمەتیت دەدەین لە هەڵبژاردنەکەت دڵنیا بیتەوە.",
-      installationNote: "ئەگەر پەمپەکە لە خوار ئاستی ئاوە، پێویستی بە ڤاڵڤی ڕێگری لە گەڕانەوەی ئاو هەیە؛ لە پاکێجەکەدا نییە.",
+      installationNote: "ئەگەر پەمپەکە لە خوار ئاستی ئاوە، پێویستی بە ڤاڵڤی نەگەڕانەوە هەیە؛ لە پاکێجەکەدا نییە.",
     },
   },
   "planted-tank-starter": {
@@ -112,7 +112,7 @@ const BUNDLE_COPY: Record<string, Record<StorefrontLocale, BundleCopy>> = {
       name: "پاکێجی دەستپێکی حەوزی ڕووەکدار",
       description: "خاکی بنەڕەت، پەین و ئامرازی ڕێکخستنی ئەکواسکەیپ، لەگەڵ چەسپ و دەزوو بۆ جێگیرکردنی مۆس.",
       scope: "کەرەستەی بنەڕەت و ڕێکخستن؛ حەوز و ڕووناکی لە پاکێجەکەدا نین.",
-      fitNote: "بڕی خاکی پێویست بە ڕووبەری بنەوەی حەوز و ئەستووری چینەکەوە بەستراوە.",
+      fitNote: "بڕی خاکی پێویست بە ڕووبەری بنی حەوز و ئەستووری چینەکەوە بەستراوە.",
     },
   },
   "filter-maintenance-pack": {
@@ -129,10 +129,10 @@ const BUNDLE_COPY: Record<string, Record<StorefrontLocale, BundleCopy>> = {
       fitNote: "Check the media chamber and tubing dimensions before ordering.",
     },
     ckb: {
-      name: "پاکێجی چاکسازی فلتەر",
-      description: "پەموی فلتەر، کیسەی میدیا و فڵچە بۆ پاککردنەوەی بۆری فلتەر.",
+      name: "پاکێجی چاودێریی فلتەر",
+      description: "لۆکەی فلتەر، کیسەی ماددەی فلتەر و فڵچە بۆ پاککردنەوەی بۆریی فلتەر.",
       scope: "ماددە و ئامراز بۆ فلتەرێک کە پێشتر هەتە؛ فلتەر لە پاکێجەکەدا نییە.",
-      fitNote: "بۆشایی میدیا و قەبارەی بۆری فلتەرەکەت بپشکنە.",
+      fitNote: "بۆشایی ماددەی فلتەر و قەبارەی بۆری فلتەرەکەت بپشکنە.",
     },
   },
   "water-testing-pack": {
@@ -152,7 +152,7 @@ const BUNDLE_COPY: Record<string, Record<StorefrontLocale, BundleCopy>> = {
       name: "پاکێجی پشکنین و چاودێری ئاو",
       description: "پشکنینی ئاو، پێوەری گەرمی و چارەسەری ئاو بۆ چاودێری ئاوی حەوزەکەت.",
       scope: "بۆ پلەی گەرمی و ئەو پێوەرانەی لەسەر پاکەتی پشکنین نووسراون.",
-      fitNote: "لە پەڕەی پشکنینەکە بزانە چی دەپێوێت و ڕێنمایی بڕی بەکارهێنانی چارەسەری ئاو لەسەر پاکەتەکە پەیڕەو بکە.",
+      fitNote: "لە پەڕەی پشکنینەکە بزانە چی دەپێوێت و ڕێنمایی بڕی بەکارهێنانی چارەسەری ئاو لەسەر پاکەتەکە جێبەجێ بکە.",
     },
   },
   "safe-water-change-pack": {
@@ -172,14 +172,14 @@ const BUNDLE_COPY: Record<string, Record<StorefrontLocale, BundleCopy>> = {
       name: "پاکێجی گۆڕینی ئاوی پارێزراو",
       description: "سایفۆن بۆ گۆڕینی بەشێک لە ئاو و پاککردنەوەی بنەوە، لەگەڵ چارەسەری ئاو و کیتی پشکنین.",
       scope: "بۆ ڕوتینی گۆڕینی ئاوی حەوزێک کە پێشتر هەتە؛ پێکهاتەکان لە خوارەوەن.",
-      fitNote: "کۆتایی بۆری دەرچوونی ئاو لە خوار ئاستی ئاوی حەوز دابنێ و ڕێنمایی بڕی چارەسەری ئاو لەسەر پاکەتەکە پەیڕەو بکە.",
+      fitNote: "کۆتایی بۆری دەرچوونی ئاو لە خوار ئاستی ئاوی حەوز دابنێ و ڕێنمایی بڕی چارەسەری ئاو لەسەر پاکەتەکە جێبەجێ بکە.",
     },
   },
 };
 
 const ITEM_PURPOSES: Record<string, Record<StorefrontLocale, string>> = {
-  "yee-c1-1124-1": { ar: "طعام للفايتر؛ اتبع تعليمات التغذية على العبوة.", en: "Food for bettas; follow the feeding instructions on the pack.", ckb: "خواردن بۆ بێتا؛ ڕێنمایی خواردندان لەسەر پاکەتەکە پەیڕەو بکە." },
-  "yee-c1-1113-2": { ar: "طعام للجوبي؛ اتبع تعليمات التغذية على العبوة.", en: "Food for guppies; follow the feeding instructions on the pack.", ckb: "خواردن بۆ گوپی؛ ڕێنمایی خواردندان لەسەر پاکەتەکە پەیڕەو بکە." },
+  "yee-c1-1124-1": { ar: "طعام للفايتر؛ اتبع تعليمات التغذية على العبوة.", en: "Food for bettas; follow the feeding instructions on the pack.", ckb: "خواردن بۆ بێتا؛ ڕێنمایی خۆراکدان لەسەر پاکەتەکە جێبەجێ بکە." },
+  "yee-c1-1113-2": { ar: "طعام للجوبي؛ اتبع تعليمات التغذية على العبوة.", en: "Food for guppies; follow the feeding instructions on the pack.", ckb: "خواردن بۆ گۆپی؛ ڕێنمایی خۆراکدان لەسەر پاکەتەکە جێبەجێ بکە." },
   "general-sponge-filter-xy180": { ar: "يحجز الأوساخ بالإسفنج ويحتاج مضخة هواء حتى يشتغل.", en: "Traps debris in its sponge and needs an air pump to operate.", ckb: "خاشاک لە ئیسفەنجەکەدا ڕادەگرێت و بۆ کارکردن پێویستی بە پەمپی هەوا هەیە." },
   "sunsun-air-pump": { ar: "تدفع الهواء للفلتر الإسفنجي عن طريق الصوندة.", en: "Supplies air to the sponge filter through the tubing.", ckb: "لە ڕێگەی بۆرییەکەوە هەوا بۆ فلتەری ئیسفەنجی دەنێرێت." },
   "houyi-oxygenation-tube": { ar: "صوندة تربط مضخة الهواء بالفلتر الإسفنجي.", en: "Tubing that connects the air pump to the sponge filter.", ckb: "بۆری بۆ بەستنەوەی پەمپی هەوا بە فلتەری ئیسفەنجی." },
@@ -191,12 +191,12 @@ const ITEM_PURPOSES: Record<string, Record<StorefrontLocale, string>> = {
   "houyi-tool-kit": { ar: "أدوات تساعدك بترتيب الأكواسكيب داخل الحوض.", en: "Tools to help arrange and maintain an aquascape.", ckb: "ئامراز بۆ ڕێکخستن و چاودێری ئەکواسکەیپ." },
   "houyi-base-fertilizer": { ar: "سماد للركيزة، يستخدم حسب تعليمات المنتج.", en: "Base fertilizer; use according to the product instructions.", ckb: "پەینی بنەڕەت؛ بەپێی ڕێنمایی بەرهەمەکە بەکاریبهێنە." },
   "houyi-moss-line": { ar: "خيط لتثبيت الموس على الخشب أو الصخر.", en: "Thread for securing moss to wood or rock.", ckb: "دەزوو بۆ بەستنی مۆس بە دار یان بەرد." },
-  "houyi-white-cotton": { ar: "قطن يحجز الأوساخ العالقة داخل الفلتر.", en: "Filter floss that traps suspended debris inside the filter.", ckb: "پەموی فلتەر بۆ ڕاگرتنی خاشاکی هەڵواسراو لە ناو فلتەر." },
+  "houyi-white-cotton": { ar: "قطن يحجز الأوساخ العالقة داخل الفلتر.", en: "Filter floss that traps suspended debris inside the filter.", ckb: "لۆکەی فلتەر بۆ ڕاگرتنی خاشاکی هەڵواسراو لە ناو فلتەر." },
   "houyi-activated-carbon": { ar: "يمتص بعض المواد الذائبة بالمي، ويستخدم حسب الحاجة.", en: "Adsorbs some dissolved substances from water; use as needed.", ckb: "هەندێک ماددەی تواوەی ناو ئاو هەڵدەمژێت؛ بەپێی پێویستی بەکاریبهێنە." },
-  "houyi-net-bag": { ar: "يجمع ميديا الفلتر ويسهل رفعها للصيانة.", en: "Keeps filter media together so it is easier to remove for maintenance.", ckb: "میدیای فلتەر کۆدەکاتەوە بۆ ئەوەی لابردنی بۆ چاودێری ئاسانتر بێت." },
+  "houyi-net-bag": { ar: "يجمع ميديا الفلتر ويسهل رفعها للصيانة.", en: "Keeps filter media together so it is easier to remove for maintenance.", ckb: "ماددەی فلتەر کۆدەکاتەوە بۆ ئەوەی لابردنی بۆ چاودێری ئاسانتر بێت." },
   "houyi-hose-brush": { ar: "فرشاة لتنظيف داخل صوندة الفلتر.", en: "A brush for cleaning the inside of filter tubing.", ckb: "فڵچە بۆ پاککردنەوەی ناو بۆری فلتەر." },
   "yee-c4-1123-1a": { ar: "لفحص قيم المي المذكورة على العبوة.", en: "Tests the water parameters listed on the pack.", ckb: "بۆ پشکنینی ئەو پێوەرانەی ئاو کە لەسەر پاکەتەکە نووسراون." },
-  "houyi-water-changer-siphon": { ar: "لسحب المي وتنظيف الفضلات من قاع الحوض.", en: "Draws out water and removes debris from the aquarium substrate.", ckb: "بۆ ڕاکێشانی ئاو و لابردنی پاشماوە لە بنەوەی حەوز." },
+  "houyi-water-changer-siphon": { ar: "لسحب المي وتنظيف الفضلات من قاع الحوض.", en: "Draws out water and removes debris from the aquarium substrate.", ckb: "بۆ ڕاکێشانی ئاو و لابردنی پاشماوە لە بنی حەوز." },
 };
 
 export const BUNDLE_GATEWAY_COPY = {

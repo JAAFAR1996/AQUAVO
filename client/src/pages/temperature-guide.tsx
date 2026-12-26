@@ -7,6 +7,7 @@
  */
 
 import { useState, useEffect, useRef } from "react";
+import { documentDir } from "@/i18n/document-locale";
 import { motion, useInView } from "framer-motion";
 import { Thermometer, Download, ChevronDown, Shield, ArrowLeft } from "lucide-react";
 import { Link } from "wouter";
@@ -204,7 +205,7 @@ export default function TemperatureGuide() {
   };
 
   return (
-    <div className="relative bg-card dark:bg-[#0B1E28] text-foreground dark:text-white min-h-screen w-full" dir="rtl">
+    <div className="relative bg-card dark:bg-[#0B1E28] text-foreground dark:text-white min-h-screen w-full" dir={documentDir()}>
       <FloatingBubbles />
 
       {/* Noise grain */}

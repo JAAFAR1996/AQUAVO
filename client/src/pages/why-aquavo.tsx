@@ -1,4 +1,5 @@
 import { Banknote, BookOpen, Headphones, PackageCheck, Truck } from "lucide-react";
+import { documentDir } from "@/i18n/document-locale";
 import { Link } from "wouter";
 
 import { BackToTop } from "@/components/back-to-top";
@@ -17,7 +18,7 @@ const reasons = [
 export default function WhyAquavo() {
   const { t } = useTranslation("pages");
   return (
-    <div className="flex-1 bg-background text-foreground" dir="rtl">
+    <div className="flex-1 bg-background text-foreground" dir={documentDir()}>
       <MetaTags title={t("why-aquavo.s11")} description={t("why-aquavo.s12")} />
       <OrganizationSchema />
       <BreadcrumbSchema items={[{ name: t("why-aquavo.s13"), url: "https://www.aquavoiq.com" }, { name: t("why-aquavo.s11"), url: "https://www.aquavoiq.com/why-aquavo" }]} />
