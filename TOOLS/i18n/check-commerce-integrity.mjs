@@ -14,6 +14,10 @@ import path from "node:path";
 const ROOT = process.cwd();
 const rd = (p) => JSON.parse(fs.readFileSync(path.join(ROOT, p), "utf8"));
 const cache = rd("reports/i18n/source-cache.json");
+// Products deliberately hidden from the storefront: listed by id, so a
+// translation for any other unknown product still fails as an orphan.
+const HIDDEN = new Set(rd("data/i18n/hidden-products.json").ids);
+const hiddenSkipped = [];
 
 /** Keys that carry commerce truth. A translation payload must never define one. */
 const COMMERCE_KEYS = new Set([
@@ -64,6 +68,7 @@ for (const locale of ["en", "ckb"]) {
       if (COMMERCE_KEYS.has(k)) findings.push({ where, kind: "commerce-key", detail: p });
     });
 
+    if (!src && HIDDEN.has(entry.entityId)) { hiddenSkipped.push(where); continue; }
     if (!src) { findings.push({ where, kind: "orphan", detail: "no matching source product" }); continue; }
 
     // 2. Technical tokens must not be invented. Compare multisets, target ⊆ source.
@@ -95,4 +100,5 @@ for (const f of findings) byKind[f.kind] = (byKind[f.kind] ?? 0) + 1;
 console.log(`commerce-integrity findings: ${findings.length}`, byKind);
 for (const f of findings.slice(0, 40)) console.log(`  [${f.kind}] ${f.where} — ${f.detail}`);
 if (findings.length > 40) console.log(`  … ${findings.length - 40} more`);
+if (hiddenSkipped.length) console.log(`not compared, hidden from the storefront: ${hiddenSkipped.join(", ")}`);
 process.exit(findings.length ? 1 : 0);
