@@ -22,7 +22,10 @@ export function Toaster() {
     // On phones the cart bar replaces this message (see .aq-cart-bar in index.css).
     const timer = window.setTimeout(() => {
       const replaced = document.querySelector(".aq-cart-bar") && window.matchMedia?.("(max-width: 767px)").matches
-      if (!replaced) phTrackCartMessage("shown")
+      // Closed, not only hidden: going straight to checkout removes the bar, and the message would come back
+      // on top of the "review order" button.
+      if (replaced) dismiss(cartToastId)
+      else phTrackCartMessage("shown")
     }, 100)
     return () => window.clearTimeout(timer)
   }, [cartToastId])

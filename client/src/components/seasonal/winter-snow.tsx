@@ -240,7 +240,7 @@ export function WinterSnow() {
       canvas.width = W * dpr;
       canvas.height = H * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const target = Math.min(W < 640 ? 45 : 70, Math.round((W * H) / 16000));
+      const target = Math.min(W < 640 ? 10 : 28, Math.round((W * H) / 32000));
       flakes = Array.from({ length: target }, () => make(true)).sort((a, b) => a.size - b.size);
       lastMove = performance.now();
     };
