@@ -141,15 +141,15 @@ function loadState(): PlannerState {
   }
 }
 
-function tankImage(type: TankType, width: 480 | 960): string {
-  return `/images/journey/tank-${type}-v1-${width}.webp`;
+function tankImage(type: TankType, width: 480 | 1200): string {
+  return `/images/journey/tank-${type}-v2-${width}.webp`;
 }
 
 function tankVideo(type: TankType): string {
-  return `/images/journey/tank-${type}-v1-loop.mp4`;
+  return `/images/journey/tank-${type}-v2-loop.mp4`;
 }
 
-/** حوض متحرك (رندر بلندر) — يوكف إذا طلع من الشاشة، وصورة ثابتة لمن مفعّل تقليل الحركة */
+/** حوض متحرك بصورة واقعية — يوكف إذا طلع من الشاشة، وصورة ثابتة لمن مفعّل تقليل الحركة */
 function TankMedia({ type, alt, still }: { type: TankType; alt: string; still: boolean }) {
   const ref = useRef<HTMLVideoElement>(null);
   useEffect(() => {
@@ -170,12 +170,12 @@ function TankMedia({ type, alt, still }: { type: TankType; alt: string; still: b
   if (still) {
     return (
       <img
-        src={tankImage(type, 960)}
-        srcSet={`${tankImage(type, 480)} 480w, ${tankImage(type, 960)} 960w`}
+        src={tankImage(type, 1200)}
+        srcSet={`${tankImage(type, 480)} 480w, ${tankImage(type, 1200)} 1200w`}
         sizes="(min-width: 1024px) 520px, 100vw"
         alt={alt}
-        width={960}
-        height={600}
+        width={1200}
+        height={750}
         className="absolute inset-0 h-full w-full object-cover"
       />
     );
@@ -184,7 +184,7 @@ function TankMedia({ type, alt, still }: { type: TankType; alt: string; still: b
     <video
       ref={ref}
       className="absolute inset-0 h-full w-full object-cover"
-      poster={tankImage(type, 960)}
+      poster={tankImage(type, 1200)}
       autoPlay
       muted
       loop
@@ -473,7 +473,7 @@ export default function JourneyPlannerPage() {
     <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
       {TYPES.map((type) => (
         <ChoiceCard key={type} selected={state.type === type} onClick={() => update({ type })} className="overflow-hidden p-0">
-          <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#d9d9d7]">
+          <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#d6cfc3]">
             {state.type === type && !reduceMotion ? (
               <TankMedia type={type} alt={tp("tankAlt", { v0: typeTitle(type) })} still={false} />
             ) : (
@@ -709,7 +709,7 @@ export default function JourneyPlannerPage() {
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-10">
         <aside className="min-w-0 lg:sticky lg:top-24 lg:self-start">
-          <figure className="overflow-hidden rounded-3xl border border-border bg-[#d9d9d7]">
+          <figure className="overflow-hidden rounded-3xl border border-border bg-[#d6cfc3]">
             <div className="relative aspect-[16/10] w-full">
               <AnimatePresence initial={false}>
                 <motion.div
