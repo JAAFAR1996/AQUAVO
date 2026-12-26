@@ -2,6 +2,7 @@ import { Component, ErrorInfo, ReactNode } from 'react';
 import { Button } from './button';
 import { AlertTriangle, RefreshCw, Home, PackageCheck } from 'lucide-react';
 import { i18next } from "@/i18n";
+import { phCaptureException } from "@/lib/posthog";
 
 interface ErrorBoundaryProps {
     children: ReactNode;
@@ -102,6 +103,9 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
         // entry bundle and chunk map. The post-checkout confirmation route gets
         // the same one-time recovery for any client-side rendering failure.
         if (tryAutomaticChunkReload(error)) return;
+
+        // A customer looking at the error screen is the one failure we must always hear about.
+        phCaptureException(error, { problem: "error_screen" });
 
         if (import.meta.env.DEV) {
             console.error('🚨 ErrorBoundary caught an error:', error, errorInfo);

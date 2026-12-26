@@ -1149,7 +1149,13 @@ function AppShell() {
                         need a reachable language control; keep it out of the admin
                         app and invoices, which are not customer-facing. */}
                     {group === 'bare' && !location.startsWith('/admin') && !location.startsWith('/invoice/') && (
-                      <div className="fixed bottom-4 start-4 z-40 print:hidden" data-testid="floating-language-switcher">
+                      <div
+                        // Checkout: sit under the page instead of floating over the total and payment choices.
+                        className={location === "/checkout"
+                          ? "order-last flex justify-center pb-6 print:hidden"
+                          : "fixed bottom-4 start-4 z-40 print:hidden"}
+                        data-testid="floating-language-switcher"
+                      >
                         <LanguageSwitcher />
                       </div>
                     )}

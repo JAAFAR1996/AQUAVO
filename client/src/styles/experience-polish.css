@@ -234,7 +234,8 @@
    fade on top of the branded route transition. */
 .aqv-page-enter {
   opacity: 1;
-  animation: aqv-page-clarify 260ms var(--aqv-e-precision) both !important;
+  /* backwards, not both: a filter kept after the animation makes every fixed button inside the page scroll away with it. */
+  animation: aqv-page-clarify 260ms var(--aqv-e-precision) backwards !important;
 }
 
 .aqv-page-settled { opacity: 1; }

@@ -12,7 +12,9 @@
     "infoHint": "Enter your delivery details to complete the order",
     "confirmHint": "Review your order details before confirming",
     "continue": "Continue to confirmation",
-    "loadingCart": "Loading your cart..."
+    "loadingCart": "Loading your cart...",
+    "progress": "Step {{current}} of 2",
+    "notYet": "Your order is not placed yet. Next you review it and choose cash on delivery or online payment."
   },
   "deliveryEstimate": "Within {{days}}",
   "deliveryEstimate24": "Delivery within 24 hours",

@@ -28,6 +28,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { CartBar } from "@/components/cart/cart-bar";
 import { ShippingProgress } from "@/components/cart/shipping-progress";
 import { ScrollFadeList } from "@/components/ui/scroll-fade-list";
 import { ThemeSwitcher } from "@/components/ui/theme-switcher";
@@ -40,6 +41,7 @@ import { useLocale } from "@/i18n/locale-context";
 import { formatShippingFeeNumber, useShippingFee } from "@/contexts/shipping-fee-context";
 import { formatLocalizedPrice } from "@/i18n/format";
 import { trackCartOpen } from "@/lib/analytics";
+import { phTrackCartCheckoutClick, phTrackCartClose, phTrackCartOpen } from "@/lib/posthog";
 import { useFlowGateNav } from "@/lib/motion/flow-gate-context";
 import { isEligibleSection, prefetchSection } from "@/lib/motion/flow-gate-routes";
 
@@ -85,7 +87,7 @@ export default function Navbar({ onOpenAssistant }: { onOpenAssistant?: () => vo
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const { items: cartItems, removeItem, updateQuantity, totalItems, totalPrice } = useCart();
+  const { items: cartItems, removeItem, updateQuantity, totalItems, totalPrice, isReady: isCartReady } = useCart();
   const cartPayable = Math.ceil(Math.max(0, totalPrice + shippingFee) / 250) * 250;
   const cartRounding = cartPayable - Math.max(0, totalPrice + shippingFee);
   const { totalItems: wishlistCount } = useWishlist();
@@ -100,6 +102,7 @@ export default function Navbar({ onOpenAssistant }: { onOpenAssistant?: () => vo
   useEffect(() => {
     if (new URLSearchParams(search).get("open-cart") !== "1") return;
     setIsCartOpen(true);
+    phTrackCartOpen({ numItems: totalItems, totalValue: totalPrice, payable: cartPayable, entry: "link" });
     const url = new URL(window.location.href);
     url.searchParams.delete("open-cart");
     window.history.replaceState(window.history.state, "", url);
@@ -131,8 +134,10 @@ export default function Navbar({ onOpenAssistant }: { onOpenAssistant?: () => vo
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  const openCart = (open: boolean) => {
+  const openCart = (open: boolean, entry = "top_icon") => {
     setIsCartOpen(open);
+    if (open) phTrackCartOpen({ numItems: totalItems, totalValue: totalPrice, payable: cartPayable, entry });
+    else phTrackCartClose({ numItems: totalItems, totalValue: totalPrice });
     if (open) trackCartOpen(cartItems.map((item) => ({
       id: item.productId,
       name: item.name,
@@ -418,7 +423,7 @@ export default function Navbar({ onOpenAssistant }: { onOpenAssistant?: () => vo
               )}
             </Link>
 
-            <Sheet open={isCartOpen} onOpenChange={openCart}>
+            <Sheet open={isCartOpen} onOpenChange={(open) => openCart(open)}>
               <SheetTrigger asChild>
                 <Button
                   variant="outline"
@@ -587,7 +592,9 @@ export default function Navbar({ onOpenAssistant }: { onOpenAssistant?: () => vo
                           type="button"
                           className="mt-4 min-h-12 w-full text-base font-bold"
                           size="lg"
+                          data-track="cart_checkout"
                           onClick={() => {
+                            phTrackCartCheckoutClick({ numItems: totalItems, totalValue: totalPrice, payable: cartPayable });
                             setIsCartOpen(false);
                             setLocation("/checkout");
                           }}
@@ -640,7 +647,8 @@ export default function Navbar({ onOpenAssistant }: { onOpenAssistant?: () => vo
           <button
             type="button"
             className={`relative flex min-h-[68px] flex-col items-center justify-center gap-1 px-1 text-center text-[11px] font-semibold leading-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary ${isCartOpen ? "text-primary" : "text-muted-foreground"}`}
-            onClick={() => openCart(true)}
+            onClick={() => openCart(true, "bottom_bar")}
+            data-track="cart_bottom_bar"
             aria-haspopup="dialog"
             aria-label={cartLabel}
           >
@@ -651,6 +659,21 @@ export default function Navbar({ onOpenAssistant }: { onOpenAssistant?: () => vo
             <span>{t("cart.title")}</span>
           </button>
         </nav>
+      )}
+
+      {/* The tank planner has its own dock in the same place. */}
+      {!isCartOpen && !isSearchOpen && !/^\/(checkout|admin|journey|order-confirmation)(\/|$)/.test(location) && (
+        <CartBar
+          ready={isCartReady}
+          totalItems={totalItems}
+          payable={cartPayable}
+          formatPrice={price}
+          onOpenCart={() => openCart(true, "cart_bar")}
+          onCheckout={() => {
+            phTrackCartCheckoutClick({ numItems: totalItems, totalValue: totalPrice, payable: cartPayable, entry: "cart_bar" });
+            setLocation("/checkout");
+          }}
+        />
       )}
 
       {isSearchOpen && (

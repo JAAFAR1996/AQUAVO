@@ -144,11 +144,26 @@ try {
       .getByText("تحذير محفوظ في بيانات المنتج", { exact: false })).toBeVisible();
     await expect(page.getByTestId("product-delivered-total")).toHaveCount(0);
     await page.getByRole("button", { name: productCopy.cart.add, exact: true }).click();
-    await expect(page.getByTestId("notification-toast")).toHaveCount(1);
     await expect(page.locator(".swipe-toast")).toHaveCount(0);
-    const toastBox = await page.getByTestId("notification-toast").boundingBox();
-    assert(toastBox.x >= 0 && toastBox.x + toastBox.width <= width + 1, "confirmation overflows viewport");
-    await page.getByTestId("notification-toast").locator("[toast-close]").click();
+    // Phones confirm with the cart bar, wider screens with the message. Exactly one of them is visible.
+    const cartBar = page.getByTestId("cart-bar");
+    const toast = page.getByTestId("notification-toast");
+    const confirmation = mobile ? cartBar : toast;
+    await expect(confirmation).toBeVisible();
+    await expect(mobile ? toast : cartBar).toBeHidden();
+    const confirmationBox = await confirmation.boundingBox();
+    assert(confirmationBox.x >= -1 && confirmationBox.x + confirmationBox.width <= width + 1, "confirmation overflows viewport");
+    if (mobile) {
+      assert(confirmationBox.y >= 0 && confirmationBox.y + confirmationBox.height <= 901, "cart bar is outside the screen");
+      const buttons = await cartBar.getByRole("button").evaluateAll(els => els.map(el => {
+        const r = el.getBoundingClientRect();
+        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return { height: r.height, reachable: el.contains(hit) };
+      }));
+      assert(buttons.length === 2 && buttons.every(b => b.height >= 44 && b.reachable), `cart bar buttons: ${JSON.stringify(buttons)}`);
+    } else {
+      await toast.locator("[toast-close]").click();
+    }
     const headerControls = await page.locator(".aq-site-header button:visible, .aq-site-header a:visible").evaluateAll(elements =>
       elements.map(el => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right }; })
     );

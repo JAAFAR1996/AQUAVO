@@ -8,7 +8,7 @@ import { syncStorage } from "@/lib/secure-storage";
 import { metaTrackAddToCart } from "@/lib/meta-pixel";
 import { ttqAddToCart } from "@/lib/tiktok-pixel";
 import { trackAddToCart as gaTrackAddToCart } from "@/lib/analytics";
-import { phTrackAddToCart } from "@/lib/posthog";
+import { phTrackAddToCart, phTrackAddToCartFailed, phTrackCartChange } from "@/lib/posthog";
 import { useTranslation } from "react-i18next";
 import { getClientSessionId } from "@/lib/client-session";
 
@@ -21,6 +21,11 @@ function fireCartLifecycleAnalytics(
   productId: string,
   quantity: number = 1,
 ): void {
+  if (action !== "add") {
+    try { phTrackCartChange({ action: action === "remove" ? "remove" : "quantity", productId, quantity }); } catch { /* noop */ }
+  }
+  // Automated checks must not be counted as customer carts.
+  if (typeof navigator !== "undefined" && navigator.webdriver) return;
   try {
     void fetch("/api/analytics/cart-event", {
       method: "POST",
@@ -261,7 +266,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const notifyCartAdded = (name: string, quantity: number) => {
     toast({
       title: t("toaster.added"),
-      description: t("toaster.addedQty", { v0: quantity, v1: name }),
+      description: quantity === 1
+        ? t("toaster.addedDetail", { v0: name })
+        : t("toaster.addedQty", { v0: quantity, v1: name }),
       swipeCart: true,
       cartAction: true,
     });
@@ -419,6 +426,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const addItem = async (product: Product, quantity: number = 1, notifySuccess = true): Promise<boolean> => {
     let { variantId, variantLabel } = getCartVariantMeta(product);
+    const requestedId = product.id;
+    const addFailed = (reason: string): false => {
+      try { phTrackAddToCartFailed({ productId: requestedId, reason }); } catch { /* noop */ }
+      return false;
+    };
 
     // Safety net for "quick add" surfaces (suggestions, frequently-bought,
     // comparison, personalized…) that pass a variant product without choosing an
@@ -433,7 +445,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       const chosen = available.sort((a, b) => Number(a.price) - Number(b.price))[0];
       if (!chosen) {
         toast({ title: t("cart-context.s8"), description: t("cart-context.s7"), variant: "destructive" });
-        return false;
+        return addFailed("no_variant_available");
       }
       product = { ...product, price: Number(chosen.price) };
       variantId = chosen.id;
@@ -443,7 +455,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       const selected = product.variants.find(variant => variant.id === variantId);
       if (!selected || !isVariantActive(selected) || isVariantComingSoon(selected) || selected.priceStatus === "pending") {
         toast({ title: t("cart-context.s8"), description: t("cart-context.s7"), variant: "destructive" });
-        return false;
+        return addFailed("variant_unavailable");
       }
       if (selected.stock != null) chosenVariantStock = Number(selected.stock);
     }
@@ -456,7 +468,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         description: t("cart-context.s4"),
         variant: "destructive",
       });
-      return false;
+      return addFailed("no_price");
     }
 
     // Display name carries the variant label so analytics + cart match the PDP.
@@ -499,7 +511,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
             description: t("cart-context.s6"),
             variant: "destructive",
           });
-          return false;
+          return addFailed("login_required");
         }
 
         // Out-of-stock / validation → surface the server's clean Arabic message.
@@ -509,7 +521,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
           if (data?.message && typeof data.message === "string") description = data.message;
         } catch { /* keep default Arabic message */ }
         toast({ title: t("cart-context.s8"), description, variant: "destructive" });
-        return false;
+        return addFailed("server_refused");
       } catch (err) {
         console.warn("Failed to add to server cart", err);
         toast({
@@ -517,7 +529,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
           description: t("cart-context.s10"),
           variant: "destructive",
         });
-        return false;
+        return addFailed("network");
       }
     }
 
@@ -539,7 +551,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
     if (stockKnown && available <= 0) {
       toast({ title: t("cart-context.s8"), description: t("cart-context.s11"), variant: "destructive" });
-      return false;
+      return addFailed("out_of_stock");
     }
     if (currentQty + quantity > available) {
       toast({
@@ -547,7 +559,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         description: currentQty >= available ? t("cart-context.s12") : t("cart-context.s7"),
         variant: "destructive",
       });
-      return false;
+      return addFailed("stock_limit");
     }
 
     // Use a functional update so rapid successive clicks never read a stale

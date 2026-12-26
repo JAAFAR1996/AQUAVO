@@ -7,7 +7,7 @@ import { useAuth } from "@/contexts/auth-context";
 import { useToast } from "@/hooks/use-toast";
 import { addCsrfHeader } from "@/lib/csrf";
 import { ttqInitiateCheckout, ttqAddPaymentInfo, ttqPlaceAnOrder } from "@/lib/tiktok-pixel";
-import { phTrackCheckoutStep, phTrackInitiateCheckout, phTrackPurchase } from "@/lib/posthog";
+import { phTrackCheckoutFieldErrors, phTrackCheckoutLeft, phTrackCheckoutStep, phTrackCouponResult, phTrackInitiateCheckout, phTrackPurchase } from "@/lib/posthog";
 import { metaTrackInitiateCheckout, metaTrackPurchase } from "@/lib/meta-pixel";
 import { trackAddShippingInfo, trackBeginCheckout, trackPurchase } from "@/lib/analytics";
 import { DELIVERY_DAYS } from "@/lib/constants/shipping";
@@ -21,6 +21,7 @@ import { orderAttributionPayload } from "@/lib/attribution";
 import { stashOrder } from "@/lib/order-stash";
 import { CustomerInfo, GOVERNORATES } from "@/components/cart/checkout/types";
 import { CustomerInfoForm, normalizePhoneInputDigits } from "@/components/cart/checkout/customer-info-form";
+import { useIsTyping } from "@/components/cart/cart-bar";
 import { CouponSection } from "@/components/cart/checkout/coupon-section";
 import { OrderSummary } from "@/components/cart/checkout/order-summary";
 import { ConfirmationView } from "@/components/cart/checkout/confirmation-view";
@@ -193,10 +194,38 @@ export default function CheckoutPage() {
     }
   }, [isCartReady, cartItems.length, cartTotal, testMode]);
 
+  // Where a visitor gives up: which step, and which fields were already filled (names only, no content).
+  const leaveStateRef = useRef({ step: "info" as string, filled: [] as string[], active: false, since: Date.now() });
+  leaveStateRef.current.step = step;
+  leaveStateRef.current.active = !testMode && step !== "success" && cartItems.length > 0;
+  leaveStateRef.current.filled = Object.entries(customerInfo).filter(([, value]) => String(value ?? "").trim()).map(([field]) => field);
+  useEffect(() => {
+    const state = leaveStateRef.current;
+    const report = (reason: "navigate" | "hidden") => {
+      if (!state.active) return;
+      phTrackCheckoutLeft({ step: state.step, filledFields: state.filled, seconds: Math.round((Date.now() - state.since) / 1000), reason });
+    };
+    const onHidden = () => { if (document.visibilityState === "hidden") report("hidden"); };
+    document.addEventListener("visibilitychange", onHidden);
+    return () => { document.removeEventListener("visibilitychange", onHidden); report("navigate"); };
+  }, []);
+
   const [agreed, setAgreed] = useState(false);
   const [whatsappMarketingOptIn, setWhatsappMarketingOptIn] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formErrorSummary, setFormErrorSummary] = useState("");
+
+  // Drop a field's error as soon as the customer edits it; otherwise a corrected
+  // form keeps saying "required" in red until the next press.
+  const handleCustomerInfoChange = (next: CustomerInfo) => {
+    setErrors((current) => {
+      const remaining = Object.entries(current).filter(
+        ([field]) => next[field as keyof CustomerInfo] === customerInfo[field as keyof CustomerInfo],
+      );
+      return remaining.length === Object.keys(current).length ? current : Object.fromEntries(remaining);
+    });
+    setCustomerInfo(next);
+  };
   const [couponCode, setCouponCode] = useState("");
   const [couponDiscount, setCouponDiscount] = useState(0);
   const [couponError, setCouponError] = useState("");
@@ -231,6 +260,7 @@ export default function CheckoutPage() {
     setErrors(newErrors);
 
     if (Object.keys(newErrors).length > 0) {
+      if (!testMode) phTrackCheckoutFieldErrors(Object.keys(newErrors));
       setFormErrorSummary(t("validation.summary", { count: Object.keys(newErrors).length }));
       const firstInvalidField = FIELD_ORDER.find((field) => newErrors[field]);
       if (firstInvalidField) {
@@ -334,6 +364,7 @@ export default function CheckoutPage() {
           latestCart.reduce((sum, item) => sum + item.price * item.quantity, 0)
         );
       }
+      if (!testMode) phTrackCheckoutStep({ step: "review_opened" });
       setStep("confirm");
       window.scrollTo(0, 0);
     }
@@ -562,9 +593,20 @@ export default function CheckoutPage() {
   const handleBack = () => {
     setAgreed(false);
     setWhatsappMarketingOptIn(false);
+    if (!testMode) phTrackCheckoutStep({ step: "back_to_edit" });
     setStep("info");
     window.scrollTo(0, 0);
   };
+
+  const typing = useIsTyping();
+  const [reviewButtonVisible, setReviewButtonVisible] = useState(true);
+  const reviewObserverRef = useRef<IntersectionObserver | null>(null);
+  const reviewButtonRef = useCallback((node: HTMLDivElement | null) => {
+    reviewObserverRef.current?.disconnect();
+    if (!node || typeof IntersectionObserver === "undefined") return;
+    reviewObserverRef.current = new IntersectionObserver(([entry]) => setReviewButtonVisible(entry.isIntersecting));
+    reviewObserverRef.current.observe(node);
+  }, []);
 
   const stepHeadingRef = useRef<HTMLHeadingElement>(null);
   const successHeadingRef = useRef<HTMLHeadingElement>(null);
@@ -606,9 +648,11 @@ export default function CheckoutPage() {
       if (!response.ok) {
         const error = await response.json();
         setCouponError(error.message || t("coupon.invalid"));
+        phTrackCouponResult("rejected");
         return;
       }
       const coupon = await response.json();
+      phTrackCouponResult("applied");
       if (coupon.type === "percentage") {
         setAppliedCoupon(coupon);
         const discountAmount = Math.round(cartTotal * (Number(coupon.value) / 100));
@@ -629,6 +673,7 @@ export default function CheckoutPage() {
     } catch (error) {
       console.error("Coupon error:", error);
       setCouponError(t("coupon.checkError"));
+      phTrackCouponResult("error");
     } finally {
       setIsApplyingCoupon(false);
     }
@@ -673,11 +718,14 @@ export default function CheckoutPage() {
 
       <header className="sticky top-0 z-40 bg-background/95 backdrop-blur border-b border-border">
         <div className="container mx-auto px-4 h-14 flex items-center justify-between">
-          <Button variant="ghost" size="sm" onClick={() => window.history.back()} className="gap-2">
+          <Button variant="ghost" size="sm" data-track="checkout_back" onClick={() => window.history.back()} className="gap-2">
             <ArrowBack className="w-4 h-4" aria-hidden="true" />
             {t("steps.back")}
           </Button>
-          <h1 ref={stepHeadingRef} tabIndex={-1} className="text-lg font-bold outline-none">{step === "info" ? t("steps.info") : t("steps.confirm")}</h1>
+          <div className="text-center">
+            <h1 ref={stepHeadingRef} tabIndex={-1} className="text-lg font-bold leading-6 outline-none">{step === "info" ? t("steps.info") : t("steps.confirm")}</h1>
+            <p className="text-xs font-medium leading-4 text-muted-foreground">{t("steps.progress", { current: step === "info" ? 1 : 2 })}</p>
+          </div>
           <div className="flex items-center gap-1 text-sm text-muted-foreground">
             <ShoppingCart className="w-4 h-4" aria-hidden="true" />
             {cartItems.length}
@@ -690,7 +738,7 @@ export default function CheckoutPage() {
           <div className="space-y-5">
             <CustomerInfoForm
               customerInfo={customerInfo}
-              setCustomerInfo={setCustomerInfo}
+              setCustomerInfo={handleCustomerInfoChange}
               errors={errors}
               isGuest={!user}
             />
@@ -746,9 +794,24 @@ export default function CheckoutPage() {
             <p className="sr-only" aria-live="assertive" aria-atomic="true">
               {formErrorSummary}
             </p>
-            <Button onClick={handleContinue} className="w-full h-12 text-base font-semibold" size="lg">
-              {t("steps.review")}
-            </Button>
+            <div ref={reviewButtonRef} className="space-y-2">
+              <Button data-track="review_order" onClick={handleContinue} className="w-full h-12 text-base font-semibold" size="lg">
+                {t("steps.review")}
+              </Button>
+              <p className="text-center text-xs leading-5 text-muted-foreground">{t("steps.notYet")}</p>
+            </div>
+            {/* Phones: the button sits about a screen and a half down, so keep the total and the way forward in reach. */}
+            {!reviewButtonVisible && !typing && (
+              <div className="aq-checkout-bar fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 border-t border-border bg-background/95 px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-md md:hidden" data-testid="checkout-bar">
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs leading-4 text-muted-foreground">{t("summary.total")}</p>
+                  <p className="truncate text-lg font-bold leading-6 text-primary">{formatIQD(Math.ceil(grandTotal / 250) * 250)}</p>
+                </div>
+                <Button data-track="review_order_bar" onClick={handleContinue} className="h-11 shrink-0 px-5 text-base font-semibold">
+                  {t("steps.review")}
+                </Button>
+              </div>
+            )}
           </div>
         ) : (
           <div className="space-y-4">

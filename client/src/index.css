@@ -1308,10 +1308,12 @@ html[dir="ltr"] body {
    Checkout and product details omit this dock to prevent competing fixed bars. */
 @media (max-width: 767px) {
   body:has(.aq-mobile-bottom-nav) #root {
-    padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(57px + env(safe-area-inset-bottom, 0px));
   }
   .aq-mobile-bottom-nav a,
   .aq-mobile-bottom-nav button {
+    /* The global 44px touch rule was winning over the utility class and clipping the labels. */
+    min-height: 56px;
     -webkit-tap-highlight-color: transparent;
   }
   .aq-sticky-purchase {
@@ -1354,6 +1356,28 @@ body:has(.aq-shrimp-launcher) .aq-scroll-top { bottom: 5.25rem; }
     bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
   }
 }
+
+/* Cart bar (phones): sits above whichever bottom bar the page already has; everything floating moves up by its height. */
+@media (max-width: 767px) {
+  .aq-cart-bar { bottom: 0; padding-bottom: max(8px, env(safe-area-inset-bottom, 0px)); }
+  body:has(.aq-mobile-bottom-nav) .aq-cart-bar { bottom: calc(57px + env(safe-area-inset-bottom, 0px)); padding-bottom: 8px; }
+  /* One bar at a time: with something in the cart, finishing the order comes first. */
+  body:has(.aq-cart-bar) .aq-sticky-purchase { display: none; }
+  body:has(.aq-cart-bar):not(:has(.aq-mobile-bottom-nav)) .aq-shrimp-launcher,
+  body:has(.aq-cart-bar):not(:has(.aq-mobile-bottom-nav)) .aq-scroll-top { bottom: calc(4.6rem + env(safe-area-inset-bottom, 0px)) !important; }
+  body:has(.aq-cart-bar) #root { padding-bottom: calc(61px + env(safe-area-inset-bottom, 0px)); }
+  body:has(.aq-cart-bar):has(.aq-mobile-bottom-nav) #root { padding-bottom: calc(118px + env(safe-area-inset-bottom, 0px)); }
+  body:has(.aq-cart-bar) .aq-shrimp-launcher,
+  body:has(.aq-cart-bar) .aq-scroll-top,
+  body:has(.aq-cart-bar) .aq-winter-gift { bottom: calc(8.1rem + env(safe-area-inset-bottom, 0px)); }
+  body:has(.aq-cart-bar) .aq-compare-dock { bottom: calc(8.1rem + env(safe-area-inset-bottom, 0px)); }
+  body:has(.aq-cart-bar):has(.aq-compare-dock) .aq-shrimp-launcher { bottom: calc(12.1rem + env(safe-area-inset-bottom, 0px)); }
+  /* The bar itself confirms the add, so the message would only cover it. */
+  body:has(.aq-cart-bar) [data-cart-toast] { display: none; }
+}
+/* Winter gift: beside the shrimp button and above the bottom tabs, never on top of them. */
+.aq-winter-gift { left: 4.25rem; bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px)); }
+@media (min-width: 768px) { .aq-winter-gift { left: 11.5rem; bottom: 1.5rem; } }
 
 /* Deliberately scoped motion opt-in: retain the static global fallback. */
 .aq-motion-hero .aq-title-phrase { display: inline-block; }

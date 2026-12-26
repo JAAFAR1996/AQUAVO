@@ -33,8 +33,11 @@ function PhoneNumberSpringSlot({
     invalid,
     delayMs,
     reducedMotion,
+    hint,
 }: {
     char: string;
+    /** Example digit, shown only while the whole number is empty. */
+    hint?: string;
     index: number;
     active: boolean;
     invalid: boolean;
@@ -102,6 +105,11 @@ function PhoneNumberSpringSlot({
                 className="absolute inset-0 rounded-[inherit] bg-primary"
                 style={{ transform: fillScale }}
             />
+            {hint && !char && (
+                <span aria-hidden="true" data-testid="phone-slot-hint" className="absolute inset-0 flex items-center justify-center text-[clamp(12px,2.7vw,17px)] leading-none text-muted-foreground/45">
+                    {hint}
+                </span>
+            )}
             {lastCharacter.current && (
                 <motion.span
                     data-testid="phone-slot-digit"
@@ -178,6 +186,7 @@ function PhoneNumberCodeSlots({
                 <PhoneNumberSpringSlot
                     key={index}
                     char={digits[index] ?? ""}
+                    hint={digits ? undefined : PHONE_EXAMPLE[index]}
                     index={index}
                     active={focused && index === activeSlot}
                     invalid={invalid}
@@ -195,6 +204,14 @@ function PhoneNumberCodeSlots({
         </div>
     );
 }
+
+/** Desktop pointers can type straight away; phones and tablets see the list first. */
+function opensWithKeyboard(): boolean {
+    return typeof window === "undefined" || !window.matchMedia?.("(pointer: coarse)").matches;
+}
+
+/** Same example as the native placeholder and the error message. */
+const PHONE_EXAMPLE = "07801234567";
 
 interface CustomerInfoFormProps {
     customerInfo: CustomerInfo;
@@ -304,7 +321,7 @@ export function CustomerInfoForm({ customerInfo, setCustomerInfo, errors, isGues
             {isGuest && (
                 <div className="rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm">
                     <p>
-                        <Link href="/login">
+                        <Link href="/login" data-track="checkout_login">
                             <span className="text-primary font-semibold hover:underline cursor-pointer">{t("form.login")}</span>
                         </Link>
                         {t("form.guestNote")}
@@ -415,7 +432,7 @@ export function CustomerInfoForm({ customerInfo, setCustomerInfo, errors, isGues
                             }
                         }}
                         className={cn(
-                            "w-full flex items-center justify-between px-3 py-2 rounded-md border text-sm text-right",
+                            "w-full min-h-11 flex items-center justify-between px-4 py-2 rounded-md border text-base text-right",
                             "bg-background hover:bg-accent/30 transition-colors cursor-pointer",
                             errors.governorate ? "border-red-500" : "border-input",
                             !customerInfo.governorate && "text-muted-foreground"
@@ -431,8 +448,10 @@ export function CustomerInfoForm({ customerInfo, setCustomerInfo, errors, isGues
                             {/* Search input */}
                             <div className="flex items-center border-b border-border px-2">
                                 <Search className="h-4 w-4 text-muted-foreground shrink-0" />
+                                {/* 16px minimum: iPhone Safari zooms the page into smaller fields and never zooms back.
+                                    On touch screens the list opens without the keyboard so it does not cover the options. */}
                                 <input
-                                    autoFocus
+                                    autoFocus={opensWithKeyboard()}
                                     data-clarity-mask="True"
                                     role="combobox"
                                     aria-expanded={govOpen}
@@ -444,12 +463,12 @@ export function CustomerInfoForm({ customerInfo, setCustomerInfo, errors, isGues
                                     value={govSearch}
                                     onChange={(e) => setGovSearch(e.target.value)}
                                     onKeyDown={handleSearchKeyDown}
-                                    className="flex-1 px-2 py-2 text-sm bg-transparent outline-none text-right"
+                                    className="min-w-0 flex-1 px-2 py-3 text-base bg-transparent outline-none text-right"
                                     dir="rtl"
                                 />
                             </div>
                             {/* Options list */}
-                            <ul id="governorate-listbox" role="listbox" aria-label={t("form.governorate")} className="max-h-[200px] overflow-y-auto py-1">
+                            <ul id="governorate-listbox" role="listbox" aria-label={t("form.governorate")} className="max-h-[min(20rem,50vh)] overflow-y-auto overscroll-contain py-1 !px-0">
                                 {filteredGovs.length === 0 ? (
                                     <li className="px-3 py-2 text-sm text-muted-foreground text-center">{t("form.noResults")}</li>
                                 ) : filteredGovs.map((gov, idx) => (
@@ -458,18 +477,16 @@ export function CustomerInfoForm({ customerInfo, setCustomerInfo, errors, isGues
                                         id={`gov-opt-${gov.value}`}
                                         role="option"
                                         aria-selected={customerInfo.governorate === gov.value}
-                                        onMouseDown={(e) => {
-                                            e.preventDefault();
-                                            selectGov(gov.value);
-                                        }}
+                                        onMouseDown={(e) => e.preventDefault()}
+                                        onClick={() => selectGov(gov.value)}
                                         onMouseEnter={() => setActiveIndex(idx)}
                                         className={cn(
-                                            "px-3 py-2 text-sm cursor-pointer text-right hover:bg-accent hover:text-accent-foreground transition-colors",
+                                            "flex min-h-11 items-center px-4 text-base cursor-pointer text-right hover:bg-accent hover:text-accent-foreground transition-colors",
                                             idx === activeIndex && "bg-accent text-accent-foreground",
                                             customerInfo.governorate === gov.value && "bg-primary/10 text-primary font-medium"
                                         )}
                                     >
-                                        {gov.label}
+                                        {govLabel(gov.value, gov.label)}
                                     </li>
                                 ))}
                             </ul>
