@@ -7,16 +7,18 @@ import { chromium, expect } from "@playwright/test";
 
 const publicDir = resolve("dist/public");
 const template = await readFile("dist/ssr-template/index.html", "utf8");
+// Long enough to overflow a phone screen if the thumbnail row is not contained.
+const galleryPhotos = ["one", "two", "three", "four", "five", "six", "seven", "eight"].map(name => `/ux-fixture/${name}.svg`);
 const brands = Array.from({ length: 12 }, (_, index) => `Brand ${index + 1}`);
 const product = {
   id: "fixture-gallery", slug: "fixture-gallery", name: "فلتر اختبار", brand: brands[0],
   price: 10000, stock: 8, category: "فلاتر", rating: 0, reviewCount: 0,
   image: "/ux-fixture/one.svg", thumbnail: "/ux-fixture/one.svg",
-  images: ["/ux-fixture/one.svg", "/ux-fixture/two.svg", "/ux-fixture/three.svg"],
+  images: galleryPhotos,
   description: "وصف تجريبي للفحص المحلي فقط", hasVariants: true,
   specifications: { "يحتاج": "مضخة اختبار", "الأبعاد": "قياس عام لا يعرض للخيار", benefits: ["فائدة موثقة أولى", "فائدة موثقة ثانية"], safetyWarnings: ["تحذير محفوظ في بيانات المنتج"] },
   variants: [
-    { id: "small", label: "1.5 متر", specifications: { "الأبعاد": "150 سم" }, price: 10000, stock: 8, images: ["/ux-fixture/one.svg", "/ux-fixture/two.svg", "/ux-fixture/three.svg"] },
+    { id: "small", label: "1.5 متر", specifications: { "الأبعاد": "150 سم" }, price: 10000, stock: 8, images: galleryPhotos },
     { id: "large", label: "1.7 متر", specifications: { "الأبعاد": "170 سم" }, price: 15000, stock: 3, images: ["/ux-fixture/large.svg"] },
   ],
 };
@@ -85,7 +87,7 @@ try {
     await homeCard.scrollIntoViewIfNeeded();
     await homeCard.hover();
     if (motion === "reduce") await expect(homeCard).toHaveCSS("transform", "none");
-    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "home has horizontal overflow");
+    assert(await page.evaluate(limit => document.documentElement.scrollWidth <= limit, width + 1), "home has horizontal overflow");
     await page.goto(`${base}${prefix}/products/fixture-gallery`);
     await expect(page.getByRole("heading", { name: product.name, level: 1 })).toBeVisible({ timeout: 20000 }).catch(async error => {
       console.log(JSON.stringify({errors, body: (await page.locator("body").innerText()).slice(0, 2500)}));
@@ -154,6 +156,8 @@ try {
     const confirmationBox = await confirmation.boundingBox();
     assert(confirmationBox.x >= -1 && confirmationBox.x + confirmationBox.width <= width + 1, "confirmation overflows viewport");
     if (mobile) {
+      // Closed for good: a message that is only hidden comes back on the checkout page.
+      await expect(toast).toHaveCount(0);
       assert(confirmationBox.y >= 0 && confirmationBox.y + confirmationBox.height <= 901, "cart bar is outside the screen");
       const buttons = await cartBar.getByRole("button").evaluateAll(els => els.map(el => {
         const r = el.getBoundingClientRect();
@@ -175,7 +179,7 @@ try {
     if (mobile) { await trigger.click(); await expect(trigger).toHaveAttribute("aria-expanded", "true"); }
     await page.locator("#product-info-specs").scrollIntoViewIfNeeded();
     await page.screenshot({ path: `${output}/${locale}-${width}-details.png` });
-    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "page has horizontal overflow");
+    assert(await page.evaluate(limit => document.documentElement.scrollWidth <= limit, width + 1), "page has horizontal overflow");
 
     await page.goto(`${base}${prefix}/products`);
     await page.getByRole("button", { name: listingCopy.filters.button, exact: true }).click();
