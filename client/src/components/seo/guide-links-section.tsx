@@ -1,7 +1,7 @@
 import { useLocale } from "@/i18n/locale-context";
 import { Link } from "wouter";
 import { BookOpen } from "lucide-react";
-import { guideLinksHeading, guidesForCategory } from "@shared/guide-links";
+import { guideLinksHeading, guidesForCategory, SERVER_ONLY_GUIDES } from "@shared/guide-links";
 
 /**
  * The guides that belong to a product category, shown to a reader.
@@ -16,6 +16,8 @@ export function GuideLinksSection({ category }: { category?: string | null }) {
   const links = guidesForCategory(category, locale);
   if (links.length === 0) return null;
 
+  const linkClass = "block rounded-lg border border-border bg-card p-4 text-start text-sm leading-relaxed text-foreground transition-colors hover:border-primary hover:bg-accent";
+
   return (
     <section dir={dir} className="mt-10" aria-labelledby="guide-links-title">
       <h2 id="guide-links-title" className="mb-4 flex items-center gap-2 text-start text-xl font-semibold">
@@ -25,12 +27,12 @@ export function GuideLinksSection({ category }: { category?: string | null }) {
       <ul className="grid gap-3 sm:grid-cols-2">
         {links.map((link) => (
           <li key={link.href}>
-            <Link
-              href={link.href}
-              className="block rounded-lg border border-border bg-card p-4 text-start text-sm leading-relaxed text-foreground transition-colors hover:border-primary hover:bg-accent"
-            >
-              {link.label}
-            </Link>
+            {SERVER_ONLY_GUIDES.has(link.href) ? (
+              // A full page load: the app has no route for this guide.
+              <a href={link.href} className={linkClass}>{link.label}</a>
+            ) : (
+              <Link href={link.href} className={linkClass}>{link.label}</Link>
+            )}
           </li>
         ))}
       </ul>

@@ -193,6 +193,25 @@ export function guideLinksHeading(locale: Locale = "ar"): string {
 export type GuideLink = { href: string; label: string };
 
 /**
+ * Guides the server renders in Arabic and the app has no page for.
+ *
+ * Opening one from inside the app showed the shopper "page not found": the
+ * filter category linked to "how to clean the filter" and the link ended in a
+ * 404 until the page was reloaded (seen on the live site, 2026-12-27). They need a
+ * full page load, and they do not exist in English or Kurdish at all.
+ * Kept as a short list because this module ships with every product page;
+ * guide-search-meta.test.ts holds it equal to the real set.
+ */
+export const SERVER_ONLY_GUIDES: ReadonlySet<string> = new Set([
+  "/guides/aquarium-maintenance-checklist",
+  "/guides/aquarium-weekly-maintenance",
+  "/guides/cloudy-water-causes",
+  "/guides/filter-maintenance",
+  "/guides/fish-gasping-surface",
+  "/guides/water-conditioner-guide",
+]);
+
+/**
  * The guides for a category, ready to render. Accepts anything
  * canonicalProductCategory accepts, so an English alias resolves the same way
  * the category URL itself does. An unknown category yields nothing rather than
@@ -204,7 +223,7 @@ export function guidesForCategory(category: string | null | undefined, locale: L
   if (!canonical) return [];
   const paths = CATEGORY_GUIDE_LINKS[canonical];
   if (!paths) return [];
-  return paths.map((href) => ({ href, label: (locale === "ar" ? GUIDE_LINK_LABELS[href] : LOCALIZED_GUIDE_LABELS[locale][href]) ?? GUIDE_LINK_LABELS[href] ?? href }));
+  return paths.filter((href) => locale === DEFAULT_LOCALE || !SERVER_ONLY_GUIDES.has(href)).map((href) => ({ href, label: (locale === "ar" ? GUIDE_LINK_LABELS[href] : LOCALIZED_GUIDE_LABELS[locale][href]) ?? GUIDE_LINK_LABELS[href] ?? href }));
 }
 
 /** Heading used above the block, wherever it is rendered. */

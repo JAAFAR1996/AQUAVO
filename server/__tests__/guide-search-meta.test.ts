@@ -7,6 +7,7 @@ import guidesSitemap from "../../api/sitemap-guides";
 import ssrHandler from "../../api/ssr-meta";
 import { GUIDE_SEARCH_META, guideExistsIn } from "../../shared/guide-search-meta";
 import { AQUAVO_PRODUCT_CATEGORIES, canonicalProductCategory } from "../../shared/seo-contract";
+import { CATEGORY_GUIDE_LINKS, SERVER_ONLY_GUIDES, guidesForCategory } from "../../shared/guide-links";
 import { SITE_ROUTES_FOR_TEST } from "./helpers/guide-routes";
 
 const ARABIC = /[\u0600-\u06ff]/;
@@ -84,6 +85,24 @@ describe("guide titles in every language", () => {
       const html = renderCanonicalGuideHtml(path, resolveGuidePage(path)!.page, "https://www.aquavoiq.com", "x.png");
       expect(html.includes(`href="https://www.aquavoiq.com/en${path}"`), path).toBe(translated);
       expect(html).toContain('hreflang="ar-IQ"');
+    }
+  });
+});
+
+describe("guide links never end in a missing page", () => {
+  it("lists exactly the guides the app has no page for", () => {
+    const missing = canonicalGuidePaths().filter((path) => !SITE_ROUTES_FOR_TEST.includes(path));
+    expect([...SERVER_ONLY_GUIDES].sort()).toEqual(missing.sort());
+    for (const path of missing) expect(guideExistsIn(path, "en"), path).toBe(false);
+  });
+
+  it("offers English and Kurdish shoppers only guides that exist in their language", () => {
+    for (const category of Object.keys(CATEGORY_GUIDE_LINKS)) {
+      for (const locale of ["en", "ckb"] as const) {
+        const links = guidesForCategory(category, locale);
+        expect(links.length, `${category} ${locale}`).toBeGreaterThan(0);
+        for (const link of links) expect(guideExistsIn(link.href, locale), link.href).toBe(true);
+      }
     }
   });
 });
