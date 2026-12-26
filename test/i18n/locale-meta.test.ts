@@ -1,5 +1,5 @@
 import { buildProductStructuredData } from "../../api/_seo-structured-data";
-import { guidesForCategory, guideLinksHeading, CATEGORY_GUIDE_LINKS } from "../../shared/guide-links";
+import { guidesForCategory, guideLinksHeading, CATEGORY_GUIDE_LINKS, SERVER_ONLY_GUIDES } from "../../shared/guide-links";
 import { LOCALES } from "../../shared/i18n/locales";
 import { describe, expect, it } from "vitest";
 import { applyLocaleToHtml, hreflangLinks, ogLocaleTags } from "../../api/_locale-meta";
@@ -135,7 +135,8 @@ describe("localized product discovery", () => {
   it.each(["en", "ckb"] as const)("translates all related-guide labels in %s without changing destinations", (locale) => {
     expect(guideLinksHeading(locale)).not.toBe(guideLinksHeading("ar"));
     for (const category of Object.keys(CATEGORY_GUIDE_LINKS)) {
-      const source = guidesForCategory(category);
+      // Six guides exist only in Arabic; a translated link to them ended in a 404.
+      const source = guidesForCategory(category).filter((link) => !SERVER_ONLY_GUIDES.has(link.href));
       const translated = guidesForCategory(category, locale);
       expect(translated.map(l => l.href)).toEqual(source.map(l => l.href));
       translated.forEach((link, index) => {

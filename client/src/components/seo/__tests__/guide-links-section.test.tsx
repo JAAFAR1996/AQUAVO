@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { GuideLinksSection } from "../guide-links-section";
@@ -20,6 +20,16 @@ describe("GuideLinksSection", () => {
       const anchor = screen.getByRole("link", { name: link.label });
       expect(anchor).toHaveAttribute("href", link.href);
     }
+  });
+
+  it("loads a server-only guide as a full page instead of routing to a 404", () => {
+    render(<GuideLinksSection category="الفلترة والتنقية" />);
+    const anchor = screen.getByRole("link", { name: "شلون تنظف فلتر الحوض صح؟" });
+    // Stop the browser itself; only the in-app router would change the address.
+    anchor.addEventListener("click", (event) => event.preventDefault());
+    const before = window.location.pathname;
+    fireEvent.click(anchor);
+    expect(window.location.pathname).toBe(before);
   });
 
   it("shows the guide own heading as the link text", () => {

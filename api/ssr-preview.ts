@@ -4,7 +4,6 @@ import semanticRuntime from "../generated/ssr-preview-runtime.js";
 import { PASSWORD_RECOVERY_HEADERS, passwordRecoveryLocale } from "../server/utils/password-recovery-page.js";
 
 const CANONICAL_ORIGIN = "https://www.aquavoiq.com";
-const SEO_RELEASE_LAST_MODIFIED = "Tue, 04 Aug 2026 00:00:00 GMT";
 
 function requestHost(req: VercelRequest): string {
   const forwarded = req.headers["x-forwarded-host"];
@@ -31,8 +30,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     return;
   }
 
-  if (process.env.VERCEL_ENV === "production" && !isRecovery) {
-    res.setHeader("Last-Modified", SEO_RELEASE_LAST_MODIFIED);
-  }
+  // No Last-Modified. Every page used to claim 4 August 2026 forever, so a
+  // crawler was told that prices, stock and articles changed since then had not.
   await semanticRuntime(req, res);
 }

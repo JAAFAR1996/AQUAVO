@@ -42,6 +42,7 @@ async function liveCategoryPaths(): Promise<string[]> {
       `SELECT category
          FROM products
         WHERE deleted_at IS NULL
+          AND COALESCE((to_jsonb(products)->>'is_storefront_visible')::boolean, true)
           AND category IS NOT NULL
           AND BTRIM(category) <> ''
         GROUP BY category

@@ -461,7 +461,7 @@ async function loadProduct(slug: string): Promise<SeoPreviewProduct | null> {
     `SELECT id, slug, name, description, price, original_price AS "originalPrice",
             currency, brand, category, subcategory, stock, thumbnail, images,
             has_variants AS "hasVariants", variants, rating,
-            review_count AS "reviewCount", specifications
+            review_count AS "reviewCount", specifications, updated_at AS "updatedAt"
        FROM products
       WHERE slug = $1
         AND deleted_at IS NULL
@@ -700,6 +700,7 @@ async function resolvePage(pathname: string, rawCategory?: string): Promise<Reso
         // shared one templated sentence with the name substituted, so eleven
         // indexable listings went to Google with an identical snippet.
         description:
+          search?.description ??
           categoryContent(category)?.metaDescription ??
           (category
             ? `تصفح منتجات ${category} المتوفرة من AQUAVO مع السعر وحالة المخزون.`

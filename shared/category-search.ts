@@ -36,8 +36,9 @@ export type CategorySearch = {
   /** The <title>; ends with the brand, stays under ~60 characters before it. */
   readonly title: string;
   /**
-   * Meta description. Arabic listings take theirs from
-   * shared/category-content.ts; the other locales carry it here.
+   * Meta description: what is sold, that prices are shown in dinar, and
+   * delivery. Buyers in Iraq search "كم سعر السخان", and the Arabic listings
+   * used to describe only care advice, never that the page sells anything.
    */
   readonly description?: string;
   /** Three questions a buyer asks before choosing in this category, each answered in one short paragraph. */
@@ -60,7 +61,8 @@ export function categoryFaqHeading(locale: Locale = DEFAULT_LOCALE): string {
 export const CATEGORY_SEARCH: Readonly<Record<string, CategorySearch>> = Object.freeze({
   "الفلترة والتنقية": Object.freeze({
     heading: "فلاتر حوض السمك ووسائط الفلترة",
-    title: "فلتر حوض سمك ووسائط فلترة في العراق | AQUAVO",
+    title: "فلتر حوض سمك في العراق: خارجي وإسفنجي ووسائط | AQUAVO",
+    description: "فلاتر حوض سمك خارجية ومعلّقة وإسفنجية ووسائط فلترة، ويه السعر بالدينار والمتوفر حالياً. توصيل لكل العراق، والدفع عند الاستلام أو إلكترونياً.",
     faq: Object.freeze([
       {
         question: "شلون أعرف الفلتر يناسب حجم حوضي؟",
@@ -77,8 +79,9 @@ export const CATEGORY_SEARCH: Readonly<Record<string, CategorySearch>> = Object.
     ]),
   }),
   "التحكم بالحرارة": Object.freeze({
-    heading: "سخانات وموازين حرارة لحوض السمك",
-    title: "سخان حوض سمك وميزان حرارة في العراق | AQUAVO",
+    heading: "هيترات (سخانات) حوض السمك",
+    title: "هيتر حوض سمك في العراق: سخانات حسب الواط | AQUAVO",
+    description: "هيترات (سخانات) لحوض السمك بأكثر من قدرة، ويه السعر بالدينار والمتوفر حالياً، وشلون تختار الواط المناسب لحجم حوضك. توصيل لكل محافظات العراق.",
     faq: Object.freeze([
       {
         question: "شلون أختار قدرة السخان المناسبة؟",
@@ -97,6 +100,7 @@ export const CATEGORY_SEARCH: Readonly<Record<string, CategorySearch>> = Object.
   "الإضاءة": Object.freeze({
     heading: "إضاءة حوض السمك LED",
     title: "اضاءة حوض سمك LED للنباتات والعرض في العراق | AQUAVO",
+    description: "إضاءة LED لحوض السمك للنباتات والعرض، ويه السعر بالدينار والمتوفر حالياً، وكم ساعة إضاءة تكفي حتى ما تطلع طحالب. توصيل لكل العراق.",
     faq: Object.freeze([
       {
         question: "كم ساعة أشغّل إضاءة الحوض باليوم؟",
@@ -115,6 +119,7 @@ export const CATEGORY_SEARCH: Readonly<Record<string, CategorySearch>> = Object.
   "معالجة المياه": Object.freeze({
     heading: "مزيل الكلور ومعالجات ماء حوض السمك",
     title: "مزيل كلور ومعالج مياه حوض السمك في العراق | AQUAVO",
+    description: "مزيل كلور ومعالجات ماء حوض السمك، ويه السعر بالدينار والمتوفر حالياً، والفرق بين الكلور والكلورامين. توصيل لكل محافظات العراق.",
     faq: Object.freeze([
       {
         question: "لازم أستخدم مزيل كلور كل مرة أغيّر الماء؟",
@@ -133,6 +138,7 @@ export const CATEGORY_SEARCH: Readonly<Record<string, CategorySearch>> = Object.
   "طعام الأسماك": Object.freeze({
     heading: "طعام أسماك الزينة",
     title: "طعام سمك زينة في العراق: حبيبات ورقائق وأرتيميا | AQUAVO",
+    description: "طعام سمك زينة: حبيبات ورقائق وأرتيميا، ويه السعر بالدينار والمتوفر حالياً، وشلون تختار حجم الحبة حسب نوع السمك. توصيل لكل العراق.",
     faq: Object.freeze([
       {
         question: "كم مرة أطعم السمك باليوم؟",
@@ -151,6 +157,7 @@ export const CATEGORY_SEARCH: Readonly<Record<string, CategorySearch>> = Object.
   "تربة وديكور": Object.freeze({
     heading: "رمل وتربة وديكور حوض السمك",
     title: "رمل وتربة أكواسكيب وديكور حوض سمك في العراق | AQUAVO",
+    description: "رمل وتربة وأحجار وخشب وديكور لحوض السمك، ويه السعر بالدينار والمتوفر حالياً، وشنو يأثر على حموضة الماء. توصيل لكل محافظات العراق.",
     faq: Object.freeze([
       {
         question: "رمل لو حصى لقاع الحوض؟",
@@ -169,6 +176,7 @@ export const CATEGORY_SEARCH: Readonly<Record<string, CategorySearch>> = Object.
   "التهوية والأكسجين": Object.freeze({
     heading: "مضخات هواء وأحجار هواء لحوض السمك",
     title: "مضخة هواء وحجر هواء حوض سمك في العراق | AQUAVO",
+    description: "مضخات هواء وأحجار هواء وأنابيب وصمامات لحوض السمك، ويه السعر بالدينار والمتوفر حالياً، ومتى يحتاج حوضك أوكسجين إضافي. توصيل لكل العراق.",
     faq: Object.freeze([
       {
         question: "كل حوض يحتاج مضخة هواء؟",
@@ -187,6 +195,7 @@ export const CATEGORY_SEARCH: Readonly<Record<string, CategorySearch>> = Object.
   "الصيانة والتنظيف": Object.freeze({
     heading: "أدوات تنظيف وصيانة حوض السمك",
     title: "ادوات تنظيف حوض السمك وصيانته في العراق | AQUAVO",
+    description: "سيفون ومكاشط طحالب ومنظفات زجاج لحوض السمك، ويه السعر بالدينار والمتوفر حالياً، وشلون تنظف بدون ما تأذي البكتيريا النافعة. توصيل لكل العراق.",
     faq: Object.freeze([
       {
         question: "كم مرة أغيّر ماء الحوض؟",
@@ -203,8 +212,9 @@ export const CATEGORY_SEARCH: Readonly<Record<string, CategorySearch>> = Object.
     ]),
   }),
   "العزل والتفريخ": Object.freeze({
-    heading: "حوض العزل والتفريخ ومستلزماته",
-    title: "حوض عزل وحاضنة تفريخ أسماك في العراق | AQUAVO",
+    heading: "صناديق العزل وحاضنات التفريخ",
+    title: "صندوق عزل وحاضنة تفريخ أسماك في العراق | AQUAVO",
+    description: "صناديق عزل وحاضنات وشبكات ومستلزمات تفريخ أسماك الزينة، ويه السعر بالدينار والمتوفر حالياً، ومتى تعزل السمكة الجديدة أو المريضة. توصيل لكل العراق.",
     faq: Object.freeze([
       {
         question: "كم مدة أعزل السمكة الجديدة؟",
@@ -223,6 +233,7 @@ export const CATEGORY_SEARCH: Readonly<Record<string, CategorySearch>> = Object.
   "الفحص والمراقبة": Object.freeze({
     heading: "أدوات فحص ماء الحوض ومراقبته",
     title: "فحص ماء حوض السمك: اختبارات وموازين في العراق | AQUAVO",
+    description: "شرائط فحص ماء حوض السمك وموازين حرارة، ويه السعر بالدينار والمتوفر حالياً، وشنو القيم اللي تراقبها أول شي. توصيل لكل محافظات العراق.",
     faq: Object.freeze([
       {
         question: "شنو أفحص بماء الحوض وبأي ترتيب؟",
@@ -241,6 +252,7 @@ export const CATEGORY_SEARCH: Readonly<Record<string, CategorySearch>> = Object.
   "أحواض": Object.freeze({
     heading: "أحواض سمك زجاجية",
     title: "احواض سمك للبيع في العراق: حوض زجاجي والترا كلير | AQUAVO",
+    description: "أحواض سمك زجاجية والترا كلير بعدة قياسات، ويه السعر بالدينار والمتوفر حالياً، وشلون تحسب حجم الحوض المناسب. توصيل لكل محافظات العراق.",
     faq: Object.freeze([
       {
         question: "أي حجم حوض أبدأ بيه؟",
@@ -279,9 +291,9 @@ export const CATEGORY_SEARCH_EN: Readonly<Record<string, CategorySearch>> = Obje
     ]),
   }),
   "التحكم بالحرارة": Object.freeze({
-    heading: "Aquarium Heaters & Thermometers",
-    title: "Aquarium Heaters & Thermometers in Iraq | AQUAVO",
-    description: "Aquarium heaters and thermometers for tropical tanks, with prices in dinar, stock status and delivery to every Iraqi province.",
+    heading: "Aquarium Heaters",
+    title: "Aquarium Heaters in Iraq by Wattage | AQUAVO",
+    description: "Aquarium heaters in several wattages for tropical tanks, with prices in dinar, stock status and delivery to every Iraqi province.",
     faq: Object.freeze([
       {
         question: "How do I pick the right heater wattage?",
@@ -395,7 +407,7 @@ export const CATEGORY_SEARCH_EN: Readonly<Record<string, CategorySearch>> = Obje
   "الصيانة والتنظيف": Object.freeze({
     heading: "Aquarium Cleaning & Maintenance Tools",
     title: "Aquarium Cleaning & Maintenance Tools in Iraq | AQUAVO",
-    description: "Gravel siphons, glass scrapers, nets and maintenance tools for aquariums, with prices in dinar and delivery across Iraq.",
+    description: "Gravel siphons, algae scrapers, glass cleaners and maintenance tools for aquariums, with prices in dinar and delivery across Iraq.",
     faq: Object.freeze([
       {
         question: "How often should I change the water?",
@@ -412,9 +424,9 @@ export const CATEGORY_SEARCH_EN: Readonly<Record<string, CategorySearch>> = Obje
     ]),
   }),
   "العزل والتفريخ": Object.freeze({
-    heading: "Quarantine Tanks & Breeder Boxes",
-    title: "Quarantine Tank & Fish Breeder Box in Iraq | AQUAVO",
-    description: "Quarantine tanks, breeder boxes and breeding supplies for ornamental fish, with prices in dinar and delivery across Iraq.",
+    heading: "Fish Breeder Boxes & Isolation Supplies",
+    title: "Fish Breeder Box & Isolation Supplies in Iraq | AQUAVO",
+    description: "Breeder boxes, fry hatcheries, nets and breeding supplies for ornamental fish, with prices in dinar and delivery across Iraq.",
     faq: Object.freeze([
       {
         question: "How long should I quarantine a new fish?",
@@ -491,9 +503,9 @@ export const CATEGORY_SEARCH_CKB: Readonly<Record<string, CategorySearch>> = Obj
     ]),
   }),
   "التحكم بالحرارة": Object.freeze({
-    heading: "گەرمکەر و گەرمیپێوی ئاکواریۆم",
-    title: "گەرمکەری ئاکواریۆم و گەرمیپێو لە عێراق | AQUAVO",
-    description: "گەرمکەر و گەرمیپێو بۆ حەوزی ماسی گەرمەسێری، بە نرخی دینار، دۆخی کۆگا و گەیاندن بۆ هەموو پارێزگاکانی عێراق.",
+    heading: "گەرمکەری ئاکواریۆم",
+    title: "گەرمکەری ئاکواریۆم لە عێراق بەپێی وات | AQUAVO",
+    description: "گەرمکەر بە چەند توانایەک بۆ حەوزی ماسیی گەرمەسێری، بە نرخی دینار، دۆخی کۆگا و گەیاندن بۆ هەموو پارێزگاکانی عێراق.",
     faq: Object.freeze([
       {
         question: "چۆن توانای گونجاوی گەرمکەر هەڵبژێرم؟",
@@ -607,7 +619,7 @@ export const CATEGORY_SEARCH_CKB: Readonly<Record<string, CategorySearch>> = Obj
   "الصيانة والتنظيف": Object.freeze({
     heading: "ئامرازی پاککردنەوە و چاودێری ئاکواریۆم",
     title: "ئامرازی پاککردنەوە و چاودێری ئاکواریۆم لە عێراق | AQUAVO",
-    description: "سایفۆن، خاوێنکەرەوەی شووشە، تۆڕ و ئامرازی چاودێری بۆ حەوزی ماسی، بە نرخی دینار و گەیاندن بۆ هەموو عێراق.",
+    description: "سایفۆن، خاوێنکەرەوەی شووشە، فڵچە و ئامرازی چاودێری بۆ حەوزی ماسی، بە نرخی دینار و گەیاندن بۆ هەموو عێراق.",
     faq: Object.freeze([
       {
         question: "چەند جار ئاوی حەوزەکە بگۆڕم؟",
@@ -624,9 +636,9 @@ export const CATEGORY_SEARCH_CKB: Readonly<Record<string, CategorySearch>> = Obj
     ]),
   }),
   "العزل والتفريخ": Object.freeze({
-    heading: "حەوزی جیاکردنەوە و سندوقی زاوزێ",
-    title: "حەوزی جیاکردنەوە و سندوقی زاوزێ بۆ ئاکواریۆم لە عێراق | AQUAVO",
-    description: "حەوزی جیاکردنەوە، سندوقی جیاکردنەوە و پێداویستی زاوزێ بۆ ماسی ڕازاندنەوە، بە نرخی دینار و گەیاندن بۆ هەموو عێراق.",
+    heading: "سندوقی جیاکردنەوە و زاوزێی ماسی",
+    title: "سندوقی جیاکردنەوە و زاوزێ بۆ ئاکواریۆم لە عێراق | AQUAVO",
+    description: "سندوقی جیاکردنەوە، تۆڕ و پێداویستیی زاوزێ بۆ ماسی ڕازاندنەوە، بە نرخی دینار و گەیاندن بۆ هەموو عێراق.",
     faq: Object.freeze([
       {
         question: "ماسی نوێ چەند ماوەیەک جیا بکەمەوە؟",

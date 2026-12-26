@@ -1,6 +1,6 @@
 import { DEFAULT_CUSTOMER_SHIPPING_FEE_IQD } from "./store-policy.js";
 export const AQUAVO_BASE_URL = "https://www.aquavoiq.com";
-export const AQUAVO_SEO_RELEASE_LASTMOD = "2026-08-25";
+export const AQUAVO_SEO_RELEASE_LASTMOD = "2026-12-27";
 
 export const AQUAVO_ENTITY = Object.freeze({
   brandName: "AQUAVO",
@@ -67,6 +67,36 @@ const CATEGORY_ALIASES: Record<string, string> = {
   isolation: "العزل والتفريخ",
   testing: "الفحص والمراقبة",
   monitoring: "الفحص والمراقبة",
+  // Display names. A category's identity is its Arabic name, but English and
+  // Kurdish links once carried the translated name instead, and Search Console
+  // (2026-12-27) still holds those addresses: some indexed as an unnamed copy
+  // of /products, others as 404s. Each one now leads to the real listing.
+  "substrate & decor": "تربة وديكور",
+  "substrate and decor": "تربة وديكور",
+  "خاک و ڕازاندنەوە": "تربة وديكور",
+  filtration: "الفلترة والتنقية",
+  "filtration & purification": "الفلترة والتنقية",
+  "فلتەرکردن و پاککردنەوە": "الفلترة والتنقية",
+  "aeration & oxygen": "التهوية والأكسجين",
+  "هەواگۆڕکێ و ئۆکسجین": "التهوية والأكسجين",
+  "fish food": "طعام الأسماك",
+  "خۆراکی ماسی": "طعام الأسماك",
+  "water treatment": "معالجة المياه",
+  "چارەسەری ئاو": "معالجة المياه",
+  "ئامادەکردنی ئاو": "معالجة المياه",
+  "maintenance & cleaning": "الصيانة والتنظيف",
+  "چاودێری و پاککردنەوە": "الصيانة والتنظيف",
+  "quarantine & breeding": "العزل والتفريخ",
+  "جیاکردنەوە و زاوزێ": "العزل والتفريخ",
+  "testing & monitoring": "الفحص والمراقبة",
+  "پشکنین و چاودێری": "الفحص والمراقبة",
+  "heating & temperature": "التحكم بالحرارة",
+  "temperature control": "التحكم بالحرارة",
+  "کۆنترۆڵی گەرمی": "التحكم بالحرارة",
+  "کۆنترۆڵی پلەی گەرمی": "التحكم بالحرارة",
+  aquariums: "أحواض",
+  "حەوزەکان": "أحواض",
+  "ڕووناکی": "الإضاءة",
 };
 
 export const AQUAVO_PRODUCT_CATEGORIES = Object.freeze([

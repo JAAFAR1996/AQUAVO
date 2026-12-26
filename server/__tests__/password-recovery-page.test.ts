@@ -138,9 +138,10 @@ describe("private password recovery document", () => {
     expect(mocks.runtime).not.toHaveBeenCalled();
   });
 
-  it("does not attach the public SEO last-modified timestamp to recovery", async () => {
+  it("attaches no last-modified claim to any page, and no-store to recovery", async () => {
+    // Every public page used to claim one fixed date in August for good.
     const ordinary = await request(edgeHandler, "/shipping");
-    expect(ordinary.headers["last-modified"]).toBeDefined();
+    expect(ordinary.headers["last-modified"]).toBeUndefined();
     const privatePage = await request(edgeHandler, "/reset-password");
     expect(privatePage.headers["last-modified"]).toBeUndefined();
     expect(privatePage.headers["cache-control"]).toContain("no-store");

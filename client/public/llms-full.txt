@@ -1,6 +1,6 @@
 # AQUAVO — llms-full.txt
 # https://www.aquavoiq.com
-# Last updated: 2026-08-25
+# Last updated: 2026-12-27
 
 ## Identity and operator
 
@@ -17,7 +17,7 @@
 ## Verified service facts
 
 - Delivery within 24 hours throughout Iraq
-- Fixed delivery fee: 5,000 IQD
+- Delivery fee: 5,000 IQD; free when the products in the order total more than 100,000 IQD
 - Checkout supports cash on delivery and online payment through Wayl; online payment is accepted only after server-side gateway confirmation
 - Customer support is available 24/7
 

@@ -1,6 +1,6 @@
 import { Link } from "wouter";
 import { documentDir } from "@/i18n/document-locale";
-import { MetaTags, FAQSchema, BreadcrumbSchema } from "@/components/seo/meta-tags";
+import { FAQSchema, BreadcrumbSchema } from "@/components/seo/meta-tags";
 import { useTranslation } from "react-i18next";
 import { i18next } from "@/i18n";
 
@@ -91,21 +91,6 @@ export default function GuideWaterTestGuide() {
   const { t } = useTranslation("guides");
   return (
     <>
-      <MetaTags
-        title={t("guides-water-test-guide.s38")}
-        description={t("guides-water-test-guide.s39")}
-        keywords={[
-          t("guides-water-test-guide.s40"),
-          t("guides-water-test-guide.s41"),
-          t("guides-water-test-guide.s42"),
-          t("guides-water-test-guide.s43"),
-          t("guides-water-test-guide.s44"),
-          t("guides-water-test-guide.s45"),
-        ]}
-        url={`${BASE_URL}/guides/aquarium-water-test-guide`}
-        canonicalUrl={`${BASE_URL}/guides/aquarium-water-test-guide`}
-        type="article"
-      />
 
       <BreadcrumbSchema
         items={[
