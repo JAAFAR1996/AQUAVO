@@ -8,13 +8,21 @@ import {
   ToastTitle,
   ToastViewport,
 } from "@/components/ui/toast"
+import { useEffect } from "react"
 import { useTranslation } from "react-i18next";
+import { phTrackCartMessage } from "@/lib/posthog"
 
 export function Toaster() {
   const { t, i18n } = useTranslation("common");
   const { toasts, dismiss } = useToast()
 
+  const cartToastId = toasts.find((item) => !item.action && (item.cartAction || item.swipeCart) && item.open !== false)?.id
+  useEffect(() => {
+    if (cartToastId) phTrackCartMessage("shown")
+  }, [cartToastId])
+
   const openCart = (toastId: string) => {
+    phTrackCartMessage("view_cart")
     dismiss(toastId)
     const cartTrigger = document.querySelector<HTMLElement>("[data-aqv-cart-target]")
     if (cartTrigger) {
@@ -49,6 +57,7 @@ export function Toaster() {
             </ToastAction>
           ) : null}
           <ToastClose
+            onClick={() => { if (id === cartToastId) phTrackCartMessage("closed") }}
             aria-label={t("toaster.close")}
             className="start-auto end-1 top-1 flex h-11 w-11 items-center justify-center opacity-100"
           />

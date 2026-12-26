@@ -117,6 +117,11 @@ export function ConfirmationView({
         || (loyaltyData?.usePoints && (loyaltyData.pointsToUse > 0 || pointsDiscount > 0)),
     );
     const busy = isSubmitting || onlinePreparing;
+    const choosePayment = (method: PaymentMethod) => {
+        if (method !== paymentMethod) phTrackCheckoutStep({ step: "payment_selected", paymentMethod: method });
+        setPaymentMethod(method);
+        setOnlineError("");
+    };
 
     const beginOnlinePayment = async () => {
         if (!agreed || busy || onlineBlockedByLoyalty || onlineAvailable === false) return;
@@ -229,6 +234,7 @@ export function ConfirmationView({
     const submit = () => {
         if (!agreed) {
             setAgreementError(true);
+            phTrackCheckoutStep({ step: "terms_missing", paymentMethod });
             requestAnimationFrame(() => document.getElementById("agree")?.focus());
             return;
         }
@@ -357,8 +363,8 @@ export function ConfirmationView({
                     <p className="mt-1 text-xs text-muted-foreground">{t("confirm.paymentHint")}</p>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label={t("confirm.paymentMethod")}>
-                    <PaymentMethodCard method="cod" selected={paymentMethod} onChange={(method) => { setPaymentMethod(method); setOnlineError(""); }} disabled={busy} />
-                    <PaymentMethodCard method="online" selected={paymentMethod} onChange={(method) => { setPaymentMethod(method); setOnlineError(""); }} disabled={busy || onlineBlockedByLoyalty || onlineAvailable === false} />
+                    <PaymentMethodCard method="cod" selected={paymentMethod} onChange={choosePayment} disabled={busy} />
+                    <PaymentMethodCard method="online" selected={paymentMethod} onChange={choosePayment} disabled={busy || onlineBlockedByLoyalty || onlineAvailable === false} />
                 </div>
                 {onlineAvailable === false && (
                     <p className="rounded-xl border border-border/70 bg-muted/35 px-3 py-2 text-xs leading-6 text-muted-foreground">
@@ -409,7 +415,7 @@ export function ConfirmationView({
                     disabled={busy}
                 />
                 <label htmlFor="agree" className="text-sm cursor-pointer leading-relaxed text-muted-foreground">
-                    {t("confirm.agreePrefix")}{" "}<a href={href("/terms")} target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2 hover:text-primary/80 font-medium" onClick={(e) => e.stopPropagation()}>{t("confirm.terms")}</a>{" "}{t("confirm.agreeSuffix")}
+                    {t("confirm.agreePrefix")}{" "}<a href={href("/terms")} target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2 hover:text-primary/80 font-medium" data-track="terms_link" onClick={(e) => e.stopPropagation()}>{t("confirm.terms")}</a>{" "}{t("confirm.agreeSuffix")}
                 </label>
             </div>
             {agreementError && (
@@ -417,9 +423,10 @@ export function ConfirmationView({
             )}
 
             <div className="flex flex-col gap-3 sm:flex-row">
-                <Button variant="outline" onClick={handleBack} className="order-2 h-11 w-full sm:order-1 sm:h-12 sm:flex-1" disabled={busy} aria-disabled={busy}>{t("confirm.edit")}</Button>
+                <Button variant="outline" data-track="edit_info" onClick={handleBack} className="order-2 h-11 w-full sm:order-1 sm:h-12 sm:flex-1" disabled={busy} aria-disabled={busy}>{t("confirm.edit")}</Button>
                 <DynamicButton
                     width="full"
+                    data-track="place_order"
                     onClick={submit}
                     className="order-1 h-12 w-full text-base font-semibold sm:order-2 sm:flex-1"
                     disabled={busy || (paymentMethod === "online" && onlineBlockedByLoyalty)}

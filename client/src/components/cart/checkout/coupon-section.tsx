@@ -45,6 +45,7 @@ export function CouponSection({ couponCode, setCouponCode, applyCoupon, couponEr
         <div className="border border-border/60 rounded-lg overflow-hidden">
             <button
                 type="button"
+                data-track="coupon_toggle"
                 onClick={() => setIsExpanded(!isExpanded)}
                 className="w-full flex items-center justify-between px-4 py-3 text-sm text-muted-foreground hover:bg-muted/30 transition-colors"
             >
@@ -66,7 +67,7 @@ export function CouponSection({ couponCode, setCouponCode, applyCoupon, couponEr
                             autoComplete="off"
                             value={couponCode}
                             onChange={(e) => setCouponCode(e.target.value)}
-                            className="flex-1 h-9 text-sm"
+                            className="flex-1 h-11 text-base"
                             dir="ltr"
                             disabled={isApplying}
                             aria-invalid={!!couponError}
@@ -74,10 +75,11 @@ export function CouponSection({ couponCode, setCouponCode, applyCoupon, couponEr
                         />
                         <Button
                             type="button"
+                            data-track="coupon_apply"
                             onClick={requestApplyCoupon}
                             variant="default"
                             size="sm"
-                            className="h-9 px-4"
+                            className="h-11 px-4"
                             disabled={isApplying}
                             aria-busy={isApplying}
                             aria-disabled={isApplying}

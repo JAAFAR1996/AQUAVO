@@ -510,7 +510,7 @@
     "s1": "Order and account data",
     "s2": "We collect the information you provide to fulfill your order or manage your account: name, phone number, email if supplied, delivery address, and order details. If you choose electronic payment, card details are entered directly into the payment gateway; AQUAVO does not store card numbers or sensitive data.",
     "s3": "Usage and analytics data",
-    "s4": "We may record technical information such as IP address, device type, browser, pages, and events within the site. We use measurement, error, and advertising services such as Google Analytics, Meta Pixel, TikTok Pixel, PostHog, and Sentry if their keys are enabled.",
+    "s4": "We may record technical information such as IP address, device type, browser, pages, and events within the site. We use measurement, error, and advertising services such as Google Analytics, Meta Pixel, TikTok Pixel, PostHog, and Sentry if their keys are enabled. We also record browsing activity such as taps and scrolling to find what needs fixing on the site; the name, phone number, and address you enter for an order are not part of this measurement.",
     "s5": "Local storage and cookies",
     "s6": "The site uses session cookies and browser storage for login, cart, preferences, order protection, and to prevent repeated measurement events. You can delete them from your browser settings, but some functions may stop working.",
     "s7": "Sharing and protection",
@@ -519,7 +519,7 @@
     "s10": "What AQUAVO collects, why we use the data, and who may receive the minimum necessary to fulfill orders and operate the site.",
     "s11": "Clear and direct",
     "s12": "This page explains what data we collect and how we use it when you use aquavoiq.com or order from AQUAVO / AL NABEA SHOP.",
-    "s13": "Last updated: 25 August 2026",
+    "s13": "Last updated: 26 December 2026",
     "s14": "Data usage and review request",
     "s15": "We use data to fulfill orders, delivery, support, site security, performance measurement, and to improve experience and marketing. If you wish to inquire about your data or request correction or deletion that we can remove without violating operational or legal obligations, contact us and provide the phone number associated with the order so we can verify your identity.",
     "s16": "WhatsApp"

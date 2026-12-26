@@ -2,6 +2,7 @@
 // Events fired before init are queued and flushed once the library loads.
 
 import { attributionProperties } from "./attribution";
+import { isPrivatePage, journeyProperties, rememberStaffDevice, reportablePath, scrubText } from "./journey-context";
 
 const KEY = import.meta.env.VITE_POSTHOG_KEY as string | undefined;
 const DEV = import.meta.env.DEV as boolean | undefined;
@@ -47,14 +48,59 @@ const HOST = resolveHost(import.meta.env.VITE_POSTHOG_HOST as string | undefined
 
 interface MinimalPostHog {
   init(key: string, options: Record<string, unknown>): void;
-  capture(event: string, properties?: Record<string, unknown>): void;
+  capture(event: string, properties?: Record<string, unknown>, options?: Record<string, unknown>): void;
+  captureException(error: unknown, properties?: Record<string, unknown>): void;
+  startSessionRecording(): void;
+  stopSessionRecording(): void;
 }
 
+/**
+ * Text that must never be readable in a visit recording: name, phone digits, address, notes.
+ * Inputs were already masked by default, but the phone digits are drawn as ordinary text and the
+ * review step prints the customer's details as text, so both need an explicit rule.
+ */
+export const PRIVATE_TEXT_SELECTOR = '[data-clarity-mask], [data-private], [data-testid="phone-digit-slots"]';
+
 let phInstance: MinimalPostHog | null = null;
+let recordingStopped = false;
+let journey: { pageChanged(path: string): void } | null = null;
 let initialized = false;
 let initStarted = false;
 
 type QueuedEvent = { name: string; props: Record<string, unknown> };
+
+/** Last line of defence: an error message can quote anything, so long numbers and e-mails are removed. */
+export function scrubOutgoing<T extends { event?: string; properties?: Record<string, any> } | null>(payload: T): T {
+  if (payload?.event === "$exception" && Array.isArray(payload.properties?.$exception_list)) {
+    for (const item of payload.properties.$exception_list) {
+      if (typeof item?.value === "string") item.value = scrubText(item.value, 300);
+    }
+  }
+  // Addresses of private pages carry tokens and order numbers; posthog-js attaches them by itself.
+  for (const key of ["$current_url", "$pathname", "$referrer", "$prev_pageview_pathname", "$session_entry_url", "$session_entry_pathname", "$session_entry_referrer"]) {
+    const value = payload?.properties?.[key];
+    if (typeof value !== "string" || !value) continue;
+    try {
+      const url = new URL(value, "https://www.aquavoiq.com");
+      if (!/(^|\.)aquavoiq\.com$|^localhost$|^127\.0\.0\.1$/.test(url.hostname) || !isPrivatePage(url.pathname)) continue;
+      const safe = reportablePath(url.pathname);
+      payload!.properties![key] = value.startsWith("/") ? safe : `${url.origin}${safe}`;
+    } catch (_) { /* "$direct" and friends */ }
+  }
+  return payload;
+}
+
+/** Private pages (admin, invoices, accounts, order pages) are never recorded. */
+function syncRecording(path: string): void {
+  if (!phInstance) return;
+  const shouldStop = isPrivatePage(path);
+  if (shouldStop === recordingStopped) return;
+  recordingStopped = shouldStop;
+  try {
+    if (shouldStop) phInstance.stopSessionRecording();
+    else phInstance.startSessionRecording();
+  } catch (_) { /* never block UX */ }
+}
 const queue: QueuedEvent[] = [];
 
 export function initPostHog(): void {
@@ -63,12 +109,16 @@ export function initPostHog(): void {
 
   void import("posthog-js").then(({ default: posthog }) => {
     phInstance = posthog as unknown as MinimalPostHog;
+    recordingStopped = isPrivatePage(window.location.pathname);
     posthog.init(KEY, {
       api_host: HOST,
       person_profiles: "identified_only",
       autocapture: false,
       capture_pageview: false,
       capture_pageleave: false,
+      disable_session_recording: recordingStopped,
+      session_recording: { maskAllInputs: true, maskTextSelector: PRIVATE_TEXT_SELECTOR },
+      before_send: scrubOutgoing,
     });
     initialized = true;
     if (DEV) console.info("[PostHog] initialized — host:", HOST);
@@ -80,10 +130,25 @@ export function initPostHog(): void {
       } catch (_) { /* never block */ }
     }
     queue.length = 0;
+
+    // Kept out of the first download: it only starts once analytics itself has loaded.
+    void import("./journey-tracker").then(({ startJourneyTracker }) => {
+      journey = startJourneyTracker({
+        capture,
+        exception: (error, props) => phCaptureException(error, props),
+      });
+    }).catch(() => { /* measuring is optional */ });
   });
 }
 
-function capture(name: string, props: Record<string, unknown>): void {
+export function phCaptureException(error: unknown, props: Record<string, unknown> = {}): void {
+  if (!initialized || !phInstance) return;
+  try {
+    phInstance.captureException(error, { ...attributionProperties(), ...journeyProperties(), ...props });
+  } catch (_) { /* never block UX */ }
+}
+
+function capture(name: string, props: Record<string, unknown>, urgent = false): void {
   if (DEV) console.info("[PostHog] event:", name);
   // Acquisition identity travels with EVERY event, not just the three that used to spread it by hand.
   //
@@ -103,7 +168,7 @@ function capture(name: string, props: Record<string, unknown>): void {
   // $snapshot) do not route through here and remain without attribution.
   let merged: Record<string, unknown> = props;
   try {
-    merged = { ...attributionProperties(), ...props };
+    merged = { ...attributionProperties(), ...journeyProperties(), ...props };
   } catch (_) { /* attribution must never cost us the event */ }
 
   if (!initialized || !phInstance) {
@@ -111,11 +176,18 @@ function capture(name: string, props: Record<string, unknown>): void {
     return;
   }
   try {
-    phInstance.capture(name, merged);
+    // Sent at once when the visitor is leaving, otherwise phones drop it with the closed page.
+    if (urgent) phInstance.capture(name, merged, { send_instantly: true, transport: "sendBeacon" });
+    else phInstance.capture(name, merged);
   } catch (_) { /* never block UX */ }
 }
 
 export function phTrackPageView(path: string): void {
+  rememberStaffDevice(path);
+  syncRecording(path);
+  journey?.pageChanged(path);
+  // Invoice and order addresses carry a private token; report the page family only.
+  if (isPrivatePage(path)) path = reportablePath(path);
   // Absolute, not a bare path. Verified in production 2026-08-14: $pageview stored `$current_url` as
   // "/products" while ViewContent and WhatsAppClick on the SAME page stored the full URL, so any filter
   // or join spanning pageviews and custom events silently mismatched, and PostHog web-analytics path
@@ -221,6 +293,8 @@ export function phTrackInitiateCheckout(data: {
   });
 }
 
+let lastCheckoutStep = "none";
+
 export function phTrackCheckoutStep(data: {
   step:
     | "checkout_loaded"
@@ -230,13 +304,18 @@ export function phTrackCheckoutStep(data: {
     | "order_submit_failed"
     | "order_created"
     | "online_submit_started"
-    | "online_submit_failed";
+    | "online_submit_failed"
+    | "review_opened"
+    | "back_to_edit"
+    | "payment_selected"
+    | "terms_missing";
   numItems?: number;
   totalValue?: number;
   statusCode?: number;
   errorCode?: string;
   paymentMethod?: "cod" | "online";
 }): void {
+  lastCheckoutStep = data.step;
   capture("CheckoutFunnel", {
     step: data.step,
     ...(typeof data.numItems === "number" ? { num_items: data.numItems } : {}),
@@ -314,4 +393,66 @@ export function phTrackNotificationClicked(data: {
     entity_type: data.entityType,
     source: data.source ?? "notification_center",
   });
+}
+
+// ── Cart: the step where most visits are lost ───────────────────────────────
+
+let cartOpenedAt = 0;
+let messagePressedAt = 0;
+
+export function phTrackCartOpen(data: { numItems: number; totalValue: number; payable: number; entry: string }): void {
+  cartOpenedAt = Date.now();
+  // The "added" message opens the cart by pressing the cart icon for the visitor.
+  const entry = Date.now() - messagePressedAt < 1000 ? "added_message" : data.entry;
+  capture("CartOpen", { num_items: data.numItems, total_value: data.totalValue, cart_payable: data.payable, currency: "IQD", entry });
+}
+
+export function phTrackCartClose(data: { numItems: number; totalValue: number }): void {
+  capture("CartClose", { num_items: data.numItems, total_value: data.totalValue, currency: "IQD", seconds_open: secondsSince(cartOpenedAt) });
+}
+
+/** Also reports when the button was pressed but the checkout page never opened. */
+export function phTrackCartCheckoutClick(data: { numItems: number; totalValue: number; payable: number }): void {
+  const props = { num_items: data.numItems, total_value: data.totalValue, cart_payable: data.payable, currency: "IQD", seconds_open: secondsSince(cartOpenedAt) };
+  capture("CartCheckoutClick", props);
+  if (typeof window === "undefined") return;
+  window.setTimeout(() => {
+    if (!/\/checkout\/?$/.test(window.location.pathname) && lastCheckoutStep === "none") capture("CartCheckoutNavFailed", props);
+  }, 4000);
+}
+
+export function phTrackCartMessage(action: "shown" | "view_cart" | "closed"): void {
+  if (action === "view_cart") messagePressedAt = Date.now();
+  capture("AddedMessage", { action });
+}
+
+export function phTrackCartChange(data: { action: "remove" | "quantity"; productId: string; quantity: number }): void {
+  capture("CartChange", { action: data.action, product_id: data.productId, quantity: data.quantity });
+}
+
+export function phTrackAddToCartFailed(data: { productId: string; reason: string }): void {
+  capture("AddToCartFailed", { product_id: data.productId, reason: data.reason });
+}
+
+// ── Checkout details: which field, never what was written in it ─────────────
+
+export function phTrackCheckoutFieldErrors(fields: string[]): void {
+  capture("CheckoutFieldErrors", { fields, count: fields.length });
+}
+
+export function phTrackCouponResult(result: "applied" | "rejected" | "error"): void {
+  capture("CouponResult", { result });
+}
+
+export function phTrackCheckoutLeft(data: { step: string; filledFields: string[]; seconds: number; reason: "navigate" | "hidden" }): void {
+  // A finished order, or being sent to the payment page, is not leaving.
+  if (lastCheckoutStep === "order_created" || lastCheckoutStep === "online_submit_started") return;
+  capture("CheckoutLeft", {
+    step: data.step, last_step: lastCheckoutStep, filled_fields: data.filledFields, filled_count: data.filledFields.length,
+    seconds: data.seconds, reason: data.reason,
+  }, data.reason === "hidden");
+}
+
+function secondsSince(at: number): number {
+  return at ? Math.round((Date.now() - at) / 1000) : 0;
 }

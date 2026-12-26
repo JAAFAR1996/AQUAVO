@@ -7,7 +7,7 @@ import { useAuth } from "@/contexts/auth-context";
 import { useToast } from "@/hooks/use-toast";
 import { addCsrfHeader } from "@/lib/csrf";
 import { ttqInitiateCheckout, ttqAddPaymentInfo, ttqPlaceAnOrder } from "@/lib/tiktok-pixel";
-import { phTrackCheckoutStep, phTrackInitiateCheckout, phTrackPurchase } from "@/lib/posthog";
+import { phTrackCheckoutFieldErrors, phTrackCheckoutLeft, phTrackCheckoutStep, phTrackCouponResult, phTrackInitiateCheckout, phTrackPurchase } from "@/lib/posthog";
 import { metaTrackInitiateCheckout, metaTrackPurchase } from "@/lib/meta-pixel";
 import { trackAddShippingInfo, trackBeginCheckout, trackPurchase } from "@/lib/analytics";
 import { DELIVERY_DAYS } from "@/lib/constants/shipping";
@@ -193,10 +193,38 @@ export default function CheckoutPage() {
     }
   }, [isCartReady, cartItems.length, cartTotal, testMode]);
 
+  // Where a visitor gives up: which step, and which fields were already filled (names only, no content).
+  const leaveStateRef = useRef({ step: "info" as string, filled: [] as string[], active: false, since: Date.now() });
+  leaveStateRef.current.step = step;
+  leaveStateRef.current.active = !testMode && step !== "success" && cartItems.length > 0;
+  leaveStateRef.current.filled = Object.entries(customerInfo).filter(([, value]) => String(value ?? "").trim()).map(([field]) => field);
+  useEffect(() => {
+    const state = leaveStateRef.current;
+    const report = (reason: "navigate" | "hidden") => {
+      if (!state.active) return;
+      phTrackCheckoutLeft({ step: state.step, filledFields: state.filled, seconds: Math.round((Date.now() - state.since) / 1000), reason });
+    };
+    const onHidden = () => { if (document.visibilityState === "hidden") report("hidden"); };
+    document.addEventListener("visibilitychange", onHidden);
+    return () => { document.removeEventListener("visibilitychange", onHidden); report("navigate"); };
+  }, []);
+
   const [agreed, setAgreed] = useState(false);
   const [whatsappMarketingOptIn, setWhatsappMarketingOptIn] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formErrorSummary, setFormErrorSummary] = useState("");
+
+  // Drop a field's error as soon as the customer edits it; otherwise a corrected
+  // form keeps saying "required" in red until the next press.
+  const handleCustomerInfoChange = (next: CustomerInfo) => {
+    setErrors((current) => {
+      const remaining = Object.entries(current).filter(
+        ([field]) => next[field as keyof CustomerInfo] === customerInfo[field as keyof CustomerInfo],
+      );
+      return remaining.length === Object.keys(current).length ? current : Object.fromEntries(remaining);
+    });
+    setCustomerInfo(next);
+  };
   const [couponCode, setCouponCode] = useState("");
   const [couponDiscount, setCouponDiscount] = useState(0);
   const [couponError, setCouponError] = useState("");
@@ -231,6 +259,7 @@ export default function CheckoutPage() {
     setErrors(newErrors);
 
     if (Object.keys(newErrors).length > 0) {
+      if (!testMode) phTrackCheckoutFieldErrors(Object.keys(newErrors));
       setFormErrorSummary(t("validation.summary", { count: Object.keys(newErrors).length }));
       const firstInvalidField = FIELD_ORDER.find((field) => newErrors[field]);
       if (firstInvalidField) {
@@ -334,6 +363,7 @@ export default function CheckoutPage() {
           latestCart.reduce((sum, item) => sum + item.price * item.quantity, 0)
         );
       }
+      if (!testMode) phTrackCheckoutStep({ step: "review_opened" });
       setStep("confirm");
       window.scrollTo(0, 0);
     }
@@ -562,6 +592,7 @@ export default function CheckoutPage() {
   const handleBack = () => {
     setAgreed(false);
     setWhatsappMarketingOptIn(false);
+    if (!testMode) phTrackCheckoutStep({ step: "back_to_edit" });
     setStep("info");
     window.scrollTo(0, 0);
   };
@@ -606,9 +637,11 @@ export default function CheckoutPage() {
       if (!response.ok) {
         const error = await response.json();
         setCouponError(error.message || t("coupon.invalid"));
+        phTrackCouponResult("rejected");
         return;
       }
       const coupon = await response.json();
+      phTrackCouponResult("applied");
       if (coupon.type === "percentage") {
         setAppliedCoupon(coupon);
         const discountAmount = Math.round(cartTotal * (Number(coupon.value) / 100));
@@ -629,6 +662,7 @@ export default function CheckoutPage() {
     } catch (error) {
       console.error("Coupon error:", error);
       setCouponError(t("coupon.checkError"));
+      phTrackCouponResult("error");
     } finally {
       setIsApplyingCoupon(false);
     }
@@ -673,7 +707,7 @@ export default function CheckoutPage() {
 
       <header className="sticky top-0 z-40 bg-background/95 backdrop-blur border-b border-border">
         <div className="container mx-auto px-4 h-14 flex items-center justify-between">
-          <Button variant="ghost" size="sm" onClick={() => window.history.back()} className="gap-2">
+          <Button variant="ghost" size="sm" data-track="checkout_back" onClick={() => window.history.back()} className="gap-2">
             <ArrowBack className="w-4 h-4" aria-hidden="true" />
             {t("steps.back")}
           </Button>
@@ -690,7 +724,7 @@ export default function CheckoutPage() {
           <div className="space-y-5">
             <CustomerInfoForm
               customerInfo={customerInfo}
-              setCustomerInfo={setCustomerInfo}
+              setCustomerInfo={handleCustomerInfoChange}
               errors={errors}
               isGuest={!user}
             />
@@ -746,7 +780,7 @@ export default function CheckoutPage() {
             <p className="sr-only" aria-live="assertive" aria-atomic="true">
               {formErrorSummary}
             </p>
-            <Button onClick={handleContinue} className="w-full h-12 text-base font-semibold" size="lg">
+            <Button data-track="review_order" onClick={handleContinue} className="w-full h-12 text-base font-semibold" size="lg">
               {t("steps.review")}
             </Button>
           </div>
