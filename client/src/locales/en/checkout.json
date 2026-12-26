@@ -174,7 +174,10 @@
   "shippingProgress": {
     "line": "Delivery {{fee}} across Iraq within {{days}}",
     "feeLabel": "Delivery fee ",
-    "everywhere": "to Baghdad and every governorate within {{days}}."
+    "everywhere": "to Baghdad and every governorate within {{days}}.",
+    "rule": "Free delivery on orders over {{limit}}.",
+    "almost": "Add a little over {{left}} and your delivery is free.",
+    "free": "Delivery is free on this order, within {{days}}."
   },
   "suggestions": {
     "title": "Complete your tank",

@@ -93,10 +93,10 @@ export default function Calculators() {
               <TabsContent value="breeding" className="mt-8">
                 <Card>
                   <CardHeader>
-                    <CardTitle className="text-right">{t("calculators.s24")}</CardTitle>
-                    <CardDescription className="text-right">{t("calculators.s25")}</CardDescription>
+                    <CardTitle className="text-start">{t("calculators.s24")}</CardTitle>
+                    <CardDescription className="text-start">{t("calculators.s25")}</CardDescription>
                   </CardHeader>
-                  <CardContent className="space-y-6 text-right">
+                  <CardContent className="space-y-6 text-start">
                     <div className="p-6 bg-primary/5 rounded-xl text-center space-y-4 border border-primary/10">
                       <Fish className="w-16 h-16 mx-auto text-primary opacity-80" />
                       <h3 className="text-2xl font-bold text-foreground">{t("calculators.s26")}</h3>

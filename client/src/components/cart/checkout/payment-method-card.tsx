@@ -20,7 +20,7 @@ export function PaymentMethodCard({ method, selected, onChange, disabled = false
       aria-checked={isSelected}
       onClick={() => onChange(method)}
       disabled={disabled}
-      className={`group relative w-full overflow-hidden rounded-2xl border p-4 text-right transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/45 focus-visible:ring-offset-2 ${
+      className={`group relative w-full overflow-hidden rounded-2xl border p-4 text-start transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/45 focus-visible:ring-offset-2 ${
         isSelected
           ? "border-primary/70 bg-primary/[0.055] shadow-[0_10px_30px_rgba(8,105,114,0.10)]"
           : "border-border/80 bg-background hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-sm"

@@ -1,5 +1,5 @@
 import { captureOptionalConsent, type WhatsappConsentControl } from "../services/whatsapp-optional-consent.js";
-import { customerShippingFee } from "../../shared/store-policy.js";
+import { customerShippingFee, deliveryFeeForOrder } from "../../shared/store-policy.js";
 import { isVariantActive, isVariantComingSoon, positiveVariantPrice } from "../../shared/variant-commerce.js";
 import { randomBytes } from "node:crypto";
 import { normalizeCheckoutLines, sessionHash } from "../services/checkout-security.js";
@@ -338,7 +338,7 @@ export class OrderStorage {
 
             // 2. Calculate Delivery Fee — reads from settings DB (fallback 5000)
             const shippingRow = await tx.select().from(settings).where(eq(settings.key, "shipping_fee")).limit(1);
-            let deliveryFee = customerShippingFee(shippingRow[0]?.value);
+            let deliveryFee = deliveryFeeForOrder(subtotal, customerShippingFee(shippingRow[0]?.value));
 
             // 3. Apply Coupon
             let discount = 0;

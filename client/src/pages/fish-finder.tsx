@@ -1,4 +1,5 @@
 import { Link } from "wouter";
+import { documentDir } from "@/i18n/document-locale";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { MetaTags } from "@/components/seo/meta-tags";
@@ -32,7 +33,7 @@ const checks = [
 export default function FishFinder() {
   const { t } = useTranslation("tools");
   return (
-    <div className="flex-1 bg-background text-foreground" dir="rtl">
+    <div className="flex-1 bg-background text-foreground" dir={documentDir()}>
       <MetaTags
         title={t("fish-finder.s9")}
         description={t("fish-finder.s10")}

@@ -176,7 +176,7 @@ export default function GuideHappyFishSigns() {
           background: #030A10;
           color: #E2E8F0;
           font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-          direction: rtl;
+          
         }
         .hfs-bar {
           position: sticky; top: 0; z-index: 50;
@@ -252,7 +252,7 @@ export default function GuideHappyFishSigns() {
         /* Titles */
         .hfs-title {
           font-size: 1.3rem; font-weight: 800; color: #E2E8F0;
-          margin: 0 0 0.75rem; border-right: 3px solid #10B981; padding-right: 0.75rem;
+          margin: 0 0 0.75rem; border-inline-start: 3px solid #10B981; padding-inline-start: 0.75rem;
         }
         .hfs-body { font-size: 0.92rem; color: #94A3B8; line-height: 1.75; margin: 0 0 1.25rem; }
 

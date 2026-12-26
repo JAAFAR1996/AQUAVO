@@ -6,6 +6,7 @@
  */
 
 import { useState, useEffect, useCallback } from "react";
+import { documentDir } from "@/i18n/document-locale";
 import { addCsrfHeader } from "@/lib/csrf";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -191,7 +192,7 @@ export default function FishPatients() {
 
   return (
     <div className="flex-1 bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 text-foreground dark:text-white">
-      <main className="container mx-auto px-4 py-8 max-w-5xl" dir="rtl">
+      <main className="container mx-auto px-4 py-8 max-w-5xl" dir={documentDir()}>
         {/* ── Header ── */}
         <div className="text-center mb-10">
           <div className="inline-flex items-center gap-3 bg-gradient-to-r from-cyan-500/10 to-teal-500/10 px-6 py-2 rounded-full border border-cyan-500/20 mb-4">

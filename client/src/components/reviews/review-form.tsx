@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { documentDir } from "@/i18n/document-locale";
 import { Star, Send, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -82,13 +83,13 @@ export function ReviewForm({ productId, onReviewSubmitted }: ReviewFormProps) {
     return (
         <Card className="border-none shadow-lg bg-gradient-to-b from-background to-muted/30">
             <CardHeader className="pb-4">
-                <CardTitle className="text-lg font-bold text-right">{t("review-form.s7")}</CardTitle>
+                <CardTitle className="text-lg font-bold text-start">{t("review-form.s7")}</CardTitle>
             </CardHeader>
             <CardContent>
                 <form onSubmit={handleSubmit} className="space-y-4">
                     {/* Star Rating */}
                     <div className="space-y-2">
-                        <Label className="text-right block">{t("review-form.s8")}</Label>
+                        <Label className="text-start block">{t("review-form.s8")}</Label>
                         <div className="flex gap-1 justify-end" dir="ltr">
                             {[1, 2, 3, 4, 5].map((star) => (
                                 <button
@@ -112,7 +113,7 @@ export function ReviewForm({ productId, onReviewSubmitted }: ReviewFormProps) {
 
                     {/* Title */}
                     <div className="space-y-2">
-                        <Label htmlFor="review-title" className="text-right block">
+                        <Label htmlFor="review-title" className="text-start block">
                             {t("review-form.s9")}
                         </Label>
                         <Input
@@ -120,15 +121,15 @@ export function ReviewForm({ productId, onReviewSubmitted }: ReviewFormProps) {
                             value={title}
                             onChange={(e) => setTitle(e.target.value)}
                             placeholder={t("review-form.s10")}
-                            className="text-right"
-                            dir="rtl"
+                            className="text-start"
+                            dir={documentDir()}
                             maxLength={100}
                         />
                     </div>
 
                     {/* Comment */}
                     <div className="space-y-2">
-                        <Label htmlFor="review-comment" className="text-right block">
+                        <Label htmlFor="review-comment" className="text-start block">
                             {t("review-form.s11")}
                         </Label>
                         <Textarea
@@ -136,8 +137,8 @@ export function ReviewForm({ productId, onReviewSubmitted }: ReviewFormProps) {
                             value={comment}
                             onChange={(e) => setComment(e.target.value)}
                             placeholder={t("review-form.s12")}
-                            className="text-right min-h-[100px] resize-none"
-                            dir="rtl"
+                            className="text-start min-h-[100px] resize-none"
+                            dir={documentDir()}
                             maxLength={2000}
                         />
                     </div>

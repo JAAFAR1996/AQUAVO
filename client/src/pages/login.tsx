@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { documentDir } from "@/i18n/document-locale";
 import { Link, useLocation } from "wouter";
 import { MetaTags } from "@/components/seo/meta-tags";
 import { Button } from "@/components/ui/button";
@@ -85,7 +86,7 @@ export default function Login() {
     // Show loading if auth is still checking
     if (authLoading) {
         return (
-            <div className="flex-1 flex flex-col bg-background" dir="rtl">
+            <div className="flex-1 flex flex-col bg-background" dir={documentDir()}>
                 <main className="flex-1 flex items-center justify-center py-12 px-4">
                     <div className="flex flex-col items-center gap-4">
                         <Loader2 className="w-12 h-12 animate-spin text-primary" />
@@ -97,7 +98,7 @@ export default function Login() {
     }
 
     return (
-        <div className="flex-1 flex flex-col bg-background" dir="rtl">
+        <div className="flex-1 flex flex-col bg-background" dir={documentDir()}>
             <MetaTags
                 title={t("login.s5")}
                 description={t("login.s6")}
@@ -169,7 +170,7 @@ export default function Login() {
                                             id="password"
                                             type={showPassword ? "text" : "password"}
                                             placeholder="••••••••"
-                                            className="pr-10 pl-10"
+                                            className="pr-10 pl-14"
                                             value={password}
                                             onChange={(e) => setPassword(e.target.value)}
                                             required
@@ -178,7 +179,7 @@ export default function Login() {
                                         <button
                                             type="button"
                                             onClick={() => setShowPassword(!showPassword)}
-                                            className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                                            className="absolute left-1 top-1/2 grid -translate-y-1/2 place-items-center text-muted-foreground hover:text-foreground"
                                         >
                                             {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                                         </button>

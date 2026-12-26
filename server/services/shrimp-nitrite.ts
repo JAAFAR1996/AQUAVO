@@ -2,7 +2,7 @@ import type { Locale } from "../../shared/i18n/locales.js";
 import { shrimpCareSources } from "../../shared/shrimp-care-sources.js";
 import type { ReviewedCare } from "./shrimp-care.js";
 
-const analyte = /(?:ال)?ن[ي]?تريت|نیتریت|\bnitrites?\b|\bno2(?:[-−–]n)?\b/u;
+const analyte = /(?:ال)?ن[ي]?تريت|نیتریت|نایترایت|\bnitrites?\b|\bno2(?:[-−–]n)?\b/u;
 const numberWithUnit = /(\d+(?:[.,]\d+)?)\s*(ppm|mg\s*(?:\/|per)\s*(?:litres?|liters?|l)\b|مل[غگ]م?\s*(?:\/\s*ل(?:تر)?|ب?اللتر)|مللي?غرام\s*(?:\/|ب?ال)لتر|ملغم\s*لە\s*لیتر)/u;
 // Require a named reading with its own units, not a nitrate result or the
 // zero in NO2. Multiple readings, targets and quoted examples stay with the model.
@@ -39,7 +39,7 @@ export function measuredNitrite(message: string, previous: string, locale: Local
     const text = {
         ar: `قراءة النتريت ${value} ${units} تعني بعده موجود بالمي. تصرّف هسه، خصوصاً إذا السمچ يلهث: قوّي التهوية وحركة السطح، وبدّل جزء من المي بمي معالج للكلور والكلورامين وقريب من حرارة الحوض. بعد ما يمتزج المي أعد فحص النتريت وتابع لحد ما يرجع صفر. تأكد الفلتر يدوّر المي، وإذا اللهاث مستمر تواصل بسرعة ويا طبيب بيطري مختص بالأسماك.`,
         en: `Your nitrite reading of ${value} ${units} is still detectable. Act now, particularly if fish are gasping: increase aeration and surface movement and make a partial water change with temperature-matched water treated for chlorine and chloramine. Retest nitrite after mixing and follow it back to zero. Check filter flow and contact an aquatic vet promptly if gasping persists.`,
-        ckb: `خوێندنەوەی نیتریت ${value} ${units} دەڵێت هێشتا نیتریت لە ئاوەکە هەیە. ئێستا هەنگاو بنێ، بەتایبەتی ئەگەر ماسی بە زەحمەت هەناسە دەدات: هەوادان و جووڵەی ڕووی ئاو زیاد بکە و بەشێک لە ئاو بە ئاوی هاوگەرمی چارەسەرکراو بۆ کلۆر و کلۆرامین بگۆڕە. دوای تێکەڵبوونی ئاو، نیتریت دووبارە بپشکنەوە تا دەگاتە سفر. جووڵەی ئاوی فلتەر بپشکنە؛ ئەگەر هەناسەدان باش نەبوو، بە پەلە پەیوەندی بە پزیشکی ئاژەڵانی پسپۆڕی ماسی بکە.`,
+        ckb: `خوێندنەوەی نایترایت ${value} ${units} دەڵێت هێشتا نایترایت لە ئاوەکە هەیە. ئێستا هەنگاو بنێ، بەتایبەتی ئەگەر ماسی بە زەحمەت هەناسە دەدات: هەوادان و جووڵەی ڕووی ئاو زیاد بکە و بەشێک لە ئاو بە ئاوی هاوگەرمی چارەسەرکراو بۆ کلۆر و کلۆرامین بگۆڕە. دوای تێکەڵبوونی ئاو، نایترایت دووبارە بپشکنەوە تا دەگاتە سفر. جووڵەی ئاوی فلتەر بپشکنە؛ ئەگەر هەناسەدان باش نەبوو، بە پەلە پەیوەندی بە پزیشکی ئاژەڵانی پسپۆڕی ماسی بکە.`,
     }[locale];
     return {
         guidance: text, fallbackGuidance: text,

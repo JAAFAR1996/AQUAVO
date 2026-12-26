@@ -200,7 +200,7 @@ export default function EcoFriendlyGuide() {
               <Card>
                 <CardContent className="p-0 overflow-hidden">
                   <div className="overflow-x-auto">
-                    <table role="table" className="w-full text-right">
+                    <table role="table" className="w-full text-start">
                       <caption className="sr-only">{t("guides-eco-friendly.s32")}</caption>
                       <thead className="bg-slate-100 dark:bg-slate-900">
                         <tr>

@@ -193,7 +193,7 @@ export default function GuideQuarantine() {
           background: #040C14;
           color: #E2E8F0;
           font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-          direction: rtl;
+          
         }
         .qrn-bar {
           position: sticky; top: 0; z-index: 50;
@@ -267,7 +267,7 @@ export default function GuideQuarantine() {
         /* Titles */
         .qrn-title {
           font-size: 1.25rem; font-weight: 800; color: #E2E8F0;
-          margin: 0 0 1rem; border-right: 3px solid #38BDF8; padding-right: 0.75rem;
+          margin: 0 0 1rem; border-inline-start: 3px solid #38BDF8; padding-inline-start: 0.75rem;
         }
 
         /* Req grid */
@@ -289,13 +289,13 @@ export default function GuideQuarantine() {
         .qrn-tl-item {
           display: flex; gap: 1rem; align-items: flex-start;
           padding: 1rem;
-          border-right: 2px solid rgba(56,189,248,0.2);
-          margin-right: 0.75rem;
+          border-inline-start: 2px solid rgba(56,189,248,0.2);
+          margin-inline-start: 0.75rem;
           position: relative;
         }
         .qrn-tl-item::before {
           content: '';
-          position: absolute; right: -5px; top: 1.2rem;
+          position: absolute; inset-inline-start:-5px; top: 1.2rem;
           width: 8px; height: 8px; border-radius: 50%;
           background: rgba(56,189,248,0.4);
         }

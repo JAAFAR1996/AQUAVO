@@ -2,7 +2,9 @@ import { Banknote, PackageCheck, ShieldCheck, Truck } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Link } from "wouter";
 
-import { AQUAVO_FAQ_GROUPS, AQUAVO_FAQ_ITEMS, type FaqGroup } from "@shared/faq-content";
+import { type FaqGroup } from "@shared/faq-content";
+import { FAQ_GROUPS_BY_LOCALE } from "@shared/faq-content-locales";
+import { useLocale } from "@/i18n/locale-context";
 import { BreadcrumbSchema, FAQSchema, MetaTags } from "@/components/seo/meta-tags";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { useTranslation } from "react-i18next";
@@ -17,12 +19,13 @@ const GROUP_ICONS: Record<FaqGroup["id"], LucideIcon> = {
   payment: Banknote,
 };
 
-const questions = AQUAVO_FAQ_ITEMS.map((item) => ({ question: item.question, answer: item.answer }));
-
 export default function FAQ() {
   const { t } = useTranslation("pages");
+  const { locale, dir } = useLocale();
+  const groups = FAQ_GROUPS_BY_LOCALE[locale];
+  const questions = groups.flatMap((group) => group.items).map(({ question, answer }) => ({ question, answer }));
   return (
-    <div className="flex-1 bg-background text-foreground" data-testid="faq-page" dir="rtl">
+    <div className="flex-1 bg-background text-foreground" data-testid="faq-page" dir={dir}>
       <MetaTags title={t("faq.s1")} description={t("faq.s2")} />
       <FAQSchema questions={questions} />
       <BreadcrumbSchema items={[{ name: t("faq.s3"), url: "https://www.aquavoiq.com" }, { name: t("faq.s1"), url: "https://www.aquavoiq.com/faq" }]} />      <main id="main-content" className="mx-auto max-w-5xl px-4 pb-20 pt-28 sm:px-6 sm:pt-32">
@@ -32,7 +35,7 @@ export default function FAQ() {
           <p className="mt-5 text-lg leading-8 text-muted-foreground">{t("faq.s6")}</p>
         </header>
         <div className="mt-10 grid gap-5 md:grid-cols-2">
-          {AQUAVO_FAQ_GROUPS.map(({ id, title, items }) => {
+          {groups.map(({ id, title, items }) => {
             const Icon = GROUP_ICONS[id];
             return (
               <section key={id} className="rounded-2xl border border-border bg-card/55 p-5">
@@ -40,7 +43,7 @@ export default function FAQ() {
                 <Accordion type="single" collapsible className="mt-4">
                   {items.map((item) => (
                     <AccordionItem key={item.question} value={item.question}>
-                      <AccordionTrigger className="text-right">{item.question}</AccordionTrigger>
+                      <AccordionTrigger className="text-start">{item.question}</AccordionTrigger>
                       <AccordionContent className="leading-7 text-muted-foreground">{item.answer}</AccordionContent>
                     </AccordionItem>
                   ))}

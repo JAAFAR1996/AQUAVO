@@ -157,7 +157,7 @@ export default function GuideAquariumSalt() {
           background: #080810;
           color: #E2E8F0;
           font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-          direction: rtl;
+          
         }
         .slt-bar {
           position: sticky; top: 0; z-index: 50;
@@ -239,11 +239,11 @@ export default function GuideAquariumSalt() {
         /* Titles */
         .slt-title {
           font-size: 1.25rem; font-weight: 800; color: #E2E8F0;
-          margin: 0 0 1rem; padding-right: 0.75rem;
-          border-right: 3px solid #94A3B8;
+          margin: 0 0 1rem; padding-inline-start: 0.75rem;
+          border-inline-start: 3px solid #94A3B8;
         }
-        .slt-title-yes { border-right-color: #22C55E; color: #DCFCE7; }
-        .slt-title-no { border-right-color: #EF4444; color: #FEE2E2; }
+        .slt-title-yes { border-inline-start-color: #22C55E; color: #DCFCE7; }
+        .slt-title-no { border-inline-start-color: #EF4444; color: #FEE2E2; }
         .slt-body { font-size: 0.92rem; color: #94A3B8; line-height: 1.75; margin: 0 0 1.25rem; }
 
         /* Cards */

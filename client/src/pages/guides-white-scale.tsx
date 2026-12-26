@@ -146,7 +146,7 @@ export default function GuideWhiteScale() {
           background: #070810;
           color: #E2E8F0;
           font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-          direction: rtl;
+          
         }
         .whl-bar {
           position: sticky; top: 0; z-index: 50;
@@ -199,7 +199,7 @@ export default function GuideWhiteScale() {
           position: relative;
         }
         .whl-line {
-          position: absolute; right: 0; left: 0; height: 2px;
+          position: absolute; inset-inline-start:0; left: 0; height: 2px;
           background: rgba(255,255,255,0.35);
           border-radius: 1px;
         }
@@ -216,7 +216,7 @@ export default function GuideWhiteScale() {
         /* Titles */
         .whl-title {
           font-size: 1.25rem; font-weight: 800; color: #E2E8F0;
-          margin: 0 0 1rem; border-right: 3px solid #94A3B8; padding-right: 0.75rem;
+          margin: 0 0 1rem; border-inline-start: 3px solid #94A3B8; padding-inline-start: 0.75rem;
         }
 
         /* Reasons */

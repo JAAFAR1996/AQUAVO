@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { documentDir } from "@/i18n/document-locale";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -66,33 +67,33 @@ export function TankSizeCalculator() {
                     {t("tank-size-calculator.s1")}
                     <Calculator className="w-6 h-6 text-primary" />
                 </CardTitle>
-                <CardDescription className="text-right">
+                <CardDescription className="text-start">
                     {t("tank-size-calculator.s2")}
                 </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
 
                 <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2 text-right">
+                    <div className="space-y-2 text-start">
                         <Label>{t("tank-size-calculator.s3")}</Label>
                         <Select value={units} onValueChange={setUnits}>
-                            <SelectTrigger className="text-right" dir="rtl">
+                            <SelectTrigger className="text-start" dir={documentDir()}>
                                 <SelectValue />
                             </SelectTrigger>
-                            <SelectContent dir="rtl">
+                            <SelectContent dir={documentDir()}>
                                 <SelectItem value="cm">{t("tank-size-calculator.s4")}</SelectItem>
                                 <SelectItem value="inch">{t("tank-size-calculator.s5")}</SelectItem>
                             </SelectContent>
                         </Select>
                     </div>
 
-                    <div className="space-y-2 text-right">
+                    <div className="space-y-2 text-start">
                         <Label>{t("tank-size-calculator.s6")}</Label>
                         <Select value={shape} onValueChange={setShape}>
-                            <SelectTrigger className="text-right" dir="rtl">
+                            <SelectTrigger className="text-start" dir={documentDir()}>
                                 <SelectValue />
                             </SelectTrigger>
-                            <SelectContent dir="rtl">
+                            <SelectContent dir={documentDir()}>
                                 <SelectItem value="rectangle">{t("tank-size-calculator.s7")}</SelectItem>
                                 <SelectItem value="cube">{t("tank-size-calculator.s8")}</SelectItem>
                                 <SelectItem value="cylinder">{t("tank-size-calculator.s9")}</SelectItem>
@@ -105,37 +106,37 @@ export function TankSizeCalculator() {
                 <div className="grid gap-4">
                     {(shape === "rectangle" || shape === "bowfront") && (
                         <>
-                            <div className="space-y-2 text-right">
+                            <div className="space-y-2 text-start">
                                 <Label>{t("tank-size-calculator.s11")}{units})</Label>
-                                <Input type="number" value={length} onChange={(e) => setLength(e.target.value)} className="text-right" />
+                                <Input type="number" value={length} onChange={(e) => setLength(e.target.value)} className="text-start" />
                             </div>
-                            <div className="space-y-2 text-right">
+                            <div className="space-y-2 text-start">
                                 <Label>{t("tank-size-calculator.s12")}{units})</Label>
-                                <Input type="number" value={width} onChange={(e) => setWidth(e.target.value)} className="text-right" />
+                                <Input type="number" value={width} onChange={(e) => setWidth(e.target.value)} className="text-start" />
                             </div>
-                            <div className="space-y-2 text-right">
+                            <div className="space-y-2 text-start">
                                 <Label>{t("tank-size-calculator.s13")}{units})</Label>
-                                <Input type="number" value={height} onChange={(e) => setHeight(e.target.value)} className="text-right" />
+                                <Input type="number" value={height} onChange={(e) => setHeight(e.target.value)} className="text-start" />
                             </div>
                         </>
                     )}
 
                     {shape === "cube" && (
-                        <div className="space-y-2 text-right">
+                        <div className="space-y-2 text-start">
                             <Label>{t("tank-size-calculator.s14")}{units})</Label>
-                            <Input type="number" value={length} onChange={(e) => setLength(e.target.value)} className="text-right" />
+                            <Input type="number" value={length} onChange={(e) => setLength(e.target.value)} className="text-start" />
                         </div>
                     )}
 
                     {shape === "cylinder" && (
                         <>
-                            <div className="space-y-2 text-right">
+                            <div className="space-y-2 text-start">
                                 <Label>{t("tank-size-calculator.s15")}{units})</Label>
-                                <Input type="number" value={diameter} onChange={(e) => setDiameter(e.target.value)} className="text-right" />
+                                <Input type="number" value={diameter} onChange={(e) => setDiameter(e.target.value)} className="text-start" />
                             </div>
-                            <div className="space-y-2 text-right">
+                            <div className="space-y-2 text-start">
                                 <Label>{t("tank-size-calculator.s13")}{units})</Label>
-                                <Input type="number" value={height} onChange={(e) => setHeight(e.target.value)} className="text-right" />
+                                <Input type="number" value={height} onChange={(e) => setHeight(e.target.value)} className="text-start" />
                             </div>
                         </>
                     )}
@@ -159,7 +160,7 @@ export function TankSizeCalculator() {
                         <div className="mt-6 pt-6 border-t border-border">
                             <Alert className="bg-primary/10 border-primary/20 mb-4">
                                 <Info className="h-4 w-4 text-primary" />
-                                <AlertDescription className="text-sm text-foreground text-right">
+                                <AlertDescription className="text-sm text-foreground text-start">
                                     {t("tank-size-calculator.s19")} <strong>{result.liters} {t("tank-size-calculator.s20")}</strong> {t("tank-size-calculator.s21")}
                                     <br />
                                     {t("tank-size-calculator.s22")}

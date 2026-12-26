@@ -139,23 +139,6 @@ function resultPath(state: { paymentStatus: string; orderId: string; paymentId: 
   return `/payment/${page}?${query.toString()}`;
 }
 
-async function isBannedPurchaseIp(req: Request): Promise<boolean> {
-  if (!db) return false;
-  const clientIp = (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim()
-    || req.socket.remoteAddress
-    || "unknown";
-  if (clientIp === "unknown") return false;
-  try {
-    const result = await db.execute(sql`
-      SELECT 1 FROM banned_ips WHERE ip_address = ${clientIp} AND is_active = true LIMIT 1
-    `);
-    return Boolean(result.rows?.length);
-  } catch (error) {
-    console.error("[AQUAVO Wayl] IP ban check failed:", error);
-    return false;
-  }
-}
-
 export function createWaylRouter() {
   const router = Router();
 
@@ -179,10 +162,6 @@ export function createWaylRouter() {
   // the service re-reads prices, stock, shipping and coupon state from the DB.
   router.post("/checkout", orderLimiter, async (req, res) => {
     try {
-      if (await isBannedPurchaseIp(req)) {
-        res.status(403).json({ message: "تم حظر هذا الجهاز من الشراء بسبب رفض استلام طلبات سابقة. تواصل مع الدعم." });
-        return;
-      }
       const parsed = onlineCheckoutSchema.safeParse(req.body);
       if (!parsed.success) {
         res.status(400).json({ message: "بيانات الطلب غير صالحة" });

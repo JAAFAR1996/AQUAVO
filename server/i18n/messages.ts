@@ -19,7 +19,6 @@ export const API_MESSAGES = {
   samePassword: { ar: "اختار كلمة مرور جديدة مختلفة عن الحالية", en: "Choose a new password that differs from the current one", ckb: "وشەی نهێنییەکی نوێ هەڵبژێرە کە جیاواز بێت لە ئێستا" },
   passwordChanged: { ar: "تم تغيير كلمة المرور بنجاح", en: "Password changed", ckb: "وشەی نهێنی گۆڕدرا" },
   addressDeleted: { ar: "تم حذف العنوان", en: "Address deleted", ckb: "ناونیشان سڕایەوە" },
-  deviceBlocked: { ar: "تم حظر هذا الجهاز من الشراء بسبب رفض استلام طلبات سابقة. تواصل مع الدعم", en: "This device is blocked from ordering after previous deliveries were refused. Please contact support", ckb: "ئەم ئامێرە لە داواکردن بلۆک کراوە بەهۆی ڕەتکردنەوەی وەرگرتنی داواکاری پێشوو. پەیوەندی بە پشتگیری بکە" },
   invalidOrder: { ar: "بيانات الطلب غير صالحة", en: "The order details are invalid", ckb: "زانیاری داواکارییەکە دروست نییە" },
   orderTrackingFailed: { ar: "تعذر التحقق من الطلب. تأكد من المعلومات وحاول مرة ثانية.", en: "We could not verify the order. Check the details and try again.", ckb: "نەتوانرا داواکارییەکە بپشکنرێت. زانیارییەکان بپشکنە و دووبارە هەوڵ بدەوە." },
 } as const satisfies Record<string, Record<Locale, string>>;

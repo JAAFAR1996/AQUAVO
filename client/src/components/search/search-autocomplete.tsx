@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
+import { documentDir } from "@/i18n/document-locale";
 import { useLocation } from "wouter";
 import { Search, Clock, TrendingUp, X, Loader2, Fish } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -192,7 +193,7 @@ export function SearchAutocomplete({
                         onFocus={() => setIsOpen(true)}
                         placeholder={placeholder}
                         className="pr-10 pl-10"
-                        dir="rtl"
+                        dir={documentDir()}
                     />
                     {query && (
                         <button
@@ -234,7 +235,7 @@ export function SearchAutocomplete({
                                 <button
                                     key={search}
                                     onClick={() => handleRecentClick(search)}
-                                    className="w-full text-right px-3 py-2 hover:bg-muted rounded-md transition-colors text-sm"
+                                    className="w-full text-start px-3 py-2 hover:bg-muted rounded-md transition-colors text-sm"
                                 >
                                     {search}
                                 </button>
@@ -269,7 +270,7 @@ export function SearchAutocomplete({
                                             loading="lazy"
                                         />
                                     </div>
-                                    <div className="flex-1 text-right min-w-0">
+                                    <div className="flex-1 text-start min-w-0">
                                         <p className="text-sm font-medium truncate">{fish.arabicName}</p>
                                         <p className="text-xs text-muted-foreground italic">{fish.scientificName}</p>
                                     </div>
@@ -307,7 +308,7 @@ export function SearchAutocomplete({
                                             height={40}
                                         />
                                     </div>
-                                    <div className="flex-1 text-right min-w-0">
+                                    <div className="flex-1 text-start min-w-0">
                                         <p className="text-sm font-medium truncate">{result.name}</p>
                                         <div className="flex items-center gap-2 text-xs text-muted-foreground">
                                             <Badge variant="secondary" className="text-[10px] px-1.5">

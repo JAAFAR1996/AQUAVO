@@ -5,7 +5,7 @@ import type { ChatMessage } from "./gemini-ai.js";
 const goldfish = /\bgold\s?fish\b|(?:[گكقج][وۆ][لڵ]د)\s*ف[يیێ]?ش|(?:سم[كچ](?:[هة]|ات)?|اسماك)\s*(?:ال)?ذهبي|ماسی(?:یە|ی)?\s*زێڕین|اوراندا|رانشو|\b(?:oranda|ranchu|ryukin|shubunkin)\b/u;
 const temperature = /حرار|سخان|سخن|مئوي|انزله[ا]?|اخفضه[ا]?|ارفعه[ا]?|بالثلج|اخليها على|ابرد|ادفي|درجة|درجه|\b(?:temp(?:erature)?|heater|warm(?:er)?|cool(?:er)?|cold|degrees|heat(?:ing)?|cool it|lower it|raise it|ice cubes?)\b|°\s*[cfم]?|گەرمی|پلە/u;
 const volume = /(?<!\p{L})(?:ب?ال)?(?:لتر|لیتر)|گال[ۆو]ن|غالون|جالون|(?:\d\s*(?:l\b|gal\b)|\b(?:litr(?:e|es)|liters?|gallons?|crowd(?:ed|ing)?|overstock(?:ed|ing)?|enough room|more room|tank size|stocking))|زحم|ازدحام|(?:حوض|مساح[هة]) (?:اوسع|اكبر|ضيق|صغير)|حجم الحوض|قەرەباڵغ|قەبارە/u;
-const water = /امونيا|نتريت|نيتريت|تهوي|يلهث|يتنفس|تتنفس|ياخذ نفس|اوكسجين|\b(?:aerat(?:ion|e)|gasp(?:ing)?|ammonia|nitrite|oxygen)\b|ئەمۆنیا|نیتریت|هەوادان/u;
+const water = /امونيا|نتريت|نيتريت|تهوي|يلهث|يتنفس|تتنفس|ياخذ نفس|اوكسجين|\b(?:aerat(?:ion|e)|gasp(?:ing)?|ammonia|nitrite|oxygen)\b|ئەمۆنیا|نیتریت|نایترایت|هەوادان/u;
 const photoOrLightTemperature = /حرار[ةه] (?:ال)?(?:لون|اضاء|ضو)|(?:color|colour|light) temperature|white balance|توازن الابيض|هاوسەنگیی سپی/u;
 // Carry species only across a short chain of related user turns. A new fish or
 // object must get its own evidence; a claim in a prior assistant reply is not a user fact.
@@ -35,8 +35,8 @@ function smallTankLitres(text: string): number | undefined {
 }
 
 const housingRisk = /ضيق|صغير|ما يكفي|ما يكفيهم|ما يسع|ازدحام|مزدحم|زحم|مو كافي|حمولة|\b(?:too small|overcrowd\w*|overstock\w*|cramped|undersized|not enough (?:space|room))\b|بچووک|قەرەباڵغ/u;
-const waterAction = /تهوي|اكسجين|اوكسجين|حرك.{0,10}سطح|يحرك.{0,10}سطح|امونيا|نتريت|نيتريت|\b(?:aerat\w*|oxygen\w*|surface agitation|ammonia|nitrite)\b|هەوادان|ئۆکسجین|ئەمۆنیا|نیتریت/u;
-const action = /افحص|فحص|اختبر|تحقق|قيس|شغل|خلي|حافظ|زيد|عزز|وفر|حرك|وجه|راقب|\b(?:test|check|monitor|measure|keep|run|maintain|aerate|increase|boost|add|provide|agitate)\b|بپشکنە|تاقی بکەوە|بەکار بهێڵە|زیاد بکە/u;
+const waterAction = /تهوي|اكسجين|اوكسجين|حرك.{0,10}سطح|يحرك.{0,10}سطح|امونيا|نتريت|نيتريت|\b(?:aerat\w*|oxygen\w*|surface agitation|ammonia|nitrite)\b|هەوادان|ئۆکسجین|ئەمۆنیا|نیتریت|نایترایت/u;
+const action = /افحص|فحص|اختبر|تحقق|قيس|شغل|خلي|حافظ|زيد|عزز|وفر|حرك|وجه|راقب|\b(?:test|check|monitor|measure|keep|run|maintain|aerate|increase|boost|add|provide|agitate)\b|بپشکنە|تاقی بک(?:ەر)?ەوە|بەکار بهێڵە|زیاد بکە/u;
 const noCrowding = /(?:مو|مش|غير|ليس|ماني)\s+(?:ب?م?زدحم|ضيق|صغير)|(?:ماكو|ما في)\s+(?:زحم|ازدحام)|\b(?:not|never|isn.t)\s+(?:too small|overcrowded|overstocked|cramped)|قەرەباڵغ نییە/u;
 const noWaterAction = /(?:ما (?:تحتاج|يحتاج|تطلب)|لا (?:تحتاج|تفحص|تفعل|تشغل)|بدون فحص)|\b(?:don.t|do not|no need|skip|unnecessary|unneeded)\b|پێویست نییە/u;
 const heatUnit = /°\s*[cمکسس]?|\b(?:celsius|degrees)\b|درج[ةه]|پلە/u;
@@ -79,7 +79,7 @@ const evidence = {
     housing: {
         ar: "الگولد فش يطلع فضلات هواي. قارن عدد السمچ وحجم الحوض اللي ذكره صاحبه بمساحة السباحة وعبء الفضلات. RSPCA يذكر حد أدنى 50 لتر ويشترط أكبر مع زيادة العدد. استرشاد OATA للبالغين 100 لتر للأولى و50 لتر إضافية لكل وحدة بعدها. بالحوض المزدحم الأولوية اليوم للفلتر والتهوية وفحص الأمونيا والنتريت (الهدف صفر لكل واحد). إذا انرصد واحد منهن، بدّل جزء من المي بمي معالج من الكلور والكلورامين وقريب من نفس الحرارة وأعد الفحص. الحل الدائم حوض أوسع بفلتر بيولوجي ناضج أو تأمين مكان مناسب للسمچ.",
         en: "Goldfish produce substantial waste. Relate the owner's actual count and tank size to swimming space and waste. RSPCA Australia gives 50 L as a minimum and explicitly requires more room for additional fish. For adults OATA suggests 100 L for the first and 50 L for each additional adult. With overcrowding, maintain filtration and aeration, test ammonia and nitrite today (target zero for both), and if detected make a partial change with temperature-matched water conditioned for chlorine and chloramine, then retest. A larger cycled aquarium or suitable rehoming addresses the housing problem.",
-        ckb: "ماسیی زێڕین پاشماوەی زۆر بەرهەم دەهێنێت. ژمارەی ماسی و قەبارەی حەوزەکە بە ڕووبەری مەلەکردن و باری پاشماوەوە ببەستەوە. RSPCA کەمترین قەبارە بە ٥٠ لیتر دەزانێت و بۆ ماسیی زیاتر شوێنی زیاتر پێویستە. OATA بۆ یەک ماسیی پێگەیشتوو ١٠٠ لیتر و بۆ هەر ماسییەکی پێگەیشتووی زیادە ٥٠ لیتری تر پێشنیار دەکات. لە حەوزی قەرەباڵغدا فلتەر و هەوادان بەکار بهێڵە و ئەمڕۆ ئەمۆنیا و نیتریت بپشکنە (ئامانج سفرە). ئەگەر دۆزرانەوە، بەشێک لە ئاوەکە بە ئاوی هاوگەرمی بێ کلۆر و کلۆرامین بگۆڕە و دووبارە بیپشکنەوە. چارەسەری درێژخایەن حەوزێکی گەورەترە بە فلتەری بایۆلۆژیی جێگیر یان دۆزینەوەی شوێنێکی گونجاو بۆ ماسییەکان.",
+        ckb: "ماسیی زێڕین پاشماوەی زۆر بەرهەم دەهێنێت. ژمارەی ماسی و قەبارەی حەوزەکە بە ڕووبەری مەلەکردن و باری پاشماوەوە ببەستەوە. RSPCA کەمترین قەبارە بە ٥٠ لیتر دەزانێت و بۆ ماسیی زیاتر شوێنی زیاتر پێویستە. OATA بۆ یەک ماسیی پێگەیشتوو ١٠٠ لیتر و بۆ هەر ماسییەکی پێگەیشتووی زیادە ٥٠ لیتری تر پێشنیار دەکات. لە حەوزی قەرەباڵغدا فلتەر و هەوادان بەکار بهێڵە و ئەمڕۆ ئەمۆنیا و نایترایت بپشکنە (ئامانج سفرە). ئەگەر دۆزرانەوە، بەشێک لە ئاوەکە بە ئاوی هاوگەرمی بێ کلۆر و کلۆرامین بگۆڕە و دووبارە بیپشکنەوە. چارەسەری درێژخایەن حەوزێکی گەورەترە بە فلتەری بایۆلۆجیی جێگیر یان دۆزینەوەی شوێنێکی گونجاو بۆ ماسییەکان.",
     },
 };
 
@@ -103,7 +103,7 @@ function stockingSummary(question: string, litres: number, locale: Locale): stri
 const smallTankFallback = {
     ar: "خلّي الفلتر والتهوية شغّالين وافحص الأمونيا والنتريت اليوم. إذا ظهر واحد منهن، بدّل جزء من المي بمي معالج من الكلور والكلورامين وقريب من حرارة الحوض، وأعد الفحص. رتّب إلهم مكان أوسع بفلتر ناضج.",
     en: "Keep the filter and aeration running and check ammonia and nitrite today. If either is detectable, make a partial change using temperature-matched water conditioned for chlorine and chloramine and retest. Arrange more space with established biological filtration.",
-    ckb: "فلتەر و هەوادان بەکار بهێڵە و ئەمڕۆ ئەمۆنیا و نیتریت بپشکنە. ئەگەر هەریەکیان دۆزرایەوە، بەشێک لە ئاوەکە بە ئاوی بێ کلۆر و کلۆرامین بە هەمان گەرمی بگۆڕە و دووبارە بیپشکنەوە. شوێنێکی گەورەتر بە فلتەری بایۆلۆژیی جێگیر بۆیان دابین بکە.",
+    ckb: "فلتەر و هەوادان بەکار بهێڵە و ئەمڕۆ ئەمۆنیا و نایترایت بپشکنە. ئەگەر هەریەکیان دۆزرایەوە، بەشێک لە ئاوەکە بە ئاوی بێ کلۆر و کلۆرامین بە هەمان گەرمی بگۆڕە و دووبارە بیپشکنەوە. شوێنێکی گەورەتر بە فلتەری بایۆلۆجیی جێگیر بۆیان دابین بکە.",
 };
 const temperatureFallback = {
     ar: "إذا النوع الدقيق بعده مجهول، حوالي 20–22 °م يناسب هواي گولد فش بحوض داخلي. إذا الحرارة مختلفة لا تغيّرها فجأة.",

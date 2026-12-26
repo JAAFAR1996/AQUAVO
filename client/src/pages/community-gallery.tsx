@@ -10,7 +10,8 @@ import { useToast } from "@/hooks/use-toast";
 import { Upload, Heart, Trophy, Camera, Award, Crown, Star, MessageCircle } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/auth-context";
-import { GALLERY_ENTRY_TERMS, GALLERY_PRIZES } from "@shared/gallery-terms";
+import { GALLERY_ENTRY_TERMS_BY_LOCALE, GALLERY_PRIZES_BY_LOCALE } from "@shared/gallery-terms";
+import { useLocale } from "@/i18n/locale-context";
 
 /** Decoration only; the prize wording is shared with the crawler view. */
 const PRIZE_ICONS = ["🏆", "⭐", "📱", "👑"];
@@ -35,6 +36,7 @@ interface GallerySubmission {
 
 export default function CommunityGallery() {
   const { t } = useTranslation("tools");
+  const { locale } = useLocale();
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [formData, setFormData] = useState({
     customerName: "",
@@ -460,7 +462,7 @@ export default function CommunityGallery() {
             <div>
               <h3 className="font-bold mb-3">{t("community-gallery.s40")}</h3>
               <ul className="space-y-2 text-sm text-muted-foreground">
-                {GALLERY_ENTRY_TERMS.map((term) => (
+                {GALLERY_ENTRY_TERMS_BY_LOCALE[locale].map((term) => (
                   <li key={term} className="flex items-start gap-2">
                     <span className="text-primary mt-1">•</span>
                     <span>{term}</span>
@@ -472,7 +474,7 @@ export default function CommunityGallery() {
             <div>
               <h3 className="font-bold mb-3">{t("community-gallery.s41")}</h3>
               <ul className="space-y-2 text-sm text-muted-foreground">
-                {GALLERY_PRIZES.map((prize, index) => (
+                {GALLERY_PRIZES_BY_LOCALE[locale].map((prize, index) => (
                   <li key={prize} className="flex items-start gap-2">
                     <span className="text-yellow-500 mt-1">{PRIZE_ICONS[index]}</span>
                     <span>{prize}</span>

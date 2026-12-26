@@ -108,10 +108,10 @@ export function InvoiceDialog({ open, onOpenChange, orderData }: InvoiceDialogPr
       );
       return (
       `<tr>
-        <td style="padding:8px 10px;border-bottom:1px solid #e5e7eb;text-align:right;font-size:13px;">${productName}</td>
+        <td style="padding:8px 10px;border-bottom:1px solid #e5e7eb;text-align:start;font-size:13px;">${productName}</td>
         <td style="padding:8px 10px;border-bottom:1px solid #e5e7eb;text-align:center;font-size:13px;">${item.quantity}</td>
         <td style="padding:8px 10px;border-bottom:1px solid #e5e7eb;text-align:center;font-size:13px;">${formatIQD(item.price)}</td>
-        <td style="padding:8px 10px;border-bottom:1px solid #e5e7eb;text-align:left;font-size:13px;font-weight:600;">${formatIQD(item.price * item.quantity)}</td>
+        <td style="padding:8px 10px;border-bottom:1px solid #e5e7eb;text-align:end;font-size:13px;font-weight:600;">${formatIQD(item.price * item.quantity)}</td>
       </tr>`
       );
     }).join('');

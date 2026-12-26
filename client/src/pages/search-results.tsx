@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { documentDir } from "@/i18n/document-locale";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation, useSearch } from "wouter";
 import { z } from "zod";
@@ -273,7 +274,7 @@ export default function SearchResults() {
   };
 
   return (
-    <div ref={containerRef} className="flex flex-1 flex-col bg-background" dir="rtl">
+    <div ref={containerRef} className="flex flex-1 flex-col bg-background" dir={documentDir()}>
       <MetaTags
         title={searchQuery ? t("search-results.s1", { v0: searchQuery }) : t("search-results.s2")}
         description={searchQuery ? t("search-results.s3", { v0: searchQuery }) : t("search-results.s4")}

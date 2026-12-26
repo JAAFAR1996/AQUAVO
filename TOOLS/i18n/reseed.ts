@@ -7,12 +7,15 @@
  *   identical a machine row exists with byte-identical data (no write)
  *   reviewed  a person has reviewed that row: never touched
  *   outdated  the Arabic source moved since the translation was made: never written
+ *   correction  (only with --corrections) the Arabic moved, but the live row comes
+ *             from the same source version as the repository row, so this only fixes
+ *             wording. The old source hash is kept: the row still shows as outdated.
  *   skip      the entity is missing, deleted or unpublished
  *
  * Only "insert" and "change" are written, always with status "machine", one
  * transaction per locale and entity type. Arabic source rows are only read.
  *
- * Usage: node --env-file=.env --import tsx TOOLS/i18n/reseed.ts [--commit] [--locale=en,ckb]
+ * Usage: node --env-file=.env --import tsx TOOLS/i18n/reseed.ts [--commit] [--locale=en,ckb] [--entity=products] [--corrections]
  * Without --commit it is a dry run and writes nothing.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -29,6 +32,7 @@ import {
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/, "").split("=")).map(([k, v]) => [k, v ?? "true"]));
 const COMMIT = args.commit === "true";
+const CORRECTIONS = args.corrections === "true";
 const LOCALES = String(args.locale ?? "en,ckb").split(",").map((s) => s.trim()).filter(Boolean);
 if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL required (node --env-file=.env)");
 const sql = neon(process.env.DATABASE_URL);
@@ -78,10 +82,12 @@ for (const locale of LOCALES) {
       const src = sources[type].get(e.entityId);
       const label = e.slug ?? e.entityId;
       if (!src || !src.published) { bucket.skipped.push(label); continue; }
-      // The Arabic moved after this translation was produced: it is outdated, not a correction.
-      if (e.sourceHash !== src.hash) { bucket.outdated.push(label); continue; }
-      if (!translationCompleteness(type, e.data, src.fields).complete) { bucket.skipped.push(`${label} (incomplete)`); continue; }
       const ex = existing.get(`${locale}|${type}|${e.entityId}`);
+      // The Arabic moved after this translation was produced: it is outdated, unless this
+      // run only corrects wording on a live row made from that same source version.
+      const isCorrection = CORRECTIONS && ex !== undefined && ex.sourceHash === e.sourceHash;
+      if (e.sourceHash !== src.hash && !isCorrection) { bucket.outdated.push(label); continue; }
+      if (!translationCompleteness(type, e.data, src.fields).complete) { bucket.skipped.push(`${label} (incomplete)`); continue; }
       const planned: Planned = { locale, type, id: e.entityId, slug: label, data: e.data, hash: e.sourceHash, by: e.translatedBy || "repository:product-translation-sync" };
       if (!ex) { bucket.insert.push(planned); continue; }
       if (ex.status === "reviewed") { bucket.reviewed.push(label); continue; }

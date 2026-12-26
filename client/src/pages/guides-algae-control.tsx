@@ -160,7 +160,7 @@ export default function GuideAlgaeControl() {
           background: #020B06;
           color: #E2E8F0;
           font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-          direction: rtl;
+          
         }
         .alg-bar {
           position: sticky; top: 0; z-index: 50;
@@ -234,7 +234,7 @@ export default function GuideAlgaeControl() {
         /* Titles */
         .alg-title {
           font-size: 1.25rem; font-weight: 800; color: #E2E8F0;
-          margin: 0 0 1rem; border-right: 3px solid #4ADE80; padding-right: 0.75rem;
+          margin: 0 0 1rem; border-inline-start: 3px solid #4ADE80; padding-inline-start: 0.75rem;
         }
 
         /* Algae types */

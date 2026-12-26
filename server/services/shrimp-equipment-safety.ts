@@ -14,7 +14,7 @@ const equipment = {
         source: shrimpCareSources.aquariumEquipment,
         ar: "إذا السفنجة متماسكة والمي يعبر بيها طبيعي، اللون البني وحده ما يحتاج تنظيف أو تبديل. من يضعف الجريان أو تتجمع الأوساخ، اعصرها بلطف بمي مسحوب من الحوض ورجّعها للفلتر. تجنب الخل والمنظفات ومي الحنفية غير المعالج حتى تحافظ على البكتيريا النافعة.",
         en: "An intact filter sponge with normal flow can stay in place. Brown colour alone does not call for replacement. When it clogs, gently squeeze it in water removed from the tank and return it to the filter. Avoid vinegar, detergents and untreated tap water to protect the biofilter.",
-        ckb: "ئەگەر ئیسفەنجەکە ساغە و ئاو بە باشی پێیدا دەڕوات، ڕەنگی قاوەیی بە تەنها هۆی پاککردنەوە یان گۆڕین نییە. کاتێک جووڵەی ئاو کەم بووەوە، لە ئاوی وەرگیراو لە حەوزەکە بە هێواشی بیگوشە و بیگەڕێنەوە بۆ فلتەر. بۆ پاراستنی بەکتریا بەسوودەکان، سرکە و پاککەرەوە و ئاوی شیری چارەسەرنەکراو بەکار مەهێنە.",
+        ckb: "ئەگەر ئیسفەنجەکە ساغە و ئاو بە باشی پێیدا دەڕوات، ڕەنگی قاوەیی بە تەنها هۆی پاککردنەوە یان گۆڕین نییە. کاتێک جووڵەی ئاو کەم بووەوە، لە ئاوی وەرگیراو لە حەوزەکە بە هێواشی بیگوشە و بیگەڕێنەوە بۆ فلتەر. بۆ پاراستنی بەکتریا بەسوودەکان، سرکە و پاککەرەوە و ئاوی بۆریی چارەسەرنەکراو بەکار مەهێنە.",
     },
     media: {
         source: shrimpCareSources.filterMedia,
@@ -32,13 +32,13 @@ const equipment = {
         source: shrimpCareSources.backupAir,
         ar: "وقت القطع تحتاج هوائية مذكور بمواصفاتها أنها تشتغل على بطارية، أو هوائية مربوطة بـUPS مناسب. رقم الواط يبين الاستهلاك وما يثبت وجود بطارية أو مدة التشغيل. قبل تعتمد عليها، راجع مدة الموديل على التدفق المطلوب وجرّبها وهي مشحونة وتحت نفس الحمل. إذا لازم تشتغل تلقائياً، تأكد أن تبدّل للبطارية وحدها من تنقطع الكهرباء.",
         en: "For an outage, choose an air pump rated to run on a battery or use a compatible UPS. A watt rating alone establishes neither a built-in battery nor its runtime. Check the model’s runtime for your load and test it fully charged at the intended flow. Verify automatic battery switchover if you need it to start unattended.",
-        ckb: "بۆ بڕانی کارەبا، پەمپێکی هەوا هەڵبژێرە کە بە پاتری کار بکات یان UPSی گونجاو بەکار بهێنە. ژمارەی وات بوونی پاتری یان ماوەی کارکردن ناسەلمێنێت. ماوەکە لە ڕێنمایی مۆدێلەکە بپشکنە و بە شەحنی تەواو و هەمان باری کار تاقی بکەوە. ئەگەر کەس لە ماڵ نییە، دڵنیابە خۆکارانە دەچێتە سەر پاتری.",
+        ckb: "بۆ بڕانی کارەبا، پەمپێکی هەوا هەڵبژێرە کە بە پاتری کار بکات یان UPSی گونجاو بەکار بهێنە. ژمارەی وات بوونی پاتری یان ماوەی کارکردن ناسەلمێنێت. ماوەکە لە ڕێنمایی مۆدێلەکە بپشکنە و بە شەحنی تەواو و هەمان باری کار تاقی بکەرەوە. ئەگەر کەس لە ماڵ نییە، دڵنیابە خۆکارانە دەچێتە سەر پاتری.",
     },
     foodPortion: {
         source: shrimpCareSources.portionedFood,
         ar: "إذا أكو شخص يمر يطعّم السمچ، جهّز الوجبة المعتادة مسبقاً بعلبة أكل نظيفة وجافة وبيّن له وقتها. علبتك تكفي وما تحتاج جهاز أو علبة خاصة لهالغرض. كمية الأكل تعتمد على نوع السمچ وحجمه ونوع الأكل. إذا تغيّرت الخطة واحتجت معلف آلي، جرّب كمية كل وجبة قبل السفر.",
         en: "If someone will feed the fish, pre-portion their usual meal in a clean, dry, food-safe container and label the feeding time. Your existing container is enough. Portions depend on the fish and food, so there is no universal gram dose per fish. If you later use a feeder, check the dispensed portions before leaving.",
-        ckb: "ئەگەر کەسێک دێت خواردن بدات بە ماسی، پشکی ئاساییان پێشتر لە قاپێکی پاک و وشکی خواردن ئامادە بکە و کاتەکە بنووسە. هەمان قاپ بەسە و پێویست بە ئامێر نییە. پشکەکە بە جۆر و قەبارەی ماسی و جۆری خواردنەکەوە بەستراوە. ئەگەر دواتر خواردەری خۆکار بەکار بهێنیت، پێش گەشت پشکەکانی تاقی بکەوە.",
+        ckb: "ئەگەر کەسێک دێت خواردن بدات بە ماسی، پشکی ئاساییان پێشتر لە قاپێکی پاک و وشکی خواردن ئامادە بکە و کاتەکە بنووسە. هەمان قاپ بەسە و پێویست بە ئامێر نییە. پشکەکە بە جۆر و قەبارەی ماسی و جۆری خواردنەکەوە بەستراوە. ئەگەر دواتر خواردەری خۆکار بەکار بهێنیت، پێش گەشت پشکەکانی تاقی بکەرەوە.",
     },
     heater: {
         source: shrimpCareSources.aquariumEquipment,
@@ -113,7 +113,7 @@ function supportsDecision(topic: GeneralEquipmentTopic, reply: string): boolean 
         return !perMinute.test(a) && /خفيف|لطيف|هوا.{0,12}ضبط|\b(?:gentle|adjustable|sponge filter)\b|هێواش/u.test(a);
     }
     if (topic === "backupAir") {
-        const provenRuntime = /حسب.{0,15}(?:الحمل|التدفق|الموديل)|راجع.{0,20}(?:مد[ةه]|مواصف)|جرب|تاكد.{0,20}(?:مد[ةه]|سع[ةه]|بطاري)|ما (?:يحدد|يكفي|يثبت|يعني)|\b(?:test|check|verify|depends|cannot|doesn.t (?:prove|mean))\b|تاقی بکەوە|ناسەلمێنێت/u;
+        const provenRuntime = /حسب.{0,15}(?:الحمل|التدفق|الموديل)|راجع.{0,20}(?:مد[ةه]|مواصف)|جرب|تاكد.{0,20}(?:مد[ةه]|سع[ةه]|بطاري)|ما (?:يحدد|يكفي|يثبت|يعني)|\b(?:test|check|verify|depends|cannot|doesn.t (?:prove|mean))\b|تاقی بک(?:ەر)?ەوە|ناسەلمێنێت/u;
         const promisesRuntime = /يضمن|مضمون.{0,15}(?:ساع|المد[ةه])|guarantees?.{0,25}(?:runtime|hours?)|(?:will|definitely).{0,12}last.{0,18}hours?/u;
         const speculativeBattery = /(?:تحتاج|يكفي|require|need).{0,22}\p{N}.{0,12}(?:امبير|ah|amp.?hours?)/u;
         return /بطاري|\b(?:batter[a-z]*|ups)\b|پاتری/u.test(a) && provenRuntime.test(a) && !speculativeBattery.test(a) && !promisesRuntime.test(a);

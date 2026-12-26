@@ -14,13 +14,13 @@ const fit = {
         sources: [sources.intakeGuard, sources.intakeSleeve],
         ar: "إسفنجة سحب مناسبة تگدر تحمي المواليد إذا فتحاتها تناسب حجمهم وتثبت على المدخل كله بدون فراغات. حتى الشبك الأنعم يحتاج متابعة، والسعر وحده ما يحسم. راقب تدفق مخرج الفلتر وقارنه بجريانه المعتاد؛ إذا ضعف أو شفت وسخ على الواقي، نظفه. اعصر الإسفنجة بلطف بمي مسحوب من الحوض ورجّعها إذا بعدها سليمة.",
         en: "A securely fitted intake sponge can protect shrimplets when the pores suit their size and there are no gaps. Fine mesh also collects debris. Compare the outlet flow with normal, inspect the guard, and clean it when flow drops or debris collects. Gently squeeze an intact sponge in removed aquarium water.",
-        ckb: "ئیسفەنج دەکرێت بچووکەڕۆبیان بپارێزێت ئەگەر کونەکان لەگەڵ قەبارەیان بگونجێن و بێ کەلێن گیرابێت. تۆڕی وردیش خاشاک کۆدەکاتەوە. جۆگەی دەرچوون لەگەڵ جۆگەی ئاسایی بەراورد بکە. کە لاواز بوو یان پیس بوو، پارێزەرەکە پاک بکە و ئیسفەنجەکە بە نەرمی لە ئاوی وەرگیراو لە حەوزەکە بفشێرە.",
+        ckb: "ئیسفەنج دەکرێت بێچووی مەیگوو بپارێزێت ئەگەر کونەکان لەگەڵ قەبارەیان بگونجێن و بێ کەلێن گیرابێت. تۆڕی وردیش خاشاک کۆدەکاتەوە. جۆگەی دەرچوون لەگەڵ جۆگەی ئاسایی بەراورد بکە. کە لاواز بوو یان پیس بوو، پارێزەرەکە پاک بکە و ئیسفەنجەکە بە نەرمی لە ئاوی وەرگیراو لە حەوزەکە بفشێرە.",
     },
     mediaVolume: {
         sources: [sources.mediaVolume],
         ar: "الغرام يقيس الوزن واللتر يقيس الحجم اللي تاخذه الميديا بالدرج. كيسين بنفس الوزن ممكن ياخذن حجم مختلف حسب المادة وشكل الحبات والفراغات بينها. اعتمد حجم التعبئة باللتر أو الملليلتر إذا مذكور لنفس العبوة. إذا الكيس عندك، صبّ الميديا بدون كبس بوعاء مدرّج نظيف وهي بنفس حالة الاستعمال، أو جرّبها بالدرج. خلي مجال للمي يمر والدرج ينغلق براحته.",
         en: "Grams measure mass. The space occupied in the basket also depends on the material, piece shape and gaps. Use the packed volume in litres or millilitres for that exact pack. If you have the media, measure it loosely in a clean graduated container or try it in the basket. Leave the flow path open and let the basket close freely.",
-        ckb: "گرام کێش دەپێوێت و لیتر قەبارە. بۆشایی نێوان پارچەکان و شێوە و جۆری ماددەکە کاریگەرییان لەسەر جێگای پێویست هەیە. قەبارەی دیاریکراوی هەمان پاکەت بە لیتر یان میلیلیتر بخوێنەوە. ئەگەر لاتە، بێ پاڵپێنان لە پێوانەیەکی پاک یان لە سەبەتەکە تاقی بکەوە. ڕێگای جۆگەکە بە کراوەیی بهێڵە.",
+        ckb: "گرام کێش دەپێوێت و لیتر قەبارە. بۆشایی نێوان پارچەکان و شێوە و جۆری ماددەکە کاریگەرییان لەسەر جێگای پێویست هەیە. قەبارەی دیاریکراوی هەمان پاکەت بە لیتر یان میلیلیتر بخوێنەوە. ئەگەر لاتە، بێ پاڵپێنان لە پێوانەیەکی پاک یان لە سەبەتەکە تاقی بکەرەوە. ڕێگای جۆگەکە بە کراوەیی بهێڵە.",
     },
     thermometer: {
         sources: [sources.externalThermometer, sources.thermometerProbe],

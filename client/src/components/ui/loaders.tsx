@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { documentDir } from "@/i18n/document-locale";
 import "./loaders.css";
 import "../../styles/flow-gate-copy.css";
 import { i18next } from "@/i18n";
@@ -49,7 +50,7 @@ export function PageLoader() {
 
   return (
     <div
-      dir="rtl"
+      dir={documentDir()}
       data-aqv-loader
       data-visible={show ? "true" : "false"}
       className="aqv-loader"

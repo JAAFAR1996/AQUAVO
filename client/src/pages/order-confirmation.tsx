@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo } from "react";
+import { documentDir } from "@/i18n/document-locale";
 import { Link, useRoute } from "wouter";
 import { MetaTags } from "@/components/seo/meta-tags";
 import { Button } from "@/components/ui/button";
@@ -171,7 +172,7 @@ export default function OrderConfirmation() {
     if (loading) {
         return (
             <div className="flex-1 bg-background">
-                <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8" dir="rtl">
+                <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8" dir={documentDir()}>
                     <div role="status" aria-live="polite" aria-label={t("order-confirmation.s17")} className="space-y-6">
                         <div className="overflow-hidden rounded-3xl border border-border bg-card shadow-sm">
                             <div className="h-1.5 w-full bg-primary" />

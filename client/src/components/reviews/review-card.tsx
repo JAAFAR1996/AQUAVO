@@ -98,7 +98,7 @@ export function ReviewCard({
 
                 {/* Review Title */}
                 {review.title && (
-                    <h5 className="font-semibold text-sm mt-3 text-right">
+                    <h5 className="font-semibold text-sm mt-3 text-start">
                         {review.title}
                     </h5>
                 )}
@@ -106,7 +106,7 @@ export function ReviewCard({
 
             <CardContent className="space-y-4">
                 {/* Review Content */}
-                <p className="text-sm leading-relaxed text-right">{review.content}</p>
+                <p className="text-sm leading-relaxed text-start">{review.content}</p>
 
                 {/* Review Images */}
                 {review.images && review.images.length > 0 && (

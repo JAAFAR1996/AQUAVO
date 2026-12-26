@@ -32,6 +32,7 @@ import { useTranslation } from "react-i18next";
 import { useLocale } from "@/i18n/locale-context";
 import { ArrowBack } from "@/components/ui/directional-icons";
 import { useShippingFee } from "@/contexts/shipping-fee-context";
+import { deliveryFeeForOrder } from "@shared/store-policy";
 
 const CHECKOUT_DRAFT_STORAGE_KEY = "aquavo_checkout_delivery_draft_v1";
 
@@ -402,7 +403,8 @@ export default function CheckoutPage() {
 
     const checkoutItems = latestCart;
     const checkoutSubtotal = checkoutItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
-    const checkoutGrandTotal = Math.max(0, checkoutSubtotal + deliveryFee - discount);
+    const checkoutDeliveryFee = appliedCoupon?.type === "free_shipping" ? 0 : deliveryFeeForOrder(checkoutSubtotal, baseDeliveryFee);
+    const checkoutGrandTotal = Math.max(0, checkoutSubtotal + checkoutDeliveryFee - discount);
 
     let failureTracked = false;
     setIsSubmitting(true);
@@ -624,8 +626,8 @@ export default function CheckoutPage() {
   }, [step]);
 
   const baseDeliveryFee = configuredShippingFee;
-  const isFreeShipping = appliedCoupon?.type === "free_shipping";
-  const deliveryFee = isFreeShipping ? 0 : baseDeliveryFee;
+  const deliveryFee = appliedCoupon?.type === "free_shipping" ? 0 : deliveryFeeForOrder(cartTotal, baseDeliveryFee);
+  const isFreeShipping = deliveryFee === 0;
   const discount = couponDiscount + loyaltyData.pointsDiscount;
   const grandTotal = Math.max(0, cartTotal + deliveryFee - discount);
 

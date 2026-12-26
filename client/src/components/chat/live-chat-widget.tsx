@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect, useRef } from "react";
+import { documentDir } from "@/i18n/document-locale";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -331,7 +332,7 @@ export function LiveChatWidget() {
                         onKeyDown={handleKeyPress}
                         placeholder={t("live-chat-widget.s10")}
                         className="flex-1"
-                        dir="rtl"
+                        dir={documentDir()}
                     />
                     <Button
                         onClick={handleSendMessage}

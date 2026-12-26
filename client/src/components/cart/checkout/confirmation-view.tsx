@@ -304,7 +304,7 @@ export function ConfirmationView({
                     <div className="flex justify-between"><span className="text-muted-foreground">{t("confirm.phone")}</span><span className="font-medium" dir="ltr" data-clarity-mask="True">{customerInfo.phone}</span></div>
                     <div className="flex justify-between">
                         <span className="text-muted-foreground">{t("confirm.address")}</span>
-                        <span className="font-medium text-right max-w-[60%]" data-clarity-mask="True">
+                        <span className="font-medium text-start max-w-[60%]" data-clarity-mask="True">
                             {GOVERNORATES.find(g => g.value === customerInfo.governorate)?.label} - {customerInfo.address}
                         </span>
                     </div>

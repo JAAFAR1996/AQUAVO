@@ -392,7 +392,7 @@ export function createAdminRouter(): RouterType {
                     }
                 }
 
-                // ❌ رفض الاستلام — إلغاء النقاط + حظر IP بعد 3 رفضات
+                // ❌ رفض الاستلام — إلغاء النقاط
                 if (newStatus === "rejected" && oldStatus !== "rejected") {
                     try {
                         const { loyaltyStorage } = await import("../storage/loyalty-storage.js");
@@ -402,46 +402,6 @@ export function createAdminRouter(): RouterType {
                                 order.id
                             );
                             console.log(`[Admin] ❌ Rejected order ${order.id} — loyalty points cancelled`);
-                        }
-
-                        // 🚫 حظر بالـ IP (مو بالحساب)
-                        const { getDb } = await import("../db.js");
-                        const dbConn = getDb();
-                        if (dbConn) {
-                            // جلب IP الطلب
-                            const ipResult = await dbConn.execute(sql`
-                                SELECT client_ip FROM orders WHERE id = ${order.id}
-                            `);
-                            const orderIp = (ipResult.rows?.[0] as any)?.client_ip;
-
-                            if (orderIp) {
-                                // إضافة أو تحديث عداد الرفضات لهذا IP
-                                await dbConn.execute(sql`
-                                    INSERT INTO banned_ips (ip_address, rejection_count, is_active, last_rejection_at, created_at)
-                                    VALUES (${orderIp}, 1, false, NOW(), NOW())
-                                    ON CONFLICT (ip_address)
-                                    DO UPDATE SET
-                                        rejection_count = banned_ips.rejection_count + 1,
-                                        last_rejection_at = NOW()
-                                `);
-
-                                // التحقق: 3 رفضات = حظر
-                                const countResult = await dbConn.execute(sql`
-                                    SELECT rejection_count FROM banned_ips WHERE ip_address = ${orderIp}
-                                `);
-                                const rejCount = (countResult.rows?.[0] as any)?.rejection_count || 0;
-
-                                if (rejCount >= 3) {
-                                    await dbConn.execute(sql`
-                                        UPDATE banned_ips
-                                        SET is_active = true, ban_reason = 'حظر تلقائي: رفض استلام 3 طلبات'
-                                        WHERE ip_address = ${orderIp}
-                                    `);
-                                    console.log(`[Admin] 🚫 IP ${orderIp} BANNED after ${rejCount} rejections`);
-                                } else {
-                                    console.log(`[Admin] ⚠️ IP ${orderIp} rejection count: ${rejCount}/3`);
-                                }
-                            }
                         }
                     } catch (rejectErr) {
                         console.error("[Admin] Failed to process rejection:", rejectErr);

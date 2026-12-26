@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useState } from "react";
+import { documentDir } from "@/i18n/document-locale";
 import { ChevronDown, MousePointer2, Sun, Sunset } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -47,7 +48,7 @@ export function JourneyFirstVisitIntro() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent
-        dir="rtl"
+        dir={documentDir()}
         data-aqv-motion="journey-intro"
         className="aqv-journey-intro max-w-md overflow-hidden border-primary/25 p-0"
       >
@@ -55,8 +56,8 @@ export function JourneyFirstVisitIntro() {
           <img src="/brand/aquavo-v2-icon.svg" alt="" width={48} height={48} />
           <span />
         </div>
-        <div className="space-y-5 px-6 pb-6 pt-2 text-right">
-          <DialogHeader className="text-right sm:text-right">
+        <div className="space-y-5 px-6 pb-6 pt-2 text-start">
+          <DialogHeader className="text-start">
             <DialogTitle className="text-2xl font-black text-primary">
               {t("journey-experience.s1")}
             </DialogTitle>

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { documentDir } from "@/i18n/document-locale";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -36,16 +37,16 @@ export function FilterCalculator() {
     return (
         <Card>
             <CardHeader>
-                <CardTitle className="flex items-center justify-end gap-2 text-right">
+                <CardTitle className="flex items-center justify-end gap-2 text-start">
                     {t("filter-calculator.s1")}
                     <Droplets className="h-6 w-6 text-primary" />
                 </CardTitle>
-                <CardDescription className="text-right">{t("filter-calculator.s2")}</CardDescription>
+                <CardDescription className="text-start">{t("filter-calculator.s2")}</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-6 text-right">
+            <CardContent className="space-y-6 text-start">
                 <div className="grid md:grid-cols-2 gap-6">
                     <div className="space-y-2">
-                        <Label className="block text-right">{t("filter-calculator.s3")}</Label>
+                        <Label className="block text-start">{t("filter-calculator.s3")}</Label>
                         <Input
                             type="number"
                             placeholder={t("filter-calculator.s4")}
@@ -54,15 +55,15 @@ export function FilterCalculator() {
                         />
                     </div>
                     <div className="space-y-2">
-                        <Label className="block text-right">{t("filter-calculator.s5")}</Label>
+                        <Label className="block text-start">{t("filter-calculator.s5")}</Label>
                         <Select value={fishType} onValueChange={setFishType}>
                             <SelectTrigger>
                                 <SelectValue />
                             </SelectTrigger>
-                            <SelectContent dir="rtl">
-                                <SelectItem value="light" className="text-right">{t("filter-calculator.s6")}</SelectItem>
-                                <SelectItem value="medium" className="text-right">{t("filter-calculator.s7")}</SelectItem>
-                                <SelectItem value="heavy" className="text-right">{t("filter-calculator.s8")}</SelectItem>
+                            <SelectContent dir={documentDir()}>
+                                <SelectItem value="light" className="text-start">{t("filter-calculator.s6")}</SelectItem>
+                                <SelectItem value="medium" className="text-start">{t("filter-calculator.s7")}</SelectItem>
+                                <SelectItem value="heavy" className="text-start">{t("filter-calculator.s8")}</SelectItem>
                             </SelectContent>
                         </Select>
                     </div>
@@ -70,7 +71,7 @@ export function FilterCalculator() {
 
                 <Alert className="bg-primary/10 border-primary/20">
                     <Info className="h-4 w-4 text-primary" />
-                    <AlertDescription className="text-sm text-foreground text-right">
+                    <AlertDescription className="text-sm text-foreground text-start">
                         <strong>{t("filter-calculator.s9")}</strong> {t("filter-calculator.s10")}
                     </AlertDescription>
                 </Alert>
@@ -97,7 +98,7 @@ export function FilterCalculator() {
                         </div>
                         <Alert className="bg-primary/5 border-primary/10">
                             <Info className="h-4 w-4 text-primary" />
-                            <AlertDescription className="text-sm text-muted-foreground text-right">
+                            <AlertDescription className="text-sm text-muted-foreground text-start">
                                 {t("filter-calculator.s16")} {result.recommended} {t("filter-calculator.s17")}
                             </AlertDescription>
                         </Alert>

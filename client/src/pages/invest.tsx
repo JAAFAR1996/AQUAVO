@@ -1,4 +1,5 @@
 import { FileWarning, Mail } from "lucide-react";
+import { documentDir } from "@/i18n/document-locale";
 
 import { MetaTags } from "@/components/seo/meta-tags";
 import { useTranslation } from "react-i18next";
@@ -6,7 +7,7 @@ import { useTranslation } from "react-i18next";
 export default function Invest() {
   const { t } = useTranslation("pages");
   return (
-    <div className="flex-1 bg-background text-foreground" dir="rtl">
+    <div className="flex-1 bg-background text-foreground" dir={documentDir()}>
       <MetaTags title={t("invest.s1")} description={t("invest.s2")} noIndex />
       <main id="main-content" className="mx-auto max-w-3xl px-4 pb-20 pt-32 sm:px-6">
         <section className="rounded-3xl border border-border bg-card/60 p-7 sm:p-10">

@@ -156,7 +156,11 @@
     "s154": "Cost",
     "s155": "Recommendation:",
     "s156": "Disease database",
-    "s157": "40+ diseases classified by type — Dr. AQUAVO knows them all"
+    "s157": "40+ diseases classified by type — Dr. AQUAVO knows them all",
+    "groupParasitic": "Parasitic",
+    "groupBacterial": "Bacterial",
+    "groupFungalViral": "Fungal / Viral",
+    "groupEnvironmental": "Environmental / Nutritional"
   },
   "fish-breeding-calculator": {
     "s1": "Sexual maturity",
@@ -469,7 +473,7 @@
     "s35": "Clean the tank, add substrate and decoration",
     "s36": "Install equipment (filter, heater, lighting)",
     "s37": "Day 2",
-    "s38": "Fill the tank with water and add chlorine remover",
+    "s38": "Fill the tank with water and add dechlorinator",
     "s39": "Day 2-3",
     "s40": "Planting plants",
     "s41": "Week 1-6",
@@ -650,7 +654,7 @@
     "s22": "The situation is excellent!",
     "s23": "Increase the frequency of water changes. Add live plants to absorb nitrates",
     "s24": "Ensure the heater is working. You may need a stronger heater",
-    "s25": "Turn off the lights temporarily and add a cooling fan or insulated ice",
+    "s25": "Turn off the lights temporarily and add a cooling fan or a sealed bottle of ice",
     "s26": "Add Baking Soda or alkalinity-raising products",
     "s27": "Dilute with RO water or distilled water",
     "s28": "Add mineral salts or limestone rocks",

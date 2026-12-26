@@ -1,4 +1,5 @@
 import { AlertTriangle, CheckCircle2, PackageSearch, ShieldCheck, Wrench } from "lucide-react";
+import { documentDir } from "@/i18n/document-locale";
 import { Link } from "wouter";
 
 import { MetaTags } from "@/components/seo/meta-tags";
@@ -7,7 +8,7 @@ import { useTranslation } from "react-i18next";
 export default function ReturnPolicy() {
   const { t } = useTranslation("pages");
   return (
-    <div className="flex-1 bg-background text-foreground" data-testid="return-policy-page" dir="rtl">
+    <div className="flex-1 bg-background text-foreground" data-testid="return-policy-page" dir={documentDir()}>
       <MetaTags title={t("return-policy.s1")} description={t("return-policy.s2")} />
       <main id="main-content" className="mx-auto max-w-6xl px-4 pb-20 pt-28 sm:px-6 sm:pt-32">
         <header className="max-w-3xl">

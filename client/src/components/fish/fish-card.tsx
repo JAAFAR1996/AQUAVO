@@ -51,7 +51,7 @@ export function FishCard({
       type="button"
       onClick={onClick}
       className={cn(
-        "group w-full text-right cursor-pointer transition-all duration-300 hover:shadow-xl hover:scale-[1.02] overflow-hidden relative rounded-xl border bg-card text-card-foreground shadow",
+        "group w-full text-start cursor-pointer transition-all duration-300 hover:shadow-xl hover:scale-[1.02] overflow-hidden relative rounded-xl border bg-card text-card-foreground shadow",
         isSelected && "ring-2 ring-primary shadow-lg scale-[1.02]",
         showCompatibility && compatibilityStatus === "incompatible" && "ring-2 ring-red-500 opacity-60"
       )}

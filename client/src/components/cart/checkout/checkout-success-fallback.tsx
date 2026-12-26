@@ -1,4 +1,5 @@
 import { ArrowRight, Check, MessageCircle, Truck } from "lucide-react";
+import { documentDir } from "@/i18n/document-locale";
 
 import { SurfaceBreak } from "@/components/motion/displacement";
 import { Button } from "@/components/ui/button";
@@ -24,7 +25,7 @@ export function CheckoutSuccessFallback({
   const assistanceMessage = t("success.assistance", { orderNumber });
 
   return (
-    <div className="min-h-screen bg-background px-4 py-10" dir="rtl" data-aqv-motion="order-success">
+    <div className="min-h-screen bg-background px-4 py-10" dir={documentDir()} data-aqv-motion="order-success">
       <main className="mx-auto flex min-h-[70vh] max-w-lg items-center justify-center">
         <SurfaceBreak confirmed>
           <section className="w-full rounded-2xl border border-border bg-card p-6 text-center shadow-sm sm:p-8" aria-labelledby="checkout-success-title">

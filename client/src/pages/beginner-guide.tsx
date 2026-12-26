@@ -24,6 +24,7 @@ import {
   useRef,
   useCallback,
 } from "react";
+import { documentDir } from "@/i18n/document-locale";
 import {
   motion,
   AnimatePresence,
@@ -152,9 +153,9 @@ function FloatingBubbles() {
           100% { transform: translateY(-8vh) scale(1.12); opacity: 0; }
         }
         @keyframes aqWobble {
-          0%,100% { margin-left: 0; }
-          33%     { margin-left: 9px; }
-          66%     { margin-left: -9px; }
+          0%,100% { margin-inline-end: 0; }
+          33%     { margin-inline-end: 9px; }
+          66%     { margin-inline-end: -9px; }
         }
       `}</style>
       <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
@@ -749,7 +750,7 @@ export default function BeginnerGuide() {
         url="https://www.aquavoiq.com/beginner-guide"
         canonicalUrl="https://www.aquavoiq.com/beginner-guide"
       />
-    <div className="relative bg-card dark:bg-[#0B1E28] text-foreground dark:text-white min-h-screen w-full" dir="rtl">
+    <div className="relative bg-card dark:bg-[#0B1E28] text-foreground dark:text-white min-h-screen w-full" dir={documentDir()}>
       {/* Layers */}
       <AmbientBg idx={activeIdx} />
       <FloatingBubbles />

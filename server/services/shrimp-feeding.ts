@@ -26,7 +26,7 @@ const feeding = {
         source: sources.holidayFeeding,
         ar: "إذا السمچ بالغ وبصحة زينة وغيابك لليلة وحدة، غالباً ما تحتاج بلوك إجازة أو معلف. استمر بوقت الوجبة المعتاد قبل السفر وبعد الرجعة، ولا تضيف أكل زايد يبقى بالحوض للصبح. إذا عندك صغار جداً أو نوع إله مواعيد أكل خاصة، رتّب شخص ينطي كل وجبة بوقتها.",
         en: "For a single night away, most healthy adult fish do not need a holiday block or an automatic feeder. Keep the usual meal schedule before leaving and after returning. Avoid leaving extra food in the water. Arrange the normal feeds for fry or fish with special feeding needs.",
-        ckb: "بۆ تەنها یەک شەو، زۆربەی ماسییە پێگەیشتوو و تەندروستەکان پێویستیان بە بلۆکی گەشت یان ئامێری خۆکار نییە. پێش و دوای گەشت بە کاتی ئاسایی خواردن بدە؛ خواردنی زیاد لە ئاوەکەدا جێ مەهێڵە. بۆ بچووکەماسی یان جۆری خاوەن پێداویستی تایبەت کەسێک بۆ ژەمەکانی دابنێ.",
+        ckb: "بۆ تەنها یەک شەو، زۆربەی ماسییە پێگەیشتوو و تەندروستەکان پێویستیان بە بلۆکی گەشت یان ئامێری خۆکار نییە. پێش و دوای گەشت بە کاتی ئاسایی خواردن بدە؛ خواردنی زیاد لە ئاوەکەدا جێ مەهێڵە. بۆ بێچووە ماسی یان جۆری خاوەن پێداویستی تایبەت کەسێک بۆ ژەمەکانی دابنێ.",
     },
     sitter: {
         source: sources.holidayFeeding,

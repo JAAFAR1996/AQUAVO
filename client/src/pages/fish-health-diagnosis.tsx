@@ -140,7 +140,7 @@ const analysisSteps = [
 
 const diseaseCategories = [
   {
-    category: "طفيلية",
+    category: i18next.t("tools:fish-health-diagnosis.groupParasitic"),
     categoryEn: "Parasitic",
     icon: Bug,
     color: "from-red-500 to-orange-500",
@@ -152,7 +152,7 @@ const diseaseCategories = [
     ]
   },
   {
-    category: "بكتيرية",
+    category: i18next.t("tools:fish-health-diagnosis.groupBacterial"),
     categoryEn: "Bacterial",
     icon: Microscope,
     color: "from-purple-500 to-pink-500",
@@ -164,7 +164,7 @@ const diseaseCategories = [
     ]
   },
   {
-    category: "فطرية / فيروسية",
+    category: i18next.t("tools:fish-health-diagnosis.groupFungalViral"),
     categoryEn: "Fungal / Viral",
     icon: ShieldAlert,
     color: "from-teal-500 to-cyan-500",
@@ -176,7 +176,7 @@ const diseaseCategories = [
     ]
   },
   {
-    category: "بيئية / تغذوية",
+    category: i18next.t("tools:fish-health-diagnosis.groupEnvironmental"),
     categoryEn: "Environmental",
     icon: Droplets,
     color: "from-amber-500 to-yellow-500",
@@ -582,7 +582,7 @@ export default function FishHealthDiagnosis() {
                   </div>
 
                   {/* Tips */}
-                  <div className="mt-6 text-xs text-muted-foreground space-y-1 text-right w-full max-w-sm">
+                  <div className="mt-6 text-xs text-muted-foreground space-y-1 text-start w-full max-w-sm">
                     <p className="font-semibold mb-2">{t("fish-health-diagnosis.s56")}</p>
                     <p>{t("fish-health-diagnosis.s57")}</p>
                     <p>{t("fish-health-diagnosis.s58")}</p>
@@ -615,7 +615,7 @@ export default function FishHealthDiagnosis() {
                   </div>
 
                   {/* Context Gathering Form (Pre-prompting) */}
-                  <div className="bg-muted/30 p-4 rounded-lg border border-border/50 text-right space-y-3">
+                  <div className="bg-muted/30 p-4 rounded-lg border border-border/50 text-start space-y-3">
                     <p className="text-sm font-semibold mb-2">{t("fish-health-diagnosis.s62")}</p>
                     
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-2">
@@ -634,7 +634,7 @@ export default function FishHealthDiagnosis() {
                         <select 
                           value={userContextEating}
                           onChange={(e) => setUserContextEating(e.target.value)}
-                          className="w-full text-sm p-2 rounded-md border border-input bg-background text-right focus:outline-none focus:ring-1 focus:ring-primary"
+                          className="w-full text-sm p-2 rounded-md border border-input bg-background text-start focus:outline-none focus:ring-1 focus:ring-primary"
                         >
                           <option value="">{t("fish-health-diagnosis.s66")}</option>
                           <option value="تأكل بشهية ممتازة">{t("fish-health-diagnosis.s67")}</option>
@@ -659,7 +659,7 @@ export default function FishHealthDiagnosis() {
                   {/* Analysis Progress Steps */}
 
                    {/* Water Parameters (Expandable) */}
-                   <div className="bg-gradient-to-br from-cyan-900/30 to-blue-900/30 p-4 rounded-lg border border-cyan-500/20 text-right space-y-3">
+                   <div className="bg-gradient-to-br from-cyan-900/30 to-blue-900/30 p-4 rounded-lg border border-cyan-500/20 text-start space-y-3">
                      <button
                        type="button"
                        onClick={() => setShowWaterParams(!showWaterParams)}
@@ -1435,7 +1435,7 @@ export default function FishHealthDiagnosis() {
                       <button
                         key={fish.id}
                         disabled={savingToFish}
-                        className="w-full flex items-center gap-3 p-3 rounded-xl bg-muted dark:bg-slate-700/40 border border-border dark:border-slate-600/30 hover:border-cyan-500/40 hover:bg-slate-700/60 transition-all text-right"
+                        className="w-full flex items-center gap-3 p-3 rounded-xl bg-muted dark:bg-slate-700/40 border border-border dark:border-slate-600/30 hover:border-cyan-500/40 hover:bg-slate-700/60 transition-all text-start"
                         onClick={() => saveDiagnosisToFishRecord(fish.id)}
                       >
                         <div className="w-10 h-10 rounded-xl bg-cyan-500/20 flex items-center justify-center">
@@ -1573,7 +1573,7 @@ export default function FishHealthDiagnosis() {
                         <p className="text-sm text-purple-300 font-semibold">{t("fish-health-diagnosis.s147")} {thousandResult.totalSimulations?.toLocaleString() || "1,000"} {t("fish-health-diagnosis.s148")}</p>
                         <p className="text-xs text-muted-foreground dark:text-slate-400 mt-0.5">{thousandResult.patientProfile}</p>
                       </div>
-                      <div className="text-right">
+                      <div className="text-start">
                         <p className="text-xs text-muted-foreground dark:text-slate-400">{t("fish-health-diagnosis.s149")}</p>
                         <p className="text-sm font-bold text-amber-300">{thousandResult.recommendation?.urgency}</p>
                       </div>
@@ -1593,7 +1593,7 @@ export default function FishHealthDiagnosis() {
                                 <p className="text-[10px] text-muted-foreground dark:text-slate-400 italic">{t.nameEn}</p>
                               </div>
                             </div>
-                            <div className="text-right shrink-0">
+                            <div className="text-start shrink-0">
                               <p className={`text-lg font-black ${t.successRate >= 70 ? "text-emerald-400" : t.successRate >= 50 ? "text-amber-400" : "text-red-400"}`}>
                                 {t.successRate}%
                               </p>
@@ -1674,7 +1674,7 @@ export default function FishHealthDiagnosis() {
                       <CatIcon className="h-6 w-6 text-foreground dark:text-white" />
                     </div>
                     <CardTitle className="text-lg">{cat.category}</CardTitle>
-                    <CardDescription className="text-xs">{cat.categoryEn}</CardDescription>
+                    {!i18next.language?.startsWith("en") && <CardDescription className="text-xs">{cat.categoryEn}</CardDescription>}
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-2">

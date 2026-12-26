@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { documentDir } from "@/i18n/document-locale";
 import { MetaTags } from "@/components/seo/meta-tags";
 import { FishCard } from "@/components/fish/fish-card";
 import { FishDetailModal } from "@/components/fish/fish-detail-modal";
@@ -177,7 +178,7 @@ export default function FishEncyclopedia() {
                   placeholder={t("fish-encyclopedia.s14")}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pr-12 h-14 text-lg text-right"
+                  className="pr-12 h-14 text-lg text-start"
                 />
                 {searchQuery && (
                   <Button
@@ -201,11 +202,11 @@ export default function FishEncyclopedia() {
                 </div>
 
                 <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-                  <SelectTrigger className="w-[180px] text-right" dir="rtl">
+                  <SelectTrigger className="w-[180px] text-start" dir={documentDir()}>
                     <SelectValue placeholder={t("fish-encyclopedia.s16")} />
                   </SelectTrigger>
-                  <SelectContent dir="rtl">
-                    <SelectItem value="all" className="text-right">{t("fish-encyclopedia.s17")}</SelectItem>
+                  <SelectContent dir={documentDir()}>
+                    <SelectItem value="all" className="text-start">{t("fish-encyclopedia.s17")}</SelectItem>
                     <SelectItem value="community">{t("fish-encyclopedia.s18")}</SelectItem>
                     <SelectItem value="cichlid">{t("fish-encyclopedia.s19")}</SelectItem>
                     <SelectItem value="catfish">{t("fish-encyclopedia.s20")}</SelectItem>
@@ -219,11 +220,11 @@ export default function FishEncyclopedia() {
                 </Select>
 
                 <Select value={selectedCareLevel} onValueChange={setSelectedCareLevel}>
-                  <SelectTrigger className="w-[180px] text-right" dir="rtl">
+                  <SelectTrigger className="w-[180px] text-start" dir={documentDir()}>
                     <SelectValue placeholder={t("fish-encyclopedia.s27")} />
                   </SelectTrigger>
-                  <SelectContent dir="rtl">
-                    <SelectItem value="all" className="text-right">{t("fish-encyclopedia.s28")}</SelectItem>
+                  <SelectContent dir={documentDir()}>
+                    <SelectItem value="all" className="text-start">{t("fish-encyclopedia.s28")}</SelectItem>
                     <SelectItem value="beginner">{t("fish-encyclopedia.s29")}</SelectItem>
                     <SelectItem value="intermediate">{t("fish-encyclopedia.s30")}</SelectItem>
                     <SelectItem value="advanced">{t("fish-encyclopedia.s31")}</SelectItem>
@@ -231,11 +232,11 @@ export default function FishEncyclopedia() {
                 </Select>
 
                 <Select value={selectedTemperament} onValueChange={setSelectedTemperament}>
-                  <SelectTrigger className="w-[180px] text-right" dir="rtl">
+                  <SelectTrigger className="w-[180px] text-start" dir={documentDir()}>
                     <SelectValue placeholder={t("fish-encyclopedia.s32")} />
                   </SelectTrigger>
-                  <SelectContent dir="rtl">
-                    <SelectItem value="all" className="text-right">{t("fish-encyclopedia.s33")}</SelectItem>
+                  <SelectContent dir={documentDir()}>
+                    <SelectItem value="all" className="text-start">{t("fish-encyclopedia.s33")}</SelectItem>
                     <SelectItem value="peaceful">{t("fish-encyclopedia.s34")}</SelectItem>
                     <SelectItem value="semi-aggressive">{t("fish-encyclopedia.s35")}</SelectItem>
                     <SelectItem value="aggressive">{t("fish-encyclopedia.s36")}</SelectItem>
@@ -243,11 +244,11 @@ export default function FishEncyclopedia() {
                 </Select>
 
                 <Select value={selectedTankSize} onValueChange={setSelectedTankSize}>
-                  <SelectTrigger className="w-[180px] text-right" dir="rtl">
+                  <SelectTrigger className="w-[180px] text-start" dir={documentDir()}>
                     <SelectValue placeholder={t("fish-encyclopedia.s37")} />
                   </SelectTrigger>
-                  <SelectContent dir="rtl">
-                    <SelectItem value="all" className="text-right">{t("fish-encyclopedia.s38")}</SelectItem>
+                  <SelectContent dir={documentDir()}>
+                    <SelectItem value="all" className="text-start">{t("fish-encyclopedia.s38")}</SelectItem>
                     <SelectItem value="40">{t("fish-encyclopedia.s39")}</SelectItem>
                     <SelectItem value="80">{t("fish-encyclopedia.s40")}</SelectItem>
                     <SelectItem value="150">{t("fish-encyclopedia.s41")}</SelectItem>
@@ -271,11 +272,11 @@ export default function FishEncyclopedia() {
               <div className="flex items-center gap-2">
                 <span className="text-sm text-muted-foreground">{t("fish-encyclopedia.s44")}</span>
                 <Select value={sortBy} onValueChange={setSortBy}>
-                  <SelectTrigger className="w-[180px] text-right" dir="rtl">
+                  <SelectTrigger className="w-[180px] text-start" dir={documentDir()}>
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent dir="rtl">
-                    <SelectItem value="name" className="text-right">{t("fish-encyclopedia.s45")}</SelectItem>
+                  <SelectContent dir={documentDir()}>
+                    <SelectItem value="name" className="text-start">{t("fish-encyclopedia.s45")}</SelectItem>
                     <SelectItem value="size">{t("fish-encyclopedia.s46")}</SelectItem>
                     <SelectItem value="care-easy">{t("fish-encyclopedia.s47")}</SelectItem>
                     <SelectItem value="care-hard">{t("fish-encyclopedia.s48")}</SelectItem>

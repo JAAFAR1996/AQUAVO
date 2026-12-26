@@ -129,7 +129,7 @@ export function QuickViewModal({ product, isOpen, onClose }: QuickViewModalProps
                     </div>
 
                     {/* Product Info Section */}
-                    <div className="p-6 flex flex-col text-right">
+                    <div className="p-6 flex flex-col text-start">
                         {/* Brand */}
                         <p className="text-sm text-primary/75 font-semibold uppercase tracking-[0.06em] mb-1">{productDisplay.brand ? <bdi dir="ltr">{productDisplay.brand}</bdi> : "\u00a0"}</p>
 

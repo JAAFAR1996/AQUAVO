@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { documentDir } from "@/i18n/document-locale";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -274,7 +275,7 @@ export default function PartnersPage() {
   const progress = ((step + 1) / STEP_TITLES.length) * 100;
 
   return (
-    <div className="flex-1 flex flex-col bg-background" dir="rtl">
+    <div className="flex-1 flex flex-col bg-background" dir={documentDir()}>
       <MetaTags
         title={t("partners.s25")}
         description={t("partners.s26")}

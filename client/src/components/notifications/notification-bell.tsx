@@ -4,6 +4,7 @@
  */
 
 import { useCallback, useState } from "react";
+import { documentDir } from "@/i18n/document-locale";
 import { useLocation } from "wouter";
 import {
   Bell,
@@ -255,7 +256,7 @@ export function NotificationBell() {
             )}
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-[340px] p-0" align="end" dir="rtl">
+        <PopoverContent className="w-[340px] p-0" align="end" dir={documentDir()}>
           {/* Header */}
           <div className="flex items-center justify-between p-3 border-b">
             <h3 className="font-semibold text-sm flex items-center gap-2">
@@ -300,7 +301,7 @@ export function NotificationBell() {
                     key={notif.id}
                     onClick={() => handleClickNotification(notif)}
                     className={cn(
-                      "w-full text-right flex gap-3 p-3 transition-colors border-b last:border-0",
+                      "w-full text-start flex gap-3 p-3 transition-colors border-b last:border-0",
                       "hover:bg-muted/50 cursor-pointer",
                       isUnread && "bg-primary/5"
                     )}
@@ -341,7 +342,7 @@ export function NotificationBell() {
 
       {/* Message Modal — shown for notifications with no destination URL */}
       <Dialog open={!!modalNotif} onOpenChange={() => setModalNotif(null)}>
-        <DialogContent dir="rtl" className="max-w-sm">
+        <DialogContent dir={documentDir()} className="max-w-sm">
           <DialogHeader>
             <DialogTitle className="text-base">{modalNotif?.title}</DialogTitle>
           </DialogHeader>

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { documentDir } from "@/i18n/document-locale";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -81,64 +82,64 @@ export function MaintenanceCalculator() {
     return (
         <Card>
             <CardHeader>
-                <CardTitle className="flex items-center justify-end gap-2 text-right">
+                <CardTitle className="flex items-center justify-end gap-2 text-start">
                     {t("maintenance-calculator.s20")}
                     <Calendar className="h-6 w-6 text-primary" />
                 </CardTitle>
-                <CardDescription className="text-right">
+                <CardDescription className="text-start">
                     {t("maintenance-calculator.s21")}
                 </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-6 text-right">
+            <CardContent className="space-y-6 text-start">
                 <div className="grid md:grid-cols-2 gap-6">
                     <div className="space-y-2">
-                        <Label className="block text-right">{t("maintenance-calculator.s22")}</Label>
+                        <Label className="block text-start">{t("maintenance-calculator.s22")}</Label>
                         <Input
                             type="number"
                             placeholder={t("maintenance-calculator.s23")}
                             value={tankSize}
                             onChange={(e) => setTankSize(e.target.value)}
-                            className="text-right"
+                            className="text-start"
                         />
                     </div>
                     <div className="space-y-2">
-                        <Label className="block text-right">{t("maintenance-calculator.s24")}</Label>
+                        <Label className="block text-start">{t("maintenance-calculator.s24")}</Label>
                         <Input
                             type="number"
                             placeholder={t("maintenance-calculator.s25")}
                             value={fishCount}
                             onChange={(e) => setFishCount(e.target.value)}
-                            className="text-right"
+                            className="text-start"
                         />
                     </div>
                 </div>
 
                 <div className="grid md:grid-cols-2 gap-6">
                     <div className="space-y-2">
-                        <Label className="block text-right">{t("maintenance-calculator.s26")}</Label>
+                        <Label className="block text-start">{t("maintenance-calculator.s26")}</Label>
                         <Select value={plantDensity} onValueChange={setPlantDensity}>
-                            <SelectTrigger className="text-right" dir="rtl">
+                            <SelectTrigger className="text-start" dir={documentDir()}>
                                 <SelectValue />
                             </SelectTrigger>
-                            <SelectContent dir="rtl">
-                                <SelectItem value="none" className="text-right">{t("maintenance-calculator.s27")}</SelectItem>
-                                <SelectItem value="light" className="text-right">{t("maintenance-calculator.s28")}</SelectItem>
-                                <SelectItem value="medium" className="text-right">{t("maintenance-calculator.s29")}</SelectItem>
-                                <SelectItem value="heavy" className="text-right">{t("maintenance-calculator.s30")}</SelectItem>
+                            <SelectContent dir={documentDir()}>
+                                <SelectItem value="none" className="text-start">{t("maintenance-calculator.s27")}</SelectItem>
+                                <SelectItem value="light" className="text-start">{t("maintenance-calculator.s28")}</SelectItem>
+                                <SelectItem value="medium" className="text-start">{t("maintenance-calculator.s29")}</SelectItem>
+                                <SelectItem value="heavy" className="text-start">{t("maintenance-calculator.s30")}</SelectItem>
                             </SelectContent>
                         </Select>
                     </div>
                     <div className="space-y-2">
-                        <Label className="block text-right">{t("maintenance-calculator.s31")}</Label>
+                        <Label className="block text-start">{t("maintenance-calculator.s31")}</Label>
                         <Select value={filterType} onValueChange={setFilterType}>
-                            <SelectTrigger className="text-right" dir="rtl">
+                            <SelectTrigger className="text-start" dir={documentDir()}>
                                 <SelectValue />
                             </SelectTrigger>
-                            <SelectContent dir="rtl">
-                                <SelectItem value="sponge" className="text-right">{t("maintenance-calculator.s32")}</SelectItem>
-                                <SelectItem value="hob" className="text-right">{t("maintenance-calculator.s33")}</SelectItem>
-                                <SelectItem value="canister" className="text-right">{t("maintenance-calculator.s34")}</SelectItem>
-                                <SelectItem value="internal" className="text-right">{t("maintenance-calculator.s35")}</SelectItem>
+                            <SelectContent dir={documentDir()}>
+                                <SelectItem value="sponge" className="text-start">{t("maintenance-calculator.s32")}</SelectItem>
+                                <SelectItem value="hob" className="text-start">{t("maintenance-calculator.s33")}</SelectItem>
+                                <SelectItem value="canister" className="text-start">{t("maintenance-calculator.s34")}</SelectItem>
+                                <SelectItem value="internal" className="text-start">{t("maintenance-calculator.s35")}</SelectItem>
                             </SelectContent>
                         </Select>
                     </div>
@@ -159,7 +160,7 @@ export function MaintenanceCalculator() {
                             placeholder={t("maintenance-calculator.s38")}
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
-                            className="text-right"
+                            className="text-start"
                             disabled
                         />
                     </div>
@@ -225,7 +226,7 @@ export function MaintenanceCalculator() {
 
                         <Alert className="bg-accent/10 border-accent/20">
                             <Info className="h-4 w-4 text-accent" />
-                            <AlertDescription className="text-sm text-foreground text-right">
+                            <AlertDescription className="text-sm text-foreground text-start">
                                 <strong>{t("maintenance-calculator.s44")}</strong> {t("maintenance-calculator.s45")}
                             </AlertDescription>
                         </Alert>

@@ -110,7 +110,7 @@ const ChatMarkdown = memo(function ChatMarkdown({ text }: { text: string }) {
             if (isNumbered) {
                 return (
                     <div key={i} className="flex gap-2 items-start my-0.5">
-                        <span className="text-primary font-bold flex-shrink-0 min-w-[1.2rem] text-right">{numberedMatch![1]}.</span>
+                        <span className="text-primary font-bold flex-shrink-0 min-w-[1.2rem] text-start">{numberedMatch![1]}.</span>
                         <span>{processed}</span>
                     </div>
                 );

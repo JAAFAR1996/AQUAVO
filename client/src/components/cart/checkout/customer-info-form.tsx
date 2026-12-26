@@ -1,4 +1,5 @@
 import { Input } from "@/components/ui/input";
+import { documentDir } from "@/i18n/document-locale";
 import { Label } from "@/components/ui/label";
 import { User, Phone, MapPin, AlertCircle, Search, ChevronDown } from "lucide-react";
 import { CustomerInfo, GOVERNORATES } from "./types";
@@ -432,7 +433,7 @@ export function CustomerInfoForm({ customerInfo, setCustomerInfo, errors, isGues
                             }
                         }}
                         className={cn(
-                            "w-full min-h-11 flex items-center justify-between px-4 py-2 rounded-md border text-base text-right",
+                            "w-full min-h-11 flex items-center justify-between px-4 py-2 rounded-md border text-base text-start",
                             "bg-background hover:bg-accent/30 transition-colors cursor-pointer",
                             errors.governorate ? "border-red-500" : "border-input",
                             !customerInfo.governorate && "text-muted-foreground"
@@ -463,8 +464,8 @@ export function CustomerInfoForm({ customerInfo, setCustomerInfo, errors, isGues
                                     value={govSearch}
                                     onChange={(e) => setGovSearch(e.target.value)}
                                     onKeyDown={handleSearchKeyDown}
-                                    className="min-w-0 flex-1 px-2 py-3 text-base bg-transparent outline-none text-right"
-                                    dir="rtl"
+                                    className="min-w-0 flex-1 px-2 py-3 text-base bg-transparent outline-none text-start"
+                                    dir={documentDir()}
                                 />
                             </div>
                             {/* Options list */}
@@ -481,7 +482,7 @@ export function CustomerInfoForm({ customerInfo, setCustomerInfo, errors, isGues
                                         onClick={() => selectGov(gov.value)}
                                         onMouseEnter={() => setActiveIndex(idx)}
                                         className={cn(
-                                            "flex min-h-11 items-center px-4 text-base cursor-pointer text-right hover:bg-accent hover:text-accent-foreground transition-colors",
+                                            "flex min-h-11 items-center px-4 text-base cursor-pointer text-start hover:bg-accent hover:text-accent-foreground transition-colors",
                                             idx === activeIndex && "bg-accent text-accent-foreground",
                                             customerInfo.governorate === gov.value && "bg-primary/10 text-primary font-medium"
                                         )}

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { documentDir } from "@/i18n/document-locale";
 import { ArrowLeft, CalendarDays, ExternalLink, FileCheck2, Maximize2, Minus, Plus, RotateCcw, ShieldCheck } from "lucide-react";
 import { Link, useParams } from "wouter";
 
@@ -25,7 +26,7 @@ function CertificateViewer({ open, onOpenChange }: { open: boolean; onOpenChange
   return (
     <Dialog open={open} onOpenChange={updateOpen}>
       <DialogContent className="flex h-[92vh] w-[96vw] max-w-6xl flex-col gap-0 overflow-hidden border-border bg-background p-0">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3 pr-12" dir="rtl">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3 pr-12" dir={documentDir()}>
           <DialogTitle className="text-base font-bold sm:text-lg">{t("verify-certificate.s2")}</DialogTitle>
           <DialogDescription className="sr-only">{t("verify-certificate.s3")}</DialogDescription>
           <div className="flex items-center gap-2">
@@ -78,7 +79,7 @@ export default function VerifyCertificate() {
 
   if (!isYeeDocument) {
     return (
-      <div className="flex-1 bg-background text-foreground" dir="rtl">
+      <div className="flex-1 bg-background text-foreground" dir={documentDir()}>
         <main id="main-content" className="mx-auto max-w-3xl px-4 pb-20 pt-32 text-center">
           <h1 className="text-3xl font-bold">{t("verify-certificate.s7")}</h1>
           <p className="mt-4 text-muted-foreground">{t("verify-certificate.s8")}</p>
@@ -92,7 +93,7 @@ export default function VerifyCertificate() {
   }
 
   return (
-    <div className="flex-1 bg-background text-foreground" dir="rtl">
+    <div className="flex-1 bg-background text-foreground" dir={documentDir()}>
       <MetaTags
         title={t("verify-certificate.s10")}
         description={t("verify-certificate.s11")}

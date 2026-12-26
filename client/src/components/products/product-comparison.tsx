@@ -563,7 +563,7 @@ export function ProductComparisonTable({
                         <TableRow>
                             <TableCell className="font-medium align-top">{tr("product-comparison.s34")}</TableCell>
                             {products.map((product) => (
-                                <TableCell key={product.id} className="text-sm text-muted-foreground align-top text-right">
+                                <TableCell key={product.id} className="text-sm text-muted-foreground align-top text-start">
                                     {product.description
                                         ? <span className="line-clamp-4">{product.description}</span>
                                         : "-"}

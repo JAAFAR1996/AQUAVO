@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { documentDir } from "@/i18n/document-locale";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -66,27 +67,27 @@ export function SaltCalculator() {
     return (
         <Card>
             <CardHeader>
-                <CardTitle className="flex items-center justify-end gap-2 text-right">
+                <CardTitle className="flex items-center justify-end gap-2 text-start">
                     {t("salt-calculator.s6")}
                     <Waves className="h-6 w-6 text-primary" />
                 </CardTitle>
-                <CardDescription className="text-right">{t("salt-calculator.s7")}</CardDescription>
+                <CardDescription className="text-start">{t("salt-calculator.s7")}</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-6 text-right">
+            <CardContent className="space-y-6 text-start">
                 <div className="space-y-2">
-                    <Label className="block text-right">{t("salt-calculator.s8")}</Label>
+                    <Label className="block text-start">{t("salt-calculator.s8")}</Label>
                     <Select value={tankType} onValueChange={setTankType}>
-                        <SelectTrigger className="text-right" dir="rtl">
+                        <SelectTrigger className="text-start" dir={documentDir()}>
                             <SelectValue />
                         </SelectTrigger>
-                        <SelectContent dir="rtl">
-                            <SelectItem value="reef" className="text-right">
+                        <SelectContent dir={documentDir()}>
+                            <SelectItem value="reef" className="text-start">
                                 {t("salt-calculator.s9")} {getSalinityRange("reef")}
                             </SelectItem>
-                            <SelectItem value="fowlr" className="text-right">
+                            <SelectItem value="fowlr" className="text-start">
                                 {t("salt-calculator.s10")} {getSalinityRange("fowlr")}
                             </SelectItem>
-                            <SelectItem value="brackish" className="text-right">
+                            <SelectItem value="brackish" className="text-start">
                                 {t("salt-calculator.s11")} {getSalinityRange("brackish")}
                             </SelectItem>
                         </SelectContent>
@@ -95,42 +96,42 @@ export function SaltCalculator() {
 
                 <div className="grid md:grid-cols-3 gap-4">
                     <div className="space-y-2">
-                        <Label className="block text-right">{t("salt-calculator.s12")}</Label>
+                        <Label className="block text-start">{t("salt-calculator.s12")}</Label>
                         <Input
                             type="number"
                             placeholder="200"
                             value={volume}
                             onChange={(e) => setVolume(e.target.value)}
-                            className="text-right"
+                            className="text-start"
                         />
                     </div>
                     <div className="space-y-2">
-                        <Label className="block text-right">{t("salt-calculator.s13")}</Label>
+                        <Label className="block text-start">{t("salt-calculator.s13")}</Label>
                         <Input
                             type="number"
                             placeholder="30"
                             step="0.5"
                             value={currentSalinity}
                             onChange={(e) => setCurrentSalinity(e.target.value)}
-                            className="text-right"
+                            className="text-start"
                         />
                     </div>
                     <div className="space-y-2">
-                        <Label className="block text-right">{t("salt-calculator.s14")}</Label>
+                        <Label className="block text-start">{t("salt-calculator.s14")}</Label>
                         <Input
                             type="number"
                             placeholder="35"
                             step="0.5"
                             value={targetSalinity}
                             onChange={(e) => setTargetSalinity(e.target.value)}
-                            className="text-right"
+                            className="text-start"
                         />
                     </div>
                 </div>
 
                 <Alert className="bg-accent/10 border-accent/20">
                     <Info className="h-4 w-4 text-accent" />
-                    <AlertDescription className="text-sm text-foreground text-right">
+                    <AlertDescription className="text-sm text-foreground text-start">
                         <strong>{t("salt-calculator.s15")}</strong> {t("salt-calculator.s16")}
                         <div className="mt-1">
                             {t("salt-calculator.s17")} <span dir="ltr" className="inline-block font-mono font-bold mx-1">1.025 sg = 35 ppt</span> {t("salt-calculator.s18")}
@@ -162,9 +163,9 @@ export function SaltCalculator() {
                             </AlertDescription>
                         </Alert>
 
-                        <div className="p-4 bg-muted/50 rounded-lg space-y-2 text-sm text-right">
-                            <h4 className="font-semibold text-right">{t("salt-calculator.s24")}</h4>
-                            <ul className="list-disc list-inside space-y-1 text-muted-foreground text-right">
+                        <div className="p-4 bg-muted/50 rounded-lg space-y-2 text-sm text-start">
+                            <h4 className="font-semibold text-start">{t("salt-calculator.s24")}</h4>
+                            <ul className="list-disc list-inside space-y-1 text-muted-foreground text-start">
                                 <li>{t("salt-calculator.s25")}</li>
                                 <li>{t("salt-calculator.s26")}</li>
                                 <li>{t("salt-calculator.s27")}</li>

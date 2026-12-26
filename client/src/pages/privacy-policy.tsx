@@ -1,4 +1,5 @@
 import { BarChart3, Database, Mail, MessageCircle, PackageCheck, ShieldCheck } from "lucide-react";
+import { documentDir } from "@/i18n/document-locale";
 
 import { MetaTags } from "@/components/seo/meta-tags";
 import { WHATSAPP_URL } from "@/lib/constants/shipping";
@@ -32,7 +33,7 @@ const sections = [
 export default function PrivacyPolicy() {
   const { t } = useTranslation("pages");
   return (
-    <div className="flex-1 bg-background text-foreground" dir="rtl" data-testid="privacy-policy-page">
+    <div className="flex-1 bg-background text-foreground" dir={documentDir()} data-testid="privacy-policy-page">
       <MetaTags title={t("privacy-policy.s9")} description={t("privacy-policy.s10")} />
       <main id="main-content" className="mx-auto max-w-5xl px-4 pb-20 pt-28 sm:px-6 sm:pt-32">
         <header className="max-w-3xl">

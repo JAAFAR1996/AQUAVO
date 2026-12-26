@@ -235,7 +235,7 @@ export function WaterParametersCalculator() {
                     {t("water-parameters-calculator.s37")}
                     <Beaker className="w-6 h-6 text-primary" />
                 </CardTitle>
-                <CardDescription className="text-right">
+                <CardDescription className="text-start">
                     {t("water-parameters-calculator.s38")}
                 </CardDescription>
             </CardHeader>
@@ -255,7 +255,7 @@ export function WaterParametersCalculator() {
                     {params.map(param => {
                         const range = (ranges as Record<string, typeof FRESHWATER_RANGES.ph>)[param.key];
                         return (
-                            <div key={param.key} className="space-y-2 text-right">
+                            <div key={param.key} className="space-y-2 text-start">
                                 <Label className="flex items-center justify-end gap-2">
                                     {param.nameAr}
                                     {param.icon}
@@ -266,7 +266,7 @@ export function WaterParametersCalculator() {
                                     placeholder={`${range?.min} - ${range?.max}`}
                                     value={values[param.key] || ""}
                                     onChange={(e) => updateValue(param.key, e.target.value)}
-                                    className="text-right"
+                                    className="text-start"
                                 />
                                 <p className="text-xs text-muted-foreground">
                                     {t("water-parameters-calculator.s41")} {range?.min} - {range?.max} {range?.unit}
@@ -326,11 +326,11 @@ export function WaterParametersCalculator() {
                                                 </div>
                                                 <span className="font-bold">{param?.nameAr}</span>
                                             </div>
-                                            <p className="text-sm text-right mb-2">{result.message}</p>
+                                            <p className="text-sm text-start mb-2">{result.message}</p>
                                             {result.recommendation && (
                                                 <Alert className="mt-2">
                                                     <Info className="h-4 w-4" />
-                                                    <AlertDescription className="text-right text-xs">
+                                                    <AlertDescription className="text-start text-xs">
                                                         {result.recommendation}
                                                     </AlertDescription>
                                                 </Alert>
@@ -347,7 +347,7 @@ export function WaterParametersCalculator() {
                 {results.length === 0 && (
                     <Alert className="bg-primary/5 border-primary/20">
                         <Info className="h-4 w-4 text-primary" />
-                        <AlertDescription className="text-right">
+                        <AlertDescription className="text-start">
                             <strong>{t("water-parameters-calculator.s47")}</strong> {t("water-parameters-calculator.s48")}
                         </AlertDescription>
                     </Alert>
