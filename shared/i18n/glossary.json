@@ -227,7 +227,26 @@
         "حصى"
       ],
       "en": "gravel",
-      "ckb": "بەردەلانک"
+      "ckb": "چەو",
+      "avoid": [
+        "بەردەلانک"
+      ],
+      "source": "https://ckb.wikipedia.org/wiki/%DA%86%DB%95%D9%88"
+    },
+    {
+      "id": "snail",
+      "ar": [
+        "حلزون",
+        "قوقع",
+        "القواقع"
+      ],
+      "en": "snail",
+      "ckb": "شەیتانۆکە",
+      "avoid": [
+        "لوولپێچ",
+        "حلزون"
+      ],
+      "source": "https://ckb.wikipedia.org/wiki/%DA%A9%DB%95%D8%B3%D9%BE%DA%A9"
     },
     {
       "id": "driftwood",
@@ -568,7 +587,7 @@
         "طعام غاطس"
       ],
       "en": "sinking food",
-      "ckb": "خۆراکی نقووم"
+      "ckb": "خۆراکی نوقم"
     },
     {
       "id": "floating-food",

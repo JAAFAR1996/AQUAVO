@@ -25,8 +25,8 @@ const BUNDLE_COPY: Record<string, Record<StorefrontLocale, BundleCopy>> = {
       installationNote: "Keep the pump dry and above the waterline. A pump below the waterline needs a separate check valve. Cycle the aquarium before adding fish.",
     },
     ckb: {
-      name: "حەوزی چوارگۆشەی ٣٥ سم لەگەڵ فلتەری ئەسفەنجی",
-      description: "حەوزی شووشەیی ٣٥×٣٥×٣٥ سم، فلتەرێکی ئەسفەنجی بچووک، پەمپی هەوای SUNSUN بە دوو دەرچە و ٤ مەتر بۆریی هەوای ڕەش.",
+      name: "حەوزی چوارگۆشەی ٣٥ سم لەگەڵ فلتەری ئیسفەنجی",
+      description: "حەوزی شووشەیی ٣٥×٣٥×٣٥ سم، فلتەرێکی ئیسفەنجی بچووک، پەمپی هەوای SUNSUN بە دوو دەرچە و ٤ مەتر بۆریی هەوای ڕەش.",
       scope: "پێش دانانی خۆڵ و دیکۆر نزیکەی ٤٣ لیترە. گەرمکەرەوە، ڕووناکی و چارەسەری ئاو بە جیا دەفرۆشرێن.",
       fitNote: "جۆر و ژمارەی ماسییەکانمان بۆ بنێرە بۆ ئەوەی گونجاوی فلتەرەکە بپشکنین.",
       installationNote: "پەمپەکە لە شوێنێکی وشک لە سەرووی ڕووی ئاو دابنێ. ئەگەر لە خوارەوە بێت پێویستی بە ڤاڵڤی ڕێگری لە گەڕانەوەی ئاو هەیە. پێش زیادکردنی ماسی سووڕی حەوزەکە تەواو بکە.",
@@ -66,7 +66,7 @@ const BUNDLE_COPY: Record<string, Record<StorefrontLocale, BundleCopy>> = {
     },
     ckb: {
       name: "پاکێجی دەستپێکی بێتا",
-      description: "خواردنی بێتا، فلتەری ئەسفەنجی، پەمپ و بۆری هەوا، چارەسەری ئاو و پێوەری گەرمی بۆ حەوزێک کە پێشتر هەتە.",
+      description: "خواردنی بێتا، فلتەری ئیسفەنجی، پەمپ و بۆری هەوا، چارەسەری ئاو و پێوەری گەرمی بۆ حەوزێک کە پێشتر هەتە.",
       scope: "کەرەستەی چاودێری؛ حەوز و گەرمکەرەوە لە پاکێجەکەدا نین.",
       fitNote: "بۆ هەڵبژاردنی فلتەر و پەمپ یارمەتیت دەوێت؟ قەبارەی حەوز و ژمارەی ماسییەکانمان بۆ بنێرە تا پێکەوە دڵنیا بینەوە.",
       installationNote: "ئەگەر پەمپەکە لە خوار ئاستی ئاوە، پێویستی بە ڤاڵڤی ڕێگری لە گەڕانەوەی ئاو هەیە؛ لە پاکێجەکەدا نییە.",
@@ -89,7 +89,7 @@ const BUNDLE_COPY: Record<string, Record<StorefrontLocale, BundleCopy>> = {
     },
     ckb: {
       name: "پاکێجی دەستپێکی گوپی",
-      description: "خواردنی گوپی، فلتەری ئەسفەنجی، پەمپ و بۆری هەوا، چارەسەری ئاو و پێوەری گەرمی بۆ حەوزێک کە پێشتر هەتە.",
+      description: "خواردنی گوپی، فلتەری ئیسفەنجی، پەمپ و بۆری هەوا، چارەسەری ئاو و پێوەری گەرمی بۆ حەوزێک کە پێشتر هەتە.",
       scope: "کەرەستەی چاودێری؛ حەوز و گەرمکەرەوە لە پاکێجەکەدا نین.",
       fitNote: "قەبارەی حەوز و ژمارەی ماسی گرنگن بۆ هەڵبژاردنی فلتەر و پەمپ. پێش داواکردن یارمەتیت دەدەین لە هەڵبژاردنەکەت دڵنیا بیتەوە.",
       installationNote: "ئەگەر پەمپەکە لە خوار ئاستی ئاوە، پێویستی بە ڤاڵڤی ڕێگری لە گەڕانەوەی ئاو هەیە؛ لە پاکێجەکەدا نییە.",
@@ -180,9 +180,9 @@ const BUNDLE_COPY: Record<string, Record<StorefrontLocale, BundleCopy>> = {
 const ITEM_PURPOSES: Record<string, Record<StorefrontLocale, string>> = {
   "yee-c1-1124-1": { ar: "طعام للفايتر؛ اتبع تعليمات التغذية على العبوة.", en: "Food for bettas; follow the feeding instructions on the pack.", ckb: "خواردن بۆ بێتا؛ ڕێنمایی خواردندان لەسەر پاکەتەکە پەیڕەو بکە." },
   "yee-c1-1113-2": { ar: "طعام للجوبي؛ اتبع تعليمات التغذية على العبوة.", en: "Food for guppies; follow the feeding instructions on the pack.", ckb: "خواردن بۆ گوپی؛ ڕێنمایی خواردندان لەسەر پاکەتەکە پەیڕەو بکە." },
-  "general-sponge-filter-xy180": { ar: "يحجز الأوساخ بالإسفنج ويحتاج مضخة هواء حتى يشتغل.", en: "Traps debris in its sponge and needs an air pump to operate.", ckb: "خاشاک لە ئەسفەنجەکەدا ڕادەگرێت و بۆ کارکردن پێویستی بە پەمپی هەوا هەیە." },
-  "sunsun-air-pump": { ar: "تدفع الهواء للفلتر الإسفنجي عن طريق الصوندة.", en: "Supplies air to the sponge filter through the tubing.", ckb: "لە ڕێگەی بۆرییەکەوە هەوا بۆ فلتەری ئەسفەنجی دەنێرێت." },
-  "houyi-oxygenation-tube": { ar: "صوندة تربط مضخة الهواء بالفلتر الإسفنجي.", en: "Tubing that connects the air pump to the sponge filter.", ckb: "بۆری بۆ بەستنەوەی پەمپی هەوا بە فلتەری ئەسفەنجی." },
+  "general-sponge-filter-xy180": { ar: "يحجز الأوساخ بالإسفنج ويحتاج مضخة هواء حتى يشتغل.", en: "Traps debris in its sponge and needs an air pump to operate.", ckb: "خاشاک لە ئیسفەنجەکەدا ڕادەگرێت و بۆ کارکردن پێویستی بە پەمپی هەوا هەیە." },
+  "sunsun-air-pump": { ar: "تدفع الهواء للفلتر الإسفنجي عن طريق الصوندة.", en: "Supplies air to the sponge filter through the tubing.", ckb: "لە ڕێگەی بۆرییەکەوە هەوا بۆ فلتەری ئیسفەنجی دەنێرێت." },
+  "houyi-oxygenation-tube": { ar: "صوندة تربط مضخة الهواء بالفلتر الإسفنجي.", en: "Tubing that connects the air pump to the sponge filter.", ckb: "بۆری بۆ بەستنەوەی پەمپی هەوا بە فلتەری ئیسفەنجی." },
   "yee-02924": { ar: "لمعالجة مي الحنفية حسب الجرعة المكتوبة على العبوة.", en: "Conditions tap water at the dosage stated on its label.", ckb: "بۆ چارەسەرکردنی ئاوی بۆری بەپێی بڕی نووسراو لەسەر پاکەتەکە." },
   "houyi-suction-thermometer": { ar: "حتى تتابع حرارة المي داخل الحوض.", en: "Lets you monitor the water temperature in your aquarium.", ckb: "بۆ چاودێریکردنی پلەی گەرمی ئاوی ناو حەوز." },
   "houyi-led-light": { ar: "شاشة رقمية حتى تتابع قراءة مستشعر الحرارة داخل المي.", en: "A digital display for monitoring the temperature probe in the water.", ckb: "شاشەی ژمارەیی بۆ چاودێریکردنی خوێندنەوەی هەستەوەری گەرمی ناو ئاو." },

@@ -14,7 +14,7 @@ const fit = {
         sources: [sources.intakeGuard, sources.intakeSleeve],
         ar: "إسفنجة سحب مناسبة تگدر تحمي المواليد إذا فتحاتها تناسب حجمهم وتثبت على المدخل كله بدون فراغات. حتى الشبك الأنعم يحتاج متابعة، والسعر وحده ما يحسم. راقب تدفق مخرج الفلتر وقارنه بجريانه المعتاد؛ إذا ضعف أو شفت وسخ على الواقي، نظفه. اعصر الإسفنجة بلطف بمي مسحوب من الحوض ورجّعها إذا بعدها سليمة.",
         en: "A securely fitted intake sponge can protect shrimplets when the pores suit their size and there are no gaps. Fine mesh also collects debris. Compare the outlet flow with normal, inspect the guard, and clean it when flow drops or debris collects. Gently squeeze an intact sponge in removed aquarium water.",
-        ckb: "ئیسفەنج دەکرێت بچووکەڕۆبیان بپارێزێت ئەگەر کونەکان لەگەڵ قەبارەیان بگونجێن و بێ کەلێن گیرابێت. تۆڕی وردیش خاشاک کۆدەکاتەوە. جۆگەی دەرچوون لەگەڵ جۆگەی ئاسایی بەراورد بکە. کە لاواز بوو یان پیس بوو، پارێزەرەکە پاک بکە و ئیسفەنجەکە بە نەرمی لە ئاوی وەرگیراو لە حەوزەکە بفشێرە.",
+        ckb: "ئیسفەنج دەکرێت بێچووی مەیگوو بپارێزێت ئەگەر کونەکان لەگەڵ قەبارەیان بگونجێن و بێ کەلێن گیرابێت. تۆڕی وردیش خاشاک کۆدەکاتەوە. جۆگەی دەرچوون لەگەڵ جۆگەی ئاسایی بەراورد بکە. کە لاواز بوو یان پیس بوو، پارێزەرەکە پاک بکە و ئیسفەنجەکە بە نەرمی لە ئاوی وەرگیراو لە حەوزەکە بفشێرە.",
     },
     mediaVolume: {
         sources: [sources.mediaVolume],

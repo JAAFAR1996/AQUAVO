@@ -11,6 +11,17 @@ on:
         description: "For writes type SYNC_PRODUCT_TRANSLATIONS"
         required: false
         type: string
+      entity:
+        description: "What to synchronize"
+        required: true
+        default: products
+        type: choice
+        options: [products, blog_posts]
+      corrections:
+        description: "Also correct wording on rows whose Arabic changed later"
+        required: true
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -40,12 +51,12 @@ jobs:
       - name: Dry-run product synchronization
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: pnpm exec tsx TOOLS/i18n/reseed.ts --entity=products --locale=en,ckb
-      - name: Apply owner-approved product translations only
+        run: pnpm exec tsx TOOLS/i18n/reseed.ts --entity=${{ inputs.entity }} --corrections=${{ inputs.corrections }} --locale=en,ckb
+      - name: Apply owner-approved translations only
         if: ${{ inputs.apply }}
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: pnpm exec tsx TOOLS/i18n/reseed.ts --entity=products --locale=en,ckb --commit
+        run: pnpm exec tsx TOOLS/i18n/reseed.ts --entity=${{ inputs.entity }} --corrections=${{ inputs.corrections }} --locale=en,ckb --commit
       - name: Upload synchronization counts and product identifiers
         if: always()
         uses: actions/upload-artifact@v4
