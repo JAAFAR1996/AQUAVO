@@ -33,8 +33,11 @@ function PhoneNumberSpringSlot({
     invalid,
     delayMs,
     reducedMotion,
+    hint,
 }: {
     char: string;
+    /** Example digit, shown only while the whole number is empty. */
+    hint?: string;
     index: number;
     active: boolean;
     invalid: boolean;
@@ -102,6 +105,11 @@ function PhoneNumberSpringSlot({
                 className="absolute inset-0 rounded-[inherit] bg-primary"
                 style={{ transform: fillScale }}
             />
+            {hint && !char && (
+                <span aria-hidden="true" data-testid="phone-slot-hint" className="absolute inset-0 flex items-center justify-center text-[clamp(12px,2.7vw,17px)] leading-none text-muted-foreground/45">
+                    {hint}
+                </span>
+            )}
             {lastCharacter.current && (
                 <motion.span
                     data-testid="phone-slot-digit"
@@ -178,6 +186,7 @@ function PhoneNumberCodeSlots({
                 <PhoneNumberSpringSlot
                     key={index}
                     char={digits[index] ?? ""}
+                    hint={digits ? undefined : PHONE_EXAMPLE[index]}
                     index={index}
                     active={focused && index === activeSlot}
                     invalid={invalid}
@@ -200,6 +209,9 @@ function PhoneNumberCodeSlots({
 function opensWithKeyboard(): boolean {
     return typeof window === "undefined" || !window.matchMedia?.("(pointer: coarse)").matches;
 }
+
+/** Same example as the native placeholder and the error message. */
+const PHONE_EXAMPLE = "07801234567";
 
 interface CustomerInfoFormProps {
     customerInfo: CustomerInfo;

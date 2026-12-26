@@ -407,13 +407,17 @@ export function phTrackCartOpen(data: { numItems: number; totalValue: number; pa
   capture("CartOpen", { num_items: data.numItems, total_value: data.totalValue, cart_payable: data.payable, currency: "IQD", entry });
 }
 
+export function phTrackCartBarShown(data: { numItems: number; payable: number }): void {
+  capture("CartBarShown", { num_items: data.numItems, cart_payable: data.payable, currency: "IQD" });
+}
+
 export function phTrackCartClose(data: { numItems: number; totalValue: number }): void {
   capture("CartClose", { num_items: data.numItems, total_value: data.totalValue, currency: "IQD", seconds_open: secondsSince(cartOpenedAt) });
 }
 
 /** Also reports when the button was pressed but the checkout page never opened. */
-export function phTrackCartCheckoutClick(data: { numItems: number; totalValue: number; payable: number }): void {
-  const props = { num_items: data.numItems, total_value: data.totalValue, cart_payable: data.payable, currency: "IQD", seconds_open: secondsSince(cartOpenedAt) };
+export function phTrackCartCheckoutClick(data: { numItems: number; totalValue: number; payable: number; entry?: "cart" | "cart_bar" }): void {
+  const props = { entry: data.entry ?? "cart", num_items: data.numItems, total_value: data.totalValue, cart_payable: data.payable, currency: "IQD", seconds_open: secondsSince(cartOpenedAt) };
   capture("CartCheckoutClick", props);
   if (typeof window === "undefined") return;
   window.setTimeout(() => {

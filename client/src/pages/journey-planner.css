@@ -6,7 +6,7 @@
 
 @media (max-width: 767px) {
   body:has(.aq-mobile-bottom-nav) .aq-planner-dock {
-    bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(57px + env(safe-area-inset-bottom, 0px));
     padding-bottom: 0.75rem;
   }
 }

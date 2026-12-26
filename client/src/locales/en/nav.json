@@ -62,7 +62,12 @@
     "secure": "Secure payment and protected information",
     "subtotal": "Items subtotal",
     "delivery": "Delivery",
-    "totalNote": "The final amount is confirmed before placing your order."
+    "totalNote": "The final amount is confirmed before placing your order.",
+    "barLabel": "Cart summary",
+    "barAdded": "Added to cart",
+    "barItems": "Items in cart: {{count}}",
+    "barTotal": "{{total}} with delivery",
+    "barCheckout": "Checkout"
   },
   "deliveryNote": "Delivery within 24 hours across Iraq",
   "paymentNote": "Cash on delivery or online payment. Delivery {{fee}} IQD",

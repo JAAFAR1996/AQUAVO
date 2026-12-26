@@ -36,7 +36,7 @@ export function BackToTop({ showAfter = 400, className }: BackToTopProps) {
             onClick={scrollToTop}
             size="icon"
             className={cn(
-                "fixed bottom-24 left-6 z-40",
+                "aq-scroll-top fixed bottom-24 left-6 z-40",
                 "bg-primary/90 hover:bg-primary",
                 "shadow-lg hover:shadow-primary/25",
                 "transition-all duration-300",

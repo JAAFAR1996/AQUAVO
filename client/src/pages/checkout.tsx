@@ -21,6 +21,7 @@ import { orderAttributionPayload } from "@/lib/attribution";
 import { stashOrder } from "@/lib/order-stash";
 import { CustomerInfo, GOVERNORATES } from "@/components/cart/checkout/types";
 import { CustomerInfoForm, normalizePhoneInputDigits } from "@/components/cart/checkout/customer-info-form";
+import { useIsTyping } from "@/components/cart/cart-bar";
 import { CouponSection } from "@/components/cart/checkout/coupon-section";
 import { OrderSummary } from "@/components/cart/checkout/order-summary";
 import { ConfirmationView } from "@/components/cart/checkout/confirmation-view";
@@ -597,6 +598,16 @@ export default function CheckoutPage() {
     window.scrollTo(0, 0);
   };
 
+  const typing = useIsTyping();
+  const [reviewButtonVisible, setReviewButtonVisible] = useState(true);
+  const reviewObserverRef = useRef<IntersectionObserver | null>(null);
+  const reviewButtonRef = useCallback((node: HTMLDivElement | null) => {
+    reviewObserverRef.current?.disconnect();
+    if (!node || typeof IntersectionObserver === "undefined") return;
+    reviewObserverRef.current = new IntersectionObserver(([entry]) => setReviewButtonVisible(entry.isIntersecting));
+    reviewObserverRef.current.observe(node);
+  }, []);
+
   const stepHeadingRef = useRef<HTMLHeadingElement>(null);
   const successHeadingRef = useRef<HTMLHeadingElement>(null);
   const isFirstStepRender = useRef(true);
@@ -711,7 +722,10 @@ export default function CheckoutPage() {
             <ArrowBack className="w-4 h-4" aria-hidden="true" />
             {t("steps.back")}
           </Button>
-          <h1 ref={stepHeadingRef} tabIndex={-1} className="text-lg font-bold outline-none">{step === "info" ? t("steps.info") : t("steps.confirm")}</h1>
+          <div className="text-center">
+            <h1 ref={stepHeadingRef} tabIndex={-1} className="text-lg font-bold leading-6 outline-none">{step === "info" ? t("steps.info") : t("steps.confirm")}</h1>
+            <p className="text-xs font-medium leading-4 text-muted-foreground">{t("steps.progress", { current: step === "info" ? 1 : 2 })}</p>
+          </div>
           <div className="flex items-center gap-1 text-sm text-muted-foreground">
             <ShoppingCart className="w-4 h-4" aria-hidden="true" />
             {cartItems.length}
@@ -780,9 +794,24 @@ export default function CheckoutPage() {
             <p className="sr-only" aria-live="assertive" aria-atomic="true">
               {formErrorSummary}
             </p>
-            <Button data-track="review_order" onClick={handleContinue} className="w-full h-12 text-base font-semibold" size="lg">
-              {t("steps.review")}
-            </Button>
+            <div ref={reviewButtonRef} className="space-y-2">
+              <Button data-track="review_order" onClick={handleContinue} className="w-full h-12 text-base font-semibold" size="lg">
+                {t("steps.review")}
+              </Button>
+              <p className="text-center text-xs leading-5 text-muted-foreground">{t("steps.notYet")}</p>
+            </div>
+            {/* Phones: the button sits about a screen and a half down, so keep the total and the way forward in reach. */}
+            {!reviewButtonVisible && !typing && (
+              <div className="aq-checkout-bar fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 border-t border-border bg-background/95 px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-md md:hidden" data-testid="checkout-bar">
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs leading-4 text-muted-foreground">{t("summary.total")}</p>
+                  <p className="truncate text-lg font-bold leading-6 text-primary">{formatIQD(Math.ceil(grandTotal / 250) * 250)}</p>
+                </div>
+                <Button data-track="review_order_bar" onClick={handleContinue} className="h-11 shrink-0 px-5 text-base font-semibold">
+                  {t("steps.review")}
+                </Button>
+              </div>
+            )}
           </div>
         ) : (
           <div className="space-y-4">

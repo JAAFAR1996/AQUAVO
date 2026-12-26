@@ -23,7 +23,25 @@ const SEASON_END = new Date("2027-01-07T23:59:59+03:00");
 const CLAIMED_KEY = "aq-winter-gift-claimed";
 const SPRITE_SRC = "/images/seasonal/betta-sleigh.webp";
 const SPRITE_WIDTH = 340;
-const MAX_PASSES = 3;
+const PHONE_SPRITE_SHARE = 0.46;
+const MAX_PASSES = 2;
+
+/** أزرار الشراء والتنقل أهم من الهدية: إذا العربة فوق واحد منها، الضغطة تروح للزر. صور المنتجات مو من ضمنها حتى تبقى الهدية سهلة. */
+const CONTROLS_FIRST = "button, input, select, textarea, [role=button], [role=combobox], nav a, header a";
+
+function controlUnder(sprite: HTMLElement, x: number, y: number): HTMLElement | null {
+  const previous = sprite.style.pointerEvents;
+  sprite.style.pointerEvents = "none";
+  const below = document.elementFromPoint(x, y)?.closest<HTMLElement>(CONTROLS_FIRST) ?? null;
+  sprite.style.pointerEvents = previous;
+  return below;
+}
+
+/** الزبون مشغول: سلة أو نافذة مفتوحة، أو ديكتب. */
+function customerIsBusy(): boolean {
+  return document.querySelector('[role="dialog"][data-state="open"]') !== null
+    || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName ?? "");
+}
 
 type Run = {
   dir: 1 | -1;
@@ -82,10 +100,14 @@ export function BettaSleighGift() {
 
   const launch = useCallback(() => {
     if (caughtRef.current) return;
+    if (customerIsBusy()) {
+      timerRef.current = window.setTimeout(launch, 15000);
+      return;
+    }
     passesRef.current += 1;
     const W = window.innerWidth;
     const H = window.innerHeight;
-    const w = Math.min(SPRITE_WIDTH, W * 0.7);
+    const w = Math.min(SPRITE_WIDTH, W * PHONE_SPRITE_SHARE);
     const dir: 1 | -1 = Math.random() < 0.5 ? -1 : 1;
     const top = 80;
     const bottom = Math.max(top + 10, H - 220);
@@ -219,12 +241,18 @@ export function BettaSleighGift() {
         alt="سمكة فايتر بعربة تسحبها شرمبات — اضغط عليها لهدية"
         role="button"
         tabIndex={0}
-        onClick={claim}
+        data-track="winter_sleigh"
+        onClick={(e) => {
+          const control = controlUnder(e.currentTarget, e.clientX, e.clientY);
+          if (!control) { claim(); return; }
+          control.focus({ preventScroll: true });
+          control.click();
+        }}
         onKeyDown={(e) => {
           if (e.key === "Enter" || e.key === " ") claim();
         }}
         className="pointer-events-auto absolute left-0 top-0 cursor-pointer select-none opacity-0 drop-shadow-[0_6px_8px_rgba(11,30,40,0.25)]"
-        style={{ width: `min(${SPRITE_WIDTH}px, 70vw)`, transform: "translate(-999px, 0)", willChange: "transform" }}
+        style={{ width: `min(${SPRITE_WIDTH}px, ${PHONE_SPRITE_SHARE * 100}vw)`, transform: "translate(-999px, 0)", willChange: "transform" }}
         draggable={false}
         loading="eager"
         decoding="async"
@@ -241,8 +269,9 @@ export function BettaSleighGift() {
         <button
           type="button"
           onClick={claim}
+          data-track="winter_gift"
           aria-label="افتح هدية الشتاء"
-          className="pointer-events-auto absolute bottom-6 left-[172px] h-11 w-11 animate-in slide-in-from-top-10 duration-700"
+          className="aq-winter-gift pointer-events-auto absolute h-11 w-11 animate-in slide-in-from-top-10 duration-700"
         >
           <svg viewBox="0 0 44 44" aria-hidden="true">
             <rect x="4" y="16" width="36" height="26" rx="3" fill="#0B95A8" />

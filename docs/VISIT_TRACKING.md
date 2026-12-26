@@ -7,7 +7,8 @@
 |---|---|
 | منو شاف رسالة الإضافة وضغط "عرض السلة"؟ | `AddedMessage` (`shown` / `view_cart` / `closed`) |
 | منو فتح السلة ومنين؟ | `CartOpen` (`entry`) |
-| ضغط زر الشراء؟ وصل؟ | `CartCheckoutClick` ثم `InitiateCheckout`، والفشل `CartCheckoutNavFailed` |
+| شاف شريط السلة بالموبايل؟ | `CartBarShown` |
+| ضغط زر الشراء؟ وصل؟ | `CartCheckoutClick` (`entry`: `cart` أو `cart_bar`) ثم `InitiateCheckout`، والفشل `CartCheckoutNavFailed` |
 | سد السلة بدون شراء؟ | `CartClose` (`seconds_open`) |
 | فشلت الإضافة وليش؟ | `AddToCartFailed` (`reason`) |
 | بأي خانة وقف؟ | `FormField`، `CheckoutFieldErrors`، `CheckoutLeft` (`filled_fields`، `last_step`) |

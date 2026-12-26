@@ -266,7 +266,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const notifyCartAdded = (name: string, quantity: number) => {
     toast({
       title: t("toaster.added"),
-      description: t("toaster.addedQty", { v0: quantity, v1: name }),
+      description: quantity === 1
+        ? t("toaster.addedDetail", { v0: name })
+        : t("toaster.addedQty", { v0: quantity, v1: name }),
       swipeCart: true,
       cartAction: true,
     });

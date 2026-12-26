@@ -200,7 +200,7 @@
   }
 
   .aqv-page-enter {
-    animation: aqv-page-fade 320ms ease both;
+    animation: aqv-page-fade 320ms ease backwards;
   }
 }
 

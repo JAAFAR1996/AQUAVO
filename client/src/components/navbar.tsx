@@ -28,6 +28,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { CartBar } from "@/components/cart/cart-bar";
 import { ShippingProgress } from "@/components/cart/shipping-progress";
 import { ScrollFadeList } from "@/components/ui/scroll-fade-list";
 import { ThemeSwitcher } from "@/components/ui/theme-switcher";
@@ -86,7 +87,7 @@ export default function Navbar({ onOpenAssistant }: { onOpenAssistant?: () => vo
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const { items: cartItems, removeItem, updateQuantity, totalItems, totalPrice } = useCart();
+  const { items: cartItems, removeItem, updateQuantity, totalItems, totalPrice, isReady: isCartReady } = useCart();
   const cartPayable = Math.ceil(Math.max(0, totalPrice + shippingFee) / 250) * 250;
   const cartRounding = cartPayable - Math.max(0, totalPrice + shippingFee);
   const { totalItems: wishlistCount } = useWishlist();
@@ -658,6 +659,21 @@ export default function Navbar({ onOpenAssistant }: { onOpenAssistant?: () => vo
             <span>{t("cart.title")}</span>
           </button>
         </nav>
+      )}
+
+      {/* The tank planner has its own dock in the same place. */}
+      {!isCartOpen && !isSearchOpen && !/^\/(checkout|admin|journey|order-confirmation)(\/|$)/.test(location) && (
+        <CartBar
+          ready={isCartReady}
+          totalItems={totalItems}
+          payable={cartPayable}
+          formatPrice={price}
+          onOpenCart={() => openCart(true, "cart_bar")}
+          onCheckout={() => {
+            phTrackCartCheckoutClick({ numItems: totalItems, totalValue: totalPrice, payable: cartPayable, entry: "cart_bar" });
+            setLocation("/checkout");
+          }}
+        />
       )}
 
       {isSearchOpen && (

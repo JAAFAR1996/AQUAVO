@@ -18,7 +18,13 @@ export function Toaster() {
 
   const cartToastId = toasts.find((item) => !item.action && (item.cartAction || item.swipeCart) && item.open !== false)?.id
   useEffect(() => {
-    if (cartToastId) phTrackCartMessage("shown")
+    if (!cartToastId) return
+    // On phones the cart bar replaces this message (see .aq-cart-bar in index.css).
+    const timer = window.setTimeout(() => {
+      const replaced = document.querySelector(".aq-cart-bar") && window.matchMedia?.("(max-width: 767px)").matches
+      if (!replaced) phTrackCartMessage("shown")
+    }, 100)
+    return () => window.clearTimeout(timer)
   }, [cartToastId])
 
   const openCart = (toastId: string) => {
@@ -40,6 +46,8 @@ export function Toaster() {
           {...props}
           dir={i18n.dir()}
           data-testid="notification-toast"
+          data-cart-toast={!action && (cartAction || swipeCart) ? "" : undefined}
+          duration={!action && (cartAction || swipeCart) ? 10000 : props.duration}
           className="flex-wrap gap-3 space-x-0 p-4 pe-12"
         >
           <div className="grid min-w-0 flex-1 basis-full gap-1 break-words">
