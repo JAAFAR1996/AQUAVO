@@ -258,7 +258,7 @@ describe("FAQ markdown contains the actual questions and answers", () => {
     expect(body).toContain("هل دعم AQUAVO متوفر طول اليوم؟");
     // …and the answers, not just the headings.
     expect(body).toContain("24/7");
-    expect(body).toContain("نوصل لكل العراق خلال 24 ساعة");
+    expect(body).toContain("نوصل لكل العراق خلال 24 إلى 48 ساعة");
   });
 
   it("keeps the truthful no-live-animals answer", async () => {

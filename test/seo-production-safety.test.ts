@@ -82,9 +82,9 @@ describe("SEO production safety invariants", () => {
     expect(DEFAULT_CUSTOMER_SHIPPING_FEE_IQD).toBe(5000);
     expect(AQUAVO_ENTITY.deliveryFee).toBe(DEFAULT_CUSTOMER_SHIPPING_FEE_IQD);
     expect(contract).toContain("deliveryFee: DEFAULT_CUSTOMER_SHIPPING_FEE_IQD");
-    expect(contract).toContain("deliveryMaxDays: 1");
+    expect(contract).toContain("deliveryMaxDays: 2");
     expect(contract).toContain('supportAvailability: "24/7"');
-    expect(sources).toContain("توصيل خلال 24 ساعة");
+    expect(sources).toContain("توصيل خلال 24 إلى 48 ساعة");
     expect(sources).toContain("5,000");
     expect(sources).toContain("24/7");
     expect(structuredData).toContain("shippingDetails");

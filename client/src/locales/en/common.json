@@ -55,7 +55,7 @@
   "items_other": "{{count}} items",
   "shipping": {
     "flatFee": "Flat delivery fee: {{fee}} IQD",
-    "within24h": "Delivery within 24 hours",
+    "within24h": "Delivery within 24 to 48 hours",
     "allIraq": "Across all of Iraq",
     "payment": "Cash on delivery or online payment",
     "support247": "Support available 24/7"

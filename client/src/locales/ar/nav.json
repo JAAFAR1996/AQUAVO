@@ -70,12 +70,12 @@
     "barCheckout": "كمل الطلب",
     "barTotalFree": "{{total}} والتوصيل مجاني"
   },
-  "deliveryNote": "توصيل خلال 24 ساعة لكل العراق",
+  "deliveryNote": "توصيل خلال 24 إلى 48 ساعة لكل العراق",
   "paymentNote": "الدفع عند الاستلام أو إلكترونياً — التوصيل {{fee}} د.ع",
   "footer": {
     "serviceInfo": "معلومات الخدمة",
     "trust": {
-      "delivery": "توصيل خلال 24 ساعة",
+      "delivery": "توصيل خلال 24 إلى 48 ساعة",
       "deliveryDetail": "لكل العراق",
       "payment": "طرق دفع مرنة",
       "paymentDetail": "عند الاستلام أو إلكترونياً",

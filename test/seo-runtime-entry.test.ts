@@ -55,7 +55,7 @@ describe("production SEO/AEO/GEO contract", () => {
       value: 5000,
       currency: "IQD",
     });
-    expect(small.offers.shippingDetails.deliveryTime.transitTime.maxValue).toBe(1);
+    expect(small.offers.shippingDetails.deliveryTime.transitTime.maxValue).toBe(2);
 
     expect(JSON.stringify(group)).not.toContain("AggregateOffer");
     expect(JSON.stringify(group)).toContain("كبير");
@@ -99,7 +99,7 @@ describe("production SEO/AEO/GEO contract", () => {
       value: 5000,
       currency: "IQD",
     });
-    expect(store.hasShippingService.shippingConditions.transitTime.duration.maxValue).toBe(1);
+    expect(store.hasShippingService.shippingConditions.transitTime.duration.maxValue).toBe(2);
 
     const website = schemas.find((node) => node["@type"] === "WebSite");
     expect(website?.alternateName).toEqual(expect.arrayContaining(["AQUAVO Iraq", "aquavoiq.com"]));

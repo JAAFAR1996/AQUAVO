@@ -103,7 +103,7 @@ describe("checkout order summary", () => {
         discount={0}
         grandTotal={30000}
         isFreeShipping={false}
-        getDeliveryEstimate={() => "24 ساعة"}
+        getDeliveryEstimate={() => "24 إلى 48 ساعة"}
         cartItems={[{ id: "l1", productId: "prod-range", name: RANGE_NAME, price: 25000, quantity: 1, image: "/i.jpg", slug: "filter-50-150" }]}
       />,
     );

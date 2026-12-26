@@ -303,7 +303,7 @@
     "s19": "Cancelled"
   },
   "checkout-dialog": {
-    "s1": "Delivery within 24 hours",
+    "s1": "Delivery within 24 to 48 hours",
     "s2": "Name is required",
     "s3": "Phone number is required",
     "s4": "Phone number is invalid (e.g., 07801234567)",
@@ -315,7 +315,7 @@
     "s10": "Discount code is invalid",
     "s11": "Discount of {{v0}}% applied ({{v1}})",
     "s12": "Discount of {{v0}} applied",
-    "s13": "Delivery is available to Baghdad and all governorates within 24 hours; the current fee is shown before confirmation",
+    "s13": "Delivery is available to Baghdad and all governorates within 24 to 48 hours; the current fee is shown before confirmation",
     "s14": "An error occurred while validating the coupon",
     "s15": "Complete Order",
     "s16": "Confirm Order",

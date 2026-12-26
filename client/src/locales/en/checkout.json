@@ -17,7 +17,7 @@
     "notYet": "Your order is not placed yet. Next you review it and choose cash on delivery or online payment."
   },
   "deliveryEstimate": "Within {{days}}",
-  "deliveryEstimate24": "Delivery within 24 hours",
+  "deliveryEstimate24": "Delivery within 24 to 48 hours",
   "validation": {
     "nameRequired": "Name is required",
     "phoneRequired": "Phone number is required",
@@ -51,7 +51,7 @@
     "appliedFixed": "Discount of {{amount}} applied",
     "appliedFreeShipping": "Free delivery applied",
     "unsupported": "This coupon type is not supported yet",
-    "flatShipping": "Delivery is available to Baghdad and every governorate within 24 hours; the current fee is shown before confirmation",
+    "flatShipping": "Delivery is available to Baghdad and every governorate within 24 to 48 hours; the current fee is shown before confirmation",
     "checkError": "Something went wrong while checking the coupon"
   },
   "testMode": {
@@ -146,7 +146,7 @@
     "onlineSubtitle": "Enter card details with Wayl",
     "codSubtitle": "No payment needed now",
     "onlineDetail": "We open Wayl to complete the payment, then return you to AQUAVO automatically to confirm the result.",
-    "codDetail": "Place the order now and pay cash when it arrives within 24 hours.",
+    "codDetail": "Place the order now and pay cash when it arrives within 24 to 48 hours.",
     "secure": "Payment happens with Wayl",
     "noStore": "AQUAVO does not store card details"
   },

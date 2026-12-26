@@ -91,7 +91,7 @@ const EN: Record<string, LocalizedStaticMeta> = {
   },
   "/shipping": {
     title: "Aquarium Supply Delivery Across Iraq | AQUAVO",
-    description: "Delivery of aquarium supplies to every governorate in Iraq for a flat 5,000 IQD fee, within 24 hours.",
+    description: "Delivery of aquarium supplies to every governorate in Iraq for a flat 5,000 IQD fee, within 24 to 48 hours.",
   },
   "/terms": {
     title: "Terms and Conditions — AQUAVO Aquarium Supplies",
@@ -216,7 +216,7 @@ const CKB: Record<string, LocalizedStaticMeta> = {
   },
   "/shipping": {
     title: "گەیاندنی پێداویستییەکانی حەوز بۆ هەموو عێراق | AQUAVO",
-    description: "خزمەتگوزاری گەیاندنی پێداویستییەکانی حەوز بۆ هەموو پارێزگاکانی عێراق بە کرێی جێگیری 5,000 دینار و گەیاندن لە ماوەی 24 کاتژمێردا.",
+    description: "خزمەتگوزاری گەیاندنی پێداویستییەکانی حەوز بۆ هەموو پارێزگاکانی عێراق بە کرێی جێگیری 5,000 دینار و گەیاندن لە ماوەی 24 بۆ 48 کاتژمێردا.",
   },
   "/terms": {
     title: "مەرج و ڕێساکان — AQUAVO پێداویستییەکانی حەوزی ماسی",

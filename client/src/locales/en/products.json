@@ -17,7 +17,7 @@
     "label": "Delivery and payment information",
     "payment": "Cash on delivery or online payment",
     "delivery": "Delivery {{fee}} IQD",
-    "within24h": "Within 24 hours",
+    "within24h": "Within 24 to 48 hours",
     "support": "24/7 support"
   },
   "recommended": {

@@ -44,7 +44,7 @@ describe('Footer Component', () => {
         render(<Footer />);
 
         expect(screen.getAllByText(/محل المنبع — AL NABEA SHOP/).length).toBeGreaterThan(0);
-        expect(screen.getAllByText(/توصيل خلال 24 ساعة/).length).toBeGreaterThan(0);
+        expect(screen.getAllByText(/توصيل خلال 24 إلى 48 ساعة/).length).toBeGreaterThan(0);
         expect(screen.getAllByText(/طرق دفع مرنة/).length).toBeGreaterThan(0);
         expect(screen.getAllByText(/عند الاستلام أو إلكترونياً/).length).toBeGreaterThan(0);
         expect(screen.getAllByText(/5,000 د.ع/).length).toBeGreaterThan(0);
