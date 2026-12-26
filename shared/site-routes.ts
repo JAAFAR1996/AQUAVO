@@ -97,6 +97,7 @@ const DYNAMIC_SITE_PATHS = [
   /^\/order-confirmation\/[^/]+$/,
   /^\/blog\/[^/]+$/,
   /^\/invoice\/[^/]+$/,
+  /^\/order-tracking\/[^/]+$/,
 ];
 
 function normalizePathname(pathname: string): string {

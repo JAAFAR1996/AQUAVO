@@ -15,7 +15,7 @@ import {
   ShoppingBag,
   Truck,
 } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { i18next } from "@/i18n";
 
@@ -34,6 +34,7 @@ interface TrackingApiResponse {
   status: string;
   createdAt: string;
   updatedAt: string;
+  carrier?: string | null;
   shipping: CarrierTracking | null;
 }
 
@@ -50,6 +51,7 @@ interface OrderDetails {
   orderNumber: string;
   orderDate: string;
   localStatus: string;
+  carrier: string | null;
   shipping: CarrierTracking | null;
   timeline: TimelineItem[];
 }
@@ -201,25 +203,24 @@ function currentDisplay(details: OrderDetails) {
   return {
     label: copy.label,
     title: copy.label,
-    helper: details.localStatus === "shipped"
+    helper: details.localStatus === "shipped" && !details.carrier
       ? i18next.t("orders:order-tracking.s30")
       : copy.description,
   };
 }
 
-export default function OrderTracking() {
+export default function OrderTracking({ initialOrderNumber = "" }: { initialOrderNumber?: string }) {
   const { t } = useTranslation("orders");
-  const [orderNumber, setOrderNumber] = useState("");
-  const [isSearching, setIsSearching] = useState(false);
+  const [orderNumber, setOrderNumber] = useState(initialOrderNumber);
+  const [isSearching, setIsSearching] = useState(Boolean(initialOrderNumber));
   const [orderDetails, setOrderDetails] = useState<OrderDetails | null>(null);
   const [error, setError] = useState("");
 
-  const handleSearch = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const search = useCallback(async (value: string) => {
     setError("");
     setOrderDetails(null);
 
-    const normalizedOrderNumber = orderNumber.trim();
+    const normalizedOrderNumber = value.trim();
     if (!normalizedOrderNumber) {
       setError(t("order-tracking.s31"));
       return;
@@ -240,6 +241,7 @@ export default function OrderTracking() {
         orderNumber: data.orderNumber?.trim() || normalizedOrderNumber,
         orderDate: formatOrderDate(data.createdAt),
         localStatus: data.status,
+        carrier: data.carrier?.trim() || null,
         shipping: data.shipping,
         timeline: buildTimeline(data),
       });
@@ -248,6 +250,17 @@ export default function OrderTracking() {
     } finally {
       setIsSearching(false);
     }
+  }, [t]);
+
+  useEffect(() => {
+    if (initialOrderNumber) void search(initialOrderNumber);
+    // Only the opened link starts a search; a language change must not repeat it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialOrderNumber]);
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    void search(orderNumber);
   };
 
   const getStatusIcon = (status: TimelineItem) => {
@@ -300,7 +313,7 @@ export default function OrderTracking() {
                         placeholder={t("order-tracking.s38")}
                         value={orderNumber}
                         onChange={(e) => setOrderNumber(e.target.value)}
-                        className="h-12 border-border/80 pr-12 text-base shadow-none focus-visible:border-primary"
+                        className="h-12 border-border/80 !pr-12 text-base shadow-none focus-visible:border-primary"
                         autoComplete="off"
                         required
                         data-testid="input-order-number"
@@ -419,7 +432,7 @@ export default function OrderTracking() {
 
                       <div className="rounded-xl border border-border/70 bg-muted/[0.18] p-4">
                         <p className="mb-1 text-xs text-muted-foreground">{t("order-tracking.s46")}</p>
-                        <p className="font-semibold">{orderDetails.shipping?.carrier ?? t("order-tracking.s47")}</p>
+                        <p className="font-semibold">{orderDetails.shipping?.carrier ?? orderDetails.carrier ?? t("order-tracking.s47")}</p>
                       </div>
 
                       {orderDetails.shipping && (

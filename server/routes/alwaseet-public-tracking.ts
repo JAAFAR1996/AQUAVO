@@ -45,6 +45,8 @@ router.post("/track/:orderNumber", orderTrackingLimiter, async (req: Request, re
       status: order.status,
       createdAt: order.createdAt,
       updatedAt: order.updatedAt,
+      // Named only once the parcel is really with them.
+      carrier: ["shipped", "delivered"].includes(order.status) ? order.carrier ?? null : null,
       shipping,
     });
   } catch (error) {

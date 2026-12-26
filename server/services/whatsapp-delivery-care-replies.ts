@@ -342,16 +342,16 @@ export async function handleDeliveryCareButtonReply(
                COALESCE(metadata, '{}'::jsonb),
                '{delivery_care_reply}',
                jsonb_build_object(
-                 'inbound_message_id', ${event.inboundMessageId},
-                 'context_provider_message_id', ${event.contextProviderMessageId},
-                 'sender_phone', ${senderPhone},
-                 'choice', ${choice},
-                 'button_payload', ${event.payload},
-                 'button_text', ${event.buttonText},
-                 'received_at', ${event.receivedAt},
-                 'auto_reply_status', ${initialStatus},
-                 'auto_reply_attempts', ${initialAttempts},
-                 'auto_reply_error_code', ${initialErrorCode},
+                 'inbound_message_id', ${event.inboundMessageId}::text,
+                 'context_provider_message_id', ${event.contextProviderMessageId}::text,
+                 'sender_phone', ${senderPhone}::text,
+                 'choice', ${choice}::text,
+                 'button_payload', ${event.payload}::text,
+                 'button_text', ${event.buttonText}::text,
+                 'received_at', ${event.receivedAt}::timestamptz,
+                 'auto_reply_status', ${initialStatus}::text,
+                 'auto_reply_attempts', ${initialAttempts}::int,
+                 'auto_reply_error_code', ${initialErrorCode}::text,
                  'auto_reply_processing_at', CASE WHEN ${initialStatus}='processing' THEN clock_timestamp() ELSE NULL END,
                  'auto_reply_deferred_at', CASE WHEN ${initialStatus}='disabled' THEN clock_timestamp() ELSE NULL END
                ),
@@ -397,7 +397,7 @@ export async function handleDeliveryCareButtonReply(
                  COALESCE(metadata->'delivery_care_reply', '{}'::jsonb)
                  || jsonb_build_object(
                       'auto_reply_status', 'processing',
-                      'auto_reply_attempts', ${attemptCount},
+                      'auto_reply_attempts', ${attemptCount}::int,
                       'auto_reply_error_code', NULL,
                       'auto_reply_processing_at', clock_timestamp(),
                       'auto_reply_retry_at', NULL
@@ -429,7 +429,7 @@ export async function handleDeliveryCareButtonReply(
                  COALESCE(metadata->'delivery_care_reply', '{}'::jsonb)
                  || jsonb_build_object(
                       'auto_reply_status', 'processing',
-                      'auto_reply_attempts', ${attemptCount},
+                      'auto_reply_attempts', ${attemptCount}::int,
                       'auto_reply_error_code', NULL,
                       'auto_reply_processing_at', clock_timestamp(),
                       'auto_reply_retry_at', NULL
