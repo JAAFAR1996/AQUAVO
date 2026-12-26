@@ -173,7 +173,9 @@ export default function ProductDetails() {
     if (!el || typeof IntersectionObserver === "undefined") return;
     const observer = new IntersectionObserver(([entry]) => {
       setIsPrimaryAddPastViewport(!entry.isIntersecting && entry.boundingClientRect.top < 0);
-    }, { threshold: 0 });
+      // The root reaches far below the screen, so the only change ever reported is "scrolled above it".
+      // Without that, a quick flick from below the fold to past the button was never noticed.
+    }, { threshold: 0, rootMargin: "0px 0px 100000px 0px" });
     observer.observe(el);
     return () => observer.disconnect();
   }, [product?.id]);
