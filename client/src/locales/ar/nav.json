@@ -67,7 +67,8 @@
     "barAdded": "انضاف للسلة",
     "barItems": "القطع بالسلة: {{count}}",
     "barTotal": "{{total}} مع التوصيل",
-    "barCheckout": "كمل الطلب"
+    "barCheckout": "كمل الطلب",
+    "barTotalFree": "{{total}} والتوصيل مجاني"
   },
   "deliveryNote": "توصيل خلال 24 ساعة لكل العراق",
   "paymentNote": "الدفع عند الاستلام أو إلكترونياً — التوصيل {{fee}} د.ع",

@@ -95,31 +95,28 @@ export class LoyaltyNotificationService {
     const totalEarned = result.purchasePoints + result.roundingPoints;
     if (totalEarned <= 0) return;
 
-    // جلب الرصيد الحالي من DB مباشرة (processOrderPoints لا يرجع newLoyaltyBalance)
-    let currentBalance: number | null = result.newLoyaltyBalance ?? null;
-    if (currentBalance == null || isNaN(currentBalance)) {
-      const [u] = await db.select({ lb: users.loyaltyBalance }).from(users).where(eq(users.id, userId)).limit(1);
-      currentBalance = Number(u?.lb ?? 0);
-    }
+    // Points are pending until the order is delivered, so the message must not say they are already in the balance.
+    const [u] = await db.select({ points: users.loyaltyPoints }).from(users).where(eq(users.id, userId)).limit(1);
+    const currentBalance = Number(u?.points ?? 0);
 
-    let bodyText = `حصلت على +${result.purchasePoints} نقطة ولاء`;
+    let bodyText = `بعد ما يوصلك الطلب تنضاف لحسابك ${result.purchasePoints} نقطة ولاء`;
     if (result.roundingPoints > 0) {
-      bodyText += ` و +${result.roundingPoints} نقطة باقي تقريب`;
+      bodyText += ` و ${result.roundingPoints} د.ع رصيد من فرق التقريب`;
     }
-    bodyText += ` — رصيدك الحالي: ${currentBalance} نقطة`;
+    bodyText += `. رصيدك هسه ${currentBalance} نقطة.`;
 
     await db.insert(notificationLog).values({
       userId,
       type: "loyalty_points_earned",
       channel: "in_app",
-      title: "🎁 حصلت على نقاط جديدة!",
+      title: "نقاط طلبك الجديد",
       body: bodyText,
       url: "/profile?tab=loyalty",
       metadata: {
         orderId,
         purchasePoints: result.purchasePoints,
         roundingPoints: result.roundingPoints,
-        totalBalance: result.newLoyaltyBalance,
+        totalBalance: currentBalance,
         cashbackBalance: result.newCashbackBalance,
       },
       sentAt: new Date(),

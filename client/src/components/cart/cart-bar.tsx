@@ -36,11 +36,12 @@ export function useIsTyping(): boolean {
  *
  * It never opens by itself, never counts down and never covers a dialog.
  */
-export function CartBar({ ready, totalItems, payable, formatPrice, onOpenCart, onCheckout }: {
+export function CartBar({ ready, totalItems, payable, freeDelivery = false, formatPrice, onOpenCart, onCheckout }: {
   /** False until the saved cart is loaded, so returning visitors are not told they just added something. */
   ready: boolean;
   totalItems: number;
   payable: number;
+  freeDelivery?: boolean;
   formatPrice: (value: number) => string;
   onOpenCart: () => void;
   onCheckout: () => void;
@@ -89,7 +90,7 @@ export function CartBar({ ready, totalItems, payable, formatPrice, onOpenCart, o
           <span className="block truncate text-sm font-bold text-foreground" role="status">
             {justAdded ? t("cart.barAdded") : t("cart.barItems", { count: totalItems })}
           </span>
-          <span className="block truncate text-xs text-muted-foreground">{t("cart.barTotal", { total: formatPrice(payable) })}</span>
+          <span className="block truncate text-xs text-muted-foreground">{t(freeDelivery ? "cart.barTotalFree" : "cart.barTotal", { total: formatPrice(payable) })}</span>
         </span>
       </button>
       <Button type="button" data-track="cart_bar_checkout" className="h-11 shrink-0 px-5 text-base font-bold" onClick={onCheckout}>

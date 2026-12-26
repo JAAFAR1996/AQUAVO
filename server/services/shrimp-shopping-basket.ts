@@ -1,3 +1,4 @@
+import { deliveryFeeForOrder } from "../../shared/store-policy.js";
 import type { Locale } from "../../shared/i18n/locales.js";
 import type { AssistantOffer, CatalogRequest } from "./assistant-catalog.js";
 import { shrimpQuestionLanguage } from "./shrimp-replies.js";
@@ -324,8 +325,11 @@ export async function quoteShoppingBasket(
         );
         return { text: parts.join("\n"), products };
     }
-    const total = subtotal + (state.shipping ? fee! : 0);
-    if (state.shipping) parts.push((english ? "Base delivery once: " : "التوصيل الأساسي مرة وحدة ") + money(fee!));
+    const delivery = state.shipping ? deliveryFeeForOrder(subtotal, fee!) : 0;
+    const total = subtotal + delivery;
+    if (state.shipping) parts.push(delivery === 0 && fee! > 0
+        ? (english ? "Delivery: free, the products are over 100,000 IQD" : "التوصيل مجاني لأن المنتجات أكثر من 100,000 د.ع")
+        : (english ? "Base delivery once: " : "التوصيل الأساسي مرة وحدة ") + money(delivery));
     parts.push(
         (english
             ? state.shipping

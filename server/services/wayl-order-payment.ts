@@ -1,4 +1,5 @@
 import { captureOptionalConsent, type WhatsappConsentControl } from "./whatsapp-optional-consent.js";
+import { customerShippingFee, deliveryFeeForOrder } from "../../shared/store-policy.js";
 import { isVariantPurchasable } from "../../shared/variant-commerce.js";
 import { randomBytes, randomUUID } from "node:crypto";
 import { assertCheckoutReplay, checkoutRequestHash, normalizeCheckoutLines, sessionHash } from "./checkout-security.js";
@@ -429,8 +430,7 @@ export async function prepareOnlineOrder(input: OnlineCheckoutInput): Promise<Pr
         }
 
         const shippingRows = await tx.select().from(settings).where(eq(settings.key, "shipping_fee")).limit(1);
-        const configuredShipping = Number(shippingRows[0]?.value ?? 5000);
-        let shippingCost = Number.isFinite(configuredShipping) && configuredShipping > 0 ? configuredShipping : 5000;
+        let shippingCost = deliveryFeeForOrder(subtotal, customerShippingFee(shippingRows[0]?.value));
         let discount = 0;
         let couponId: string | null = null;
         let normalizedCouponCode: string | undefined;

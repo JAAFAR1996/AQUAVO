@@ -67,7 +67,8 @@
     "barAdded": "Added to cart",
     "barItems": "Items in cart: {{count}}",
     "barTotal": "{{total}} with delivery",
-    "barCheckout": "Checkout"
+    "barCheckout": "Checkout",
+    "barTotalFree": "{{total}}, free delivery"
   },
   "deliveryNote": "Delivery within 24 hours across Iraq",
   "paymentNote": "Cash on delivery or online payment. Delivery {{fee}} IQD",

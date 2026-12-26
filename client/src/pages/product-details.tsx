@@ -63,6 +63,7 @@ import { getProductDisplayIdentity, isSoldByKilogram } from "@/lib/product-displ
 import { getProductPriceDisplay } from "@/lib/product-pricing";
 import { isProductComingSoon } from "@shared/product-availability";
 import { useShippingFee } from "@/contexts/shipping-fee-context";
+import { deliveryFeeForOrder, FREE_DELIVERY_OVER_IQD } from "@shared/store-policy";
 import { productIntro, visibleProductSpecs } from "@/lib/product-decision";
 
 interface Product3DMeta {
@@ -688,7 +689,7 @@ export default function ProductDetails() {
                 >
                   <li className="flex items-center gap-2 text-sm">
                     <Truck className="w-4 h-4 text-primary" aria-hidden="true" />
-                    <span className="font-medium">{t("trust.delivery", { fee: formatIQD(shippingFee) })}</span>
+                    <span className="font-medium">{deliveryFeeForOrder(displayPrice * quantity, shippingFee) === 0 ? t("trust.deliveryFree") : t("trust.delivery", { fee: formatIQD(shippingFee) })}</span>
                   </li>
                   <li className="flex items-center gap-2 text-sm text-muted-foreground">
                     <Clock className="w-4 h-4" aria-hidden="true" />
@@ -988,7 +989,7 @@ export default function ProductDetails() {
                     <div>
                       <h3 className="font-semibold mb-2 text-start">{t("shipping.policyTitle")}</h3>
                       <ul className="list-disc space-y-1 text-muted-foreground text-start ps-5">
-                        <li>{t("shipping.flat", { fee: formatIQD(shippingFee) })}</li>
+                        <li>{t("shipping.flat", { fee: formatIQD(shippingFee), limit: formatIQD(FREE_DELIVERY_OVER_IQD) })}</li>
                         <li>{t("shipping.time", { days: DELIVERY_DAYS })}</li>
                       </ul>
                     </div>

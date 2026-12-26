@@ -39,6 +39,7 @@ import { useCart } from "@/contexts/cart-context";
 import { useWishlist } from "@/contexts/wishlist-context";
 import { useLocale } from "@/i18n/locale-context";
 import { formatShippingFeeNumber, useShippingFee } from "@/contexts/shipping-fee-context";
+import { deliveryFeeForOrder } from "@shared/store-policy";
 import { formatLocalizedPrice } from "@/i18n/format";
 import { trackCartOpen } from "@/lib/analytics";
 import { phTrackCartCheckoutClick, phTrackCartClose, phTrackCartOpen } from "@/lib/posthog";
@@ -88,8 +89,9 @@ export default function Navbar({ onOpenAssistant }: { onOpenAssistant?: () => vo
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const { items: cartItems, removeItem, updateQuantity, totalItems, totalPrice, isReady: isCartReady } = useCart();
-  const cartPayable = Math.ceil(Math.max(0, totalPrice + shippingFee) / 250) * 250;
-  const cartRounding = cartPayable - Math.max(0, totalPrice + shippingFee);
+  const cartDeliveryFee = deliveryFeeForOrder(totalPrice, shippingFee);
+  const cartPayable = Math.ceil(Math.max(0, totalPrice + cartDeliveryFee) / 250) * 250;
+  const cartRounding = cartPayable - Math.max(0, totalPrice + cartDeliveryFee);
   const { totalItems: wishlistCount } = useWishlist();
   const { user, logout } = useAuth();
   const flowGateNav = useFlowGateNav();
@@ -477,7 +479,7 @@ export default function Navbar({ onOpenAssistant }: { onOpenAssistant?: () => vo
                   ) : (
                     <>
                       <div className="shrink-0 px-5 pb-2 pt-3 sm:px-6">
-                        <ShippingProgress />
+                        <ShippingProgress goodsTotal={totalPrice} />
                       </div>
 
                       <ScrollFadeList
@@ -576,7 +578,7 @@ export default function Navbar({ onOpenAssistant }: { onOpenAssistant?: () => vo
                            </div>
                            <div className="flex items-center justify-between gap-4 text-sm">
                              <dt className="text-muted-foreground">{t("cart.delivery")}</dt>
-                             <dd className="font-medium text-foreground">{price(shippingFee)}</dd>
+                             <dd className={cartDeliveryFee === 0 ? "font-medium text-green-700 dark:text-green-400" : "font-medium text-foreground"}>{cartDeliveryFee === 0 ? checkoutT("summary.free") : price(cartDeliveryFee)}</dd>
                            </div>
                            {cartRounding > 0 && <div className="flex items-center justify-between gap-4 text-xs text-muted-foreground">
                              <dt>{checkoutT("summary.rounding")}</dt><dd>+{price(cartRounding)}</dd>
@@ -667,6 +669,7 @@ export default function Navbar({ onOpenAssistant }: { onOpenAssistant?: () => vo
           ready={isCartReady}
           totalItems={totalItems}
           payable={cartPayable}
+          freeDelivery={cartDeliveryFee === 0}
           formatPrice={price}
           onOpenCart={() => openCart(true, "cart_bar")}
           onCheckout={() => {

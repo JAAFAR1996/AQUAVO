@@ -59,6 +59,11 @@ function completionParameters(maxTokens: number, reasoning: ChatOptions["reasoni
     return reasoning ? { max_completion_tokens: maxTokens, ...reasoning } : { max_tokens: maxTokens };
 }
 
+/** The SDK rejects `timeout: undefined`, so leave the option out when no limit was asked for. */
+export function requestTimeout(timeoutMs?: number): { timeout?: number } {
+    return timeoutMs === undefined ? {} : { timeout: Math.max(1, Math.round(timeoutMs)) };
+}
+
 class GroqClientManager {
     private apiKeys: ApiKeyStatus[] = [];
     private currentKeyIndex: number = 0;
@@ -224,7 +229,7 @@ class GroqClientManager {
                 }
 
                 const response = await client.chat.completions.create(createParams, {
-                    ...options.request, timeout: options.timeoutMs,
+                    ...options.request, ...requestTimeout(options.timeoutMs),
                 });
                 if (options.requireStop && response.choices[0]?.finish_reason !== "stop") {
                     throw new Error("Incomplete provider response");
@@ -301,7 +306,7 @@ class GroqClientManager {
             temperature,
             ...completionParameters(maxTokens, options.reasoning),
             stream: true,
-        }, { ...options.request, timeout: options.timeoutMs });
+        }, { ...options.request, ...requestTimeout(options.timeoutMs) });
 
         let finishReason: string | null = null;
         for await (const chunk of stream) {

@@ -38,6 +38,11 @@ describe("CartBar", () => {
     expect(screen.getByText("20000 IQD مع التوصيل")).toBeInTheDocument();
   });
 
+  it("says so when delivery is free", () => {
+    setup({ totalItems: 2, payable: 120000, freeDelivery: true });
+    expect(screen.getByText("120000 IQD والتوصيل مجاني")).toBeInTheDocument();
+  });
+
   it("leaves room for the keyboard while the visitor is typing", () => {
     setup({ totalItems: 1 });
     const input = document.body.appendChild(document.createElement("input"));

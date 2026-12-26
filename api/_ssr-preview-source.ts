@@ -645,6 +645,15 @@ function webPageSchema(name: string, description: string, path: string): object[
   ];
 }
 
+/** Bots send broken escapes such as "%E0%A4". They are an address that does not exist, not a server error. */
+function decodeSlug(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
 async function resolvePage(pathname: string, rawCategory?: string): Promise<ResolvedPage | null> {
   if (pathname === "/" || pathname === "/ar") {
     const products = await loadProducts();
@@ -704,7 +713,7 @@ async function resolvePage(pathname: string, rawCategory?: string): Promise<Reso
 
   const productMatch = pathname.match(/^\/products\/([^/]+)\/?$/);
   if (productMatch) {
-    const slug = decodeURIComponent(productMatch[1]);
+    const slug = decodeSlug(productMatch[1]);
     const product = await loadProduct(slug);
     if (!product) {
       return {
@@ -766,7 +775,7 @@ async function resolvePage(pathname: string, rawCategory?: string): Promise<Reso
 
   const blogMatch = pathname.match(/^\/blog\/([^/]+)\/?$/);
   if (blogMatch) {
-    const slug = decodeURIComponent(blogMatch[1]);
+    const slug = decodeSlug(blogMatch[1]);
     const post = await loadBlogPost(slug);
     if (!post) {
       return {

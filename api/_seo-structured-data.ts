@@ -1,3 +1,4 @@
+import { deliveryFeeForOrder, FREE_DELIVERY_OVER_IQD } from "../shared/store-policy.js";
 import { DEFAULT_LOCALE, LOCALES, localizePath, type Locale } from "../shared/i18n/locales.js";
 import { localizeCategoryName } from "../shared/i18n/categories.js";
 import { isVariantActive, isVariantComingSoon, positiveVariantPrice } from "../shared/variant-commerce.js";
@@ -145,8 +146,8 @@ function normalizedShippingFee(value: unknown): number {
   return Number.isFinite(numeric) && numeric > 0 ? numeric : AQUAVO_ENTITY.deliveryFee;
 }
 
-function shippingDetails(shippingFee: number = AQUAVO_ENTITY.deliveryFee): object {
-  const liveFee = normalizedShippingFee(shippingFee);
+function shippingDetails(price: number, shippingFee: number = AQUAVO_ENTITY.deliveryFee): object {
+  const liveFee = deliveryFeeForOrder(price, normalizedShippingFee(shippingFee));
   return {
     "@type": "OfferShippingDetails",
     shippingRate: {
@@ -203,7 +204,7 @@ function buildOffer(
     availability: availability(stock),
     itemCondition: "https://schema.org/NewCondition",
     seller: { "@id": `${AQUAVO_BASE_URL}/#organization` },
-    shippingDetails: shippingDetails(shippingFee),
+    shippingDetails: shippingDetails(numericPrice, shippingFee),
     eligibleRegion: {
       "@type": "Country",
       name: AQUAVO_ENTITY.countryName,
@@ -460,7 +461,7 @@ export function buildEntityStructuredData(
           "@type": "ShippingService",
           "@id": `${AQUAVO_BASE_URL}/#shipping-iraq`,
           name: "توصيل AQUAVO داخل العراق",
-          description: `توصيل طلبات AQUAVO إلى جميع محافظات العراق بأجرة ثابتة ${shippingFee.toLocaleString("en-US")} د.ع.`,
+          description: `توصيل طلبات AQUAVO إلى جميع محافظات العراق بأجرة ${shippingFee.toLocaleString("en-US")} د.ع، ومجاني للطلبات فوق ${FREE_DELIVERY_OVER_IQD.toLocaleString("en-US")} د.ع.`,
           fulfillmentType: "https://schema.org/FulfillmentTypeDelivery",
           shippingConditions: {
             "@type": "ShippingConditions",

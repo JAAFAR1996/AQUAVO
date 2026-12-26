@@ -173,29 +173,6 @@ export function createOrderRouter(): RouterType {
             const sess = getSession(req);
             const userId = sess?.userId;
 
-            // 🔒 Get client IP for ban checking
-            const clientIp = (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim()
-                || req.socket.remoteAddress
-                || 'unknown';
-
-            // 🚫 Check if IP is banned
-            if (db && clientIp !== 'unknown') {
-                try {
-                    const banResult = await db.execute(sql`
-                        SELECT 1 FROM banned_ips WHERE ip_address = ${clientIp} AND is_active = true LIMIT 1
-                    `);
-                    if (banResult.rows && banResult.rows.length > 0) {
-                        res.status(403).json({
-                            ...apiMessage(req, "deviceBlocked"),
-                        });
-                        return;
-                    }
-                } catch (banErr) {
-                    console.error("[AQUAVO] IP ban check failed:", banErr);
-                    // Don't block order if check fails
-                }
-            }
-
             // Validate input
             const validationResult = createOrderSchema.safeParse(req.body);
             if (!validationResult.success) {
@@ -290,6 +267,9 @@ export function createOrderRouter(): RouterType {
             }
 
             // 📝 Store client IP with order for rejection tracking
+            const clientIp = (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim()
+                || req.socket.remoteAddress
+                || 'unknown';
             if (db && clientIp !== 'unknown') {
                 try {
                     await db.execute(sql`
@@ -313,8 +293,9 @@ export function createOrderRouter(): RouterType {
 
             // Audit Log (don't crash order if audit fails)
             try {
-                await storage.createAuditLog({
-                    userId: userId || undefined,
+                // The audit table records account activity; a guest order has no account and is its own record.
+                if (userId) await storage.createAuditLog({
+                    userId,
                     action: "create",
                     entityType: "order",
                     entityId: order.id,

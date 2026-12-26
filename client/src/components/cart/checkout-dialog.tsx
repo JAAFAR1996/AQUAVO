@@ -1,4 +1,4 @@
-import { DEFAULT_CUSTOMER_SHIPPING_FEE_IQD } from "@shared/store-policy";
+import { DEFAULT_CUSTOMER_SHIPPING_FEE_IQD, deliveryFeeForOrder } from "@shared/store-policy";
 import { useState, useEffect, useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -398,8 +398,8 @@ export function CheckoutDialog({ open, onOpenChange, cartItems, cartTotal, onChe
   };
 
   // Shipping: ثابت لكل العراق — يُقرأ من إعدادات الأدمن
-  const deliveryFee = SHIPPING_FEE;
-  const isFreeShipping = false;
+  const deliveryFee = deliveryFeeForOrder(cartTotal, SHIPPING_FEE);
+  const isFreeShipping = deliveryFee === 0;
   const discount = couponDiscount + loyaltyData.pointsDiscount;
   const grandTotal = Math.max(0, cartTotal + deliveryFee - discount);
 

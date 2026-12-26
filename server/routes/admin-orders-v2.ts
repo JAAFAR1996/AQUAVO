@@ -45,7 +45,6 @@ type LockedOrder = {
   status: string;
   payment_status: string | null;
   user_id: string | null;
-  client_ip: string | null;
   carrier: string | null;
   carrier_fee: string | null;
 };
@@ -106,24 +105,6 @@ async function runPostCommitCustomerEffects(order: any, oldStatus: string, newSt
     }
   } catch (error) {
     console.error("[AdminOrdersV2] post-commit loyalty effect failed", error);
-  }
-}
-
-async function recordRejectedIp(clientIp: string | null): Promise<void> {
-  if (!clientIp) return;
-  const db = getDb();
-  if (!db) return;
-  try {
-    await db.execute(sql`
-      INSERT INTO banned_ips(ip_address,rejection_count,is_active,last_rejection_at,created_at)
-      VALUES(${clientIp},1,false,NOW(),NOW())
-      ON CONFLICT(ip_address) DO UPDATE SET
-        rejection_count=banned_ips.rejection_count+1,last_rejection_at=NOW(),
-        is_active=(banned_ips.rejection_count+1)>=3,
-        ban_reason=CASE WHEN (banned_ips.rejection_count+1)>=3 THEN 'حظر تلقائي: رفض استلام 3 طلبات' ELSE banned_ips.ban_reason END
-    `);
-  } catch (error) {
-    console.error("[AdminOrdersV2] rejection IP update failed", error);
   }
 }
 
@@ -215,7 +196,7 @@ export function createAdminOrdersV2Router() {
     try {
       const result = await db.transaction(async (tx) => {
         const lockedResult = await tx.execute(sql`
-          SELECT id,order_number,status,payment_status,user_id,client_ip,carrier,carrier_fee
+          SELECT id,order_number,status,payment_status,user_id,carrier,carrier_fee
           FROM orders WHERE id=${req.params.id} FOR UPDATE
         `);
         const locked = rowsOf<LockedOrder>(lockedResult)[0];
@@ -368,11 +349,10 @@ export function createAdminOrdersV2Router() {
             performedBy: actor.id,performedByName: actor.name ?? undefined,
           });
         }
-        return { order: updated, oldStatus, lifecycle, automaticReturn, clientIp: locked.client_ip };
+        return { order: updated, oldStatus, lifecycle, automaticReturn };
       });
 
       await runPostCommitCustomerEffects(result.order, result.oldStatus, parsed.data.status);
-      if (parsed.data.status === "rejected" && result.oldStatus !== "rejected") await recordRejectedIp(result.clientIp);
       res.json({ ...result.order, packagingLifecycle: result.lifecycle, automaticReturn: result.automaticReturn });
     } catch (error: any) {
       if (Number.isInteger(error?.statusCode) && error.statusCode >= 400 && error.statusCode < 600) {
