@@ -8,7 +8,6 @@ import { blogPostSourceFields } from "../shared/i18n/content.js";
 
 neonConfig.webSocketConstructor = ws;
 
-const BLOG_SITEMAP_LAST_MODIFIED_HEADER = "Wed, 19 Aug 2026 00:00:00 GMT";
 
 let pool: Pool | null = null;
 function getPool(): Pool {
@@ -111,7 +110,6 @@ export default async function handler(_req: VercelRequest, res: VercelResponse):
 
     res.setHeader("Content-Type", "application/xml; charset=utf-8");
     res.setHeader("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
-    res.setHeader("Last-Modified", BLOG_SITEMAP_LAST_MODIFIED_HEADER);
     res.status(200).send(xml);
   } catch (error) {
     console.error("[sitemap-blog] generation failed", error);

@@ -9,6 +9,9 @@ import { SPA_GUIDE_PAGES } from "./_guides-content-spa.js";
 import { canonicalProductCategory, categoryProductsPath } from "../shared/seo-contract.js";
 import { withSiteEntities } from "./_seo-structured-data.js";
 import { getStaticSearchMeta } from "./_static-search-meta.js";
+import { hreflangLinks } from "./_locale-meta.js";
+import { guideExistsIn, guideSearchMeta } from "../shared/guide-search-meta.js";
+import { SUPPORTED_LOCALES } from "../shared/i18n/locales.js";
 
 const GUIDE_ROUTE_ALIASES: Record<string, string> = {
   "/guides/aquarium-filter-guide": "/guides/filter-choice",
@@ -254,8 +257,10 @@ function normalizeHref(href: string): string {
 }
 
 function canonicalizePage(page: GuidePage, canonicalPath: string): GuidePage {
+  const search = guideSearchMeta(canonicalPath);
   return {
     ...page,
+    ...(search ? { title: search.title, description: search.description } : {}),
     links: page.links.map((link) => ({ ...link, href: normalizeHref(link.href) })),
     cta: { ...page.cta, href: normalizeHref(page.cta.href) },
     breadcrumb: page.breadcrumb.map((item, index) => ({
@@ -294,7 +299,11 @@ export function renderCanonicalGuideHtml(
   defaultImage: string,
   products?: GuideProduct[],
 ): string {
-  return renderGuideHtml(canonicalPath, canonicalizePage(page, canonicalPath), baseUrl, defaultImage, withSiteEntities, products);
+  const html = renderGuideHtml(canonicalPath, canonicalizePage(page, canonicalPath), baseUrl, defaultImage, withSiteEntities, products);
+  // The English and Kurdish versions name the Arabic guide as their alternate;
+  // Google ignores the set unless this page names them back.
+  const locales = SUPPORTED_LOCALES.filter((locale) => guideExistsIn(canonicalPath, locale));
+  return html.replace(/(<link rel="canonical" href="[^"]*" \/>)/i, (tag) => `${tag}\n${hreflangLinks(canonicalPath, "", locales)}`);
 }
 
 export function renderCanonicalGuideMarkdown(

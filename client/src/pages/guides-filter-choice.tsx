@@ -1,18 +1,9 @@
-import { MetaTags } from "@/components/seo/meta-tags";
 import { useTranslation } from "react-i18next";
 
 export default function GuideFilterChoice() {
   const { t } = useTranslation("guides");
   return (
     <>
-      {/* SEO / GEO / AEO 2026 */}
-      <MetaTags
-        title={t("guides-filter-choice.s1")}
-        description={t("guides-filter-choice.s2")}
-        keywords={[t("guides-filter-choice.s3"), t("guides-filter-choice.s4"), t("guides-filter-choice.s5"), t("guides-filter-choice.s6"), t("guides-filter-choice.s7"), "AQUAVO"]}
-        url="https://www.aquavoiq.com/guides-filter-choice"
-        canonicalUrl="https://www.aquavoiq.com/guides-filter-choice"
-      />
     <div className="fltr-wrap">
 
       <header className="fltr-bar">

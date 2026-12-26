@@ -232,13 +232,22 @@ describe("the Offer is complete and truthful on both paths", () => {
     expect((shipping.shippingRate as Record<string, unknown>).currency).toBe("IQD");
   });
 
-  it("invents no gtin, mpn, return policy or member price", async () => {
+  it("invents no gtin, mpn, return terms or member price", async () => {
     for (const html of [await browserHtml(), await crawlerHtml()]) {
       const product = nodeOfType(html, "Product")!;
       const offer = nodeOfType(html, "Offer")!;
       expect(product.gtin).toBeUndefined();
       expect(product.mpn).toBeUndefined();
-      expect(offer.hasMerchantReturnPolicy).toBeUndefined();
+      // The Offer only points at the store's published policy page. It states no
+      // return window, fee or method, because the policy page states none.
+      expect(offer.hasMerchantReturnPolicy).toEqual({ "@id": "https://www.aquavoiq.com/#return-policy" });
+      const store = nodeOfType(html, "OnlineStore")!;
+      expect(store.hasMerchantReturnPolicy).toEqual({
+        "@type": "MerchantReturnPolicy",
+        "@id": "https://www.aquavoiq.com/#return-policy",
+        merchantReturnLink: "https://www.aquavoiq.com/return-policy",
+      });
+      expect(product.category).toMatchObject({ "@type": "CategoryCode", codeValue: expect.stringMatching(/^\d+$/) });
       expect(offer.priceSpecification).toBeUndefined();
     }
   });

@@ -1,4 +1,4 @@
-import type { Locale } from "./i18n/locales.js";
+import { DEFAULT_LOCALE, type Locale } from "./i18n/locales.js";
 import { canonicalProductCategory } from "./seo-contract.js";
 
 /**
@@ -282,3 +282,13 @@ export function productsAppropriateForGuide<T extends { slug?: string | null }>(
 
 /** Heading above the guide's product block, wherever it is rendered. */
 export const GUIDE_PRODUCTS_HEADING = "منتجات مرتبطة بهذا الدليل";
+
+const GUIDE_PRODUCTS_HEADINGS: Readonly<Record<Locale, string>> = {
+  ar: GUIDE_PRODUCTS_HEADING,
+  en: "Products related to this guide",
+  ckb: "بەرهەمە پەیوەندیدارەکان بەم ڕێنماییە",
+};
+
+export function guideProductsHeading(locale: Locale = DEFAULT_LOCALE): string {
+  return GUIDE_PRODUCTS_HEADINGS[locale] ?? GUIDE_PRODUCTS_HEADING;
+}
