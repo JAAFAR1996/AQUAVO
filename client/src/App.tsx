@@ -1124,8 +1124,7 @@ function AppShell() {
                   </IdleMount>
 
                   <Toaster />
-                  {/* Product pages are where people read and decide, so no snow over the text there. */}
-                  {!isStandalonePage && !location.startsWith("/admin") && !/^(\/(en|ckb))?\/products\/[^/]+/.test(location) && (
+                  {!isStandalonePage && !location.startsWith("/admin") && (
                     <IdleMount timeout={1500}>
                       <Suspense fallback={null}>
                         <WinterSnow />

@@ -6,7 +6,6 @@ import { useEffect, useRef, useState } from "react";
  * وتتجمع بشويش فوك كلمات العناوين وفوك القطع والأزرار.
  * أول ما الزبون يحرك الصفحة، الثلج المتجمع يختفي بنعومة (ما يتسحل ويا التمرير)،
  * ومن توكف الصفحة يرجع يتجمع من الصفر.
- * خفيف عن قصد: يزين الصفحة وما يغطي الكلام. ما يطلع بصفحة المنتج ولا بشاشة الشراء.
  * لا يمنع الضغط على أي عنصر، يوقف من يطلع الزبون من التبويب،
  * ويحترم إعداد تقليل الحركة. يشتغل فقط ضمن فترة الموسم.
  */
@@ -141,13 +140,13 @@ export function WinterSnow() {
       return {
         x: Math.random() * W,
         y: anywhere ? Math.random() * H : -30,
-        size: 6 + depth * 11,
-        speed: 14 + depth * 26,
+        size: 7 + depth * 17,
+        speed: 18 + depth * 46,
         sway: 6 + depth * 18,
         phase: Math.random() * Math.PI * 2,
         rot: Math.random() * Math.PI * 2,
         spin: (Math.random() - 0.5) * 1.2,
-        alpha: 0.35 + depth * 0.3,
+        alpha: 0.6 + depth * 0.4,
         sprite: Math.floor(Math.random() * SPRITE_COUNT),
         land: Math.random() < 0.7, // مو كل البلورات تستقر، حتى يبقى الثلج نازل
       };
@@ -206,7 +205,7 @@ export function WinterSnow() {
     const drawLedges = () => {
       if (pileAlpha <= 0.01) return;
       ctx.save();
-      ctx.globalAlpha = pileAlpha * 0.7;
+      ctx.globalAlpha = pileAlpha * 0.92;
       ctx.shadowColor = "rgba(11, 60, 80, 0.3)";
       ctx.shadowBlur = 2;
       ctx.shadowOffsetY = 0.5;
@@ -280,8 +279,8 @@ export function WinterSnow() {
       drawLedges();
       if (sprite.complete && sprite.naturalWidth > 0) {
         // ظل خفيف حتى يبين الثلج الأبيض على خلفية الموقع الفاتحة
-        ctx.shadowColor = "rgba(11, 60, 80, 0.3)";
-        ctx.shadowBlur = 2;
+        ctx.shadowColor = "rgba(11, 60, 80, 0.55)";
+        ctx.shadowBlur = 3;
         for (const f of flakes) {
           f.phase += dt;
           const prevY = f.y;
