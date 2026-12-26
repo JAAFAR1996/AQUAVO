@@ -545,7 +545,7 @@ export async function prepareFailedDeliveryCareRetry(jobId: string): Promise<Man
              COALESCE(job.metadata->'manual_retry_history', '[]'::jsonb)
              || jsonb_build_array(jsonb_build_object(
                'requested_at', clock_timestamp(),
-               'previous_error_code', ${errorCode},
+               'previous_error_code', ${errorCode}::text,
                'previous_attempt_count', job.attempt_count,
                'previous_provider_message_id', job.provider_message_id,
                'previous_provider_status', job.provider_status,

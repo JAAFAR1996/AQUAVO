@@ -49,7 +49,7 @@ export const ROUTES: readonly string[] = [
 
 /** Prefixes whose remainder is a dynamic segment (`/blog/:id` → `/blog/`). */
 export const DYNAMIC_PREFIXES: readonly string[] = [
-  "/blog/", "/products/", "/order-confirmation/", "/invoice/", "/verify-certificate/",
+  "/blog/", "/products/", "/order-confirmation/", "/invoice/", "/verify-certificate/", "/order-tracking/",
 ];
 
 export type InternalLinkViolation = {

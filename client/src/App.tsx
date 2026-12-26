@@ -811,6 +811,11 @@ function Router() {
         {() => (<ErrorBoundary><Suspense fallback={<PageLoader />}><PageTransition><OrderTracking /></PageTransition></Suspense></ErrorBoundary>)}
       </Route>
 
+      {/* Tracking link from WhatsApp messages: opens the order without typing */}
+      <Route path="/order-tracking/:orderNumber">
+        {(params) => (<ErrorBoundary><Suspense fallback={<PageLoader />}><PageTransition><OrderTracking key={params.orderNumber} initialOrderNumber={params.orderNumber} /></PageTransition></Suspense></ErrorBoundary>)}
+      </Route>
+
       {/* Lazy loaded blog */}
       <Route path="/blog">
         {() => (

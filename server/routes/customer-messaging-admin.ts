@@ -245,7 +245,7 @@ export function createCustomerMessagingAdminRouter(): RouterType {
           return {
             ...job,
             metadata: sanitizeCustomerMessageMetadata(job.metadata),
-            manualRetryAllowed: errorIsRetrySafe && (preAcceptanceFailure || confirmedProviderFailure),
+            manualRetryAllowed: String(job.job_type) === "delivery_care" && errorIsRetrySafe && (preAcceptanceFailure || confirmedProviderFailure),
           };
         });
 
