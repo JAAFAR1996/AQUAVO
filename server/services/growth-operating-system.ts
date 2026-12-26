@@ -1611,7 +1611,7 @@ export async function suppressLifecycleJob(jobId:string, reason:string) {
   const result=await db.execute(sql`
     UPDATE public.customer_lifecycle_jobs
     SET status='suppressed',
-        metadata=metadata || jsonb_build_object('suppressReason',${cleanReason},'suppressedAt',now()),
+        metadata=metadata || jsonb_build_object('suppressReason',${cleanReason}::text,'suppressedAt',now()),
         updated_at=now()
     WHERE id=${jobId} AND status IN ('ready','planned')
     RETURNING id,job_type,order_id,status,updated_at

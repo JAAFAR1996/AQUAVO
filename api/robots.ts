@@ -14,6 +14,7 @@ Disallow: /forgot-password
 Disallow: /reset-password
 Disallow: /order-confirmation/
 Disallow: /invoice/
+Disallow: /order-tracking/
 Disallow: /search
 Disallow: /wishlist
 Disallow: /compare
