@@ -1,11 +1,11 @@
-# Translation validation (2026-12-27T12:12:21.947Z)
+# Translation validation (2026-12-27T14:05:03.613Z)
 
 ## UI bundles
 
 | locale | present / total | errors | warnings |
 |---|---|---|---|
-| en | 6518 / 6518 | 0 | 0 |
-| ckb | 6518 / 6518 | 0 | 0 |
+| en | 6519 / 6519 | 0 | 0 |
+| ckb | 6519 / 6519 | 0 | 0 |
 
 ## Content (public set)
 

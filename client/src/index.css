@@ -1364,6 +1364,12 @@ body:has(.aq-shrimp-launcher) .aq-scroll-top { bottom: 5.25rem; }
   }
 }
 
+/* Product page: the chat button never sits on top of the buy button. */
+@media (max-width: 767px) {
+  .aq-shrimp-launcher { transition: opacity .2s ease; }
+  html[data-buy-in-view] .aq-shrimp-launcher { opacity: 0; pointer-events: none; }
+}
+
 /* Cart bar (phones): sits above whichever bottom bar the page already has; everything floating moves up by its height. */
 @media (max-width: 767px) {
   .aq-cart-bar { bottom: 0; padding-bottom: max(8px, env(safe-area-inset-bottom, 0px)); }
