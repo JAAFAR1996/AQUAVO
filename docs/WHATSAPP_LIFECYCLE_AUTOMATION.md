@@ -76,11 +76,14 @@ reminder; a later purchase suppresses stale recommendations.
 
 ## Consent model
 
-The independent, default-off checkbox submits whatsappOptionalMarketingOptIn on
-COD, online payment and manual invoice confirmation. Legacy booleans cannot
-grant consent. A missing checkbox never constitutes a STOP event.
+Accepting the published terms is the single consent. The required checkout
+checkbox and the manual invoice's accept button both link to the terms page and
+submit whatsappOptionalMarketingOptIn with whatsappConsentControl terms-page-v1.
+Legacy booleans cannot grant consent.
 
-Only an explicit, order-specific optional-v2 ledger event counts. It is recorded
+An order-specific optional-v2 or terms-page-v1 ledger event counts. Events without
+a control count only from 2026-10-27 until 2026-12-14T11:40:10Z, when the terms
+already described these messages and accepting them was the consent. It is recorded
 in a savepoint on fresh creation. Failure leaves the order intact and blocks
 proactive marketing. Never infer proof from a legacy flag during repair or replay.
 Any prior STOP on the normalised phone blocks future proactive sends, including

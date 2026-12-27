@@ -1,4 +1,4 @@
-import { captureOptionalConsent } from "../services/whatsapp-optional-consent.js";
+import { captureOptionalConsent, WHATSAPP_CONSENT_CONTROLS } from "../services/whatsapp-optional-consent.js";
 import { isVariantPurchasable } from "../../shared/variant-commerce.js";
 import { randomUUID } from "node:crypto";
 import { Router, type NextFunction, type Request, type Response } from "express";
@@ -43,7 +43,9 @@ export function createInvoiceV2Router() {
     }
 
     try {
-      // Only the dedicated unchecked checkbox qualifies. Older clients always posted true.
+      // Accepting the invoice accepts the linked terms page, which describes the WhatsApp messages.
+      // A page that did not show that link does not send this control, so it never counts.
+      const consentControl = WHATSAPP_CONSENT_CONTROLS.find((control) => control === req.body?.whatsappConsentControl) ?? "optional-v2";
       const whatsappMarketingOptIn = req.body?.whatsappOptionalMarketingOptIn === true;
 
       const outcome = await db.transaction(async (tx) => {
@@ -183,7 +185,7 @@ export function createInvoiceV2Router() {
           createdAt: new Date(),
           updatedAt: new Date(),
         } as any);
-        if (whatsappMarketingOptIn) await captureOptionalConsent(tx, orderId);
+        if (whatsappMarketingOptIn) await captureOptionalConsent(tx, orderId, consentControl);
 
         await tx.insert(orderItems).values(lines.map(({ raw, snapshot }) => ({
           id: randomUUID(),
