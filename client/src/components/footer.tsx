@@ -23,7 +23,6 @@ import { formatShippingFeeNumber, useShippingFee } from "@/contexts/shipping-fee
 const shopLinks = [
   { href: "/products", key: "links.allProducts" },
   { href: "/journey", key: "links.journey" },
-  { href: "/deals", key: "links.deals" },
   { href: "/order-tracking", key: "links.orderTracking" },
 ] as const;
 
