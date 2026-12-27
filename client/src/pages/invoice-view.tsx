@@ -341,6 +341,7 @@ function ManualInvoice({ token }: { token: string }) {
                   variantLabel: item.variantLabel && !item.name.endsWith(` — ${item.variantLabel}`) ? item.variantLabel : undefined,
                   quantity: item.quantity,
                   priceAtPurchase: String(item.unitPrice),
+                  image: item.imageUrl,
                 }))}
                 subtotal={invoice.subtotal}
                 deliveryFee={invoice.delivery}
