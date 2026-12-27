@@ -920,12 +920,12 @@ export default function ProductDetails() {
                   <a key={id} href={`#product-info-${id}`} className="rounded-full border border-border px-4 py-2 text-sm hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{label}</a>
                 ))}
               </nav>
-              <ProductInformationSection id="product-info-benefits" title={t("benefits.title")} icon={<Leaf className="h-5 w-5 text-primary" aria-hidden="true" />}>
+              <ProductInformationSection defaultOpen={decisionBenefits.length > 0} id="product-info-benefits" title={t("benefits.title")} icon={<Leaf className="h-5 w-5 text-primary" aria-hidden="true" />}>
                 <div className="space-y-4" dir={dir}>
                   {decisionBenefits.length > 0 ? (
                     <ul className={decisionBenefits.length > 2 ? "grid gap-3 sm:grid-cols-2 lg:grid-cols-3" : decisionBenefits.length === 2 ? "grid gap-3 sm:grid-cols-2" : "grid gap-3"}>
                       {decisionBenefits.map((benefit, index) => (
-                        <li key={`${index}-${benefit}`} className="flex items-start gap-3 rounded-lg border border-primary/20 bg-primary/5 p-4 text-sm leading-7">
+                        <li key={`${index}-${benefit}`} className="flex items-start gap-3 rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm leading-7 md:p-4">
                           <Check className="mt-1 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                           <span>{bidi(benefit)}</span>
                         </li>
