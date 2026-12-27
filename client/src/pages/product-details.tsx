@@ -181,6 +181,21 @@ export default function ProductDetails() {
     return () => observer.disconnect();
   }, [product?.id]);
 
+  // While the buy button itself is on screen, the floating chat button steps aside on phones.
+  useEffect(() => {
+    const el = primaryAddRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const root = document.documentElement;
+    const observer = new IntersectionObserver(([entry]) => {
+      root.toggleAttribute("data-buy-in-view", Boolean(entry?.isIntersecting));
+    }, { threshold: 0 });
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      root.removeAttribute("data-buy-in-view");
+    };
+  }, [product?.id]);
+
   // Use embedded variants if available, otherwise use legacy
   const hasEmbeddedVariants = Boolean(product?.hasVariants);
   const activeVariants = product?.variants?.filter(isVariantActive) ?? [];
@@ -415,6 +430,11 @@ export default function ProductDetails() {
     ? decisionSpecs.benefits.filter((value): value is string => typeof value === "string" && value.trim().length > 0)
     : [];
   const intro = productIntro(product.description, decisionCardBenefit);
+  // When the short line was taken from the description itself, do not print it twice.
+  const descriptionText = (product.description ?? '').trim();
+  const descriptionBody = intro && descriptionText.startsWith(intro)
+    ? descriptionText.slice(intro.length).trim()
+    : descriptionText;
   const safetyWarnings = Array.isArray(displaySpecs.safetyWarnings)
     ? displaySpecs.safetyWarnings.filter((value): value is string => typeof value === 'string' && value.trim().length > 0)
     : typeof displaySpecs['تحذيرات'] === 'string' ? [displaySpecs['تحذيرات']] : [];
@@ -429,29 +449,29 @@ export default function ProductDetails() {
         price={priceDisplay.price ?? undefined}
       />
 
-      <main id="main-content" className="flex-1 py-8 md:py-12" dir={dir}>
+      <main id="main-content" className="flex-1 py-4 md:py-12" dir={dir}>
         <div className="container mx-auto px-4">
           <>
             {/* Breadcrumbs */}
-            <Breadcrumb className="mb-6">
+            <Breadcrumb className="mb-3 md:mb-6">
               <BreadcrumbList>
                 <BreadcrumbItem>
                   <BreadcrumbLink asChild>
-                    <Link href="/">{t("breadcrumb.home")}</Link>
+                    <Link href="/" className="inline-flex items-center">{t("breadcrumb.home")}</Link>
                   </BreadcrumbLink>
                 </BreadcrumbItem>
                 <BreadcrumbSeparator />
                 <BreadcrumbItem>
                   <BreadcrumbLink asChild>
-                    <Link href="/products">{t("breadcrumb.products")}</Link>
+                    <Link href="/products" className="inline-flex items-center">{t("breadcrumb.products")}</Link>
                   </BreadcrumbLink>
                 </BreadcrumbItem>
                 <BreadcrumbSeparator />
                 <BreadcrumbItem>
                   <BreadcrumbPage>{localizeCategoryName(product.category, locale)}</BreadcrumbPage>
                 </BreadcrumbItem>
-                <BreadcrumbSeparator />
-                <BreadcrumbItem>
+                <BreadcrumbSeparator className="hidden md:inline-flex" />
+                <BreadcrumbItem className="hidden md:inline-flex">
                   <BreadcrumbPage>{bidi(productDisplay.name)}</BreadcrumbPage>
                 </BreadcrumbItem>
               </BreadcrumbList>
@@ -464,7 +484,7 @@ export default function ProductDetails() {
               </div>
             )}
 
-            <div className="grid lg:grid-cols-2 gap-12">
+            <div className="grid gap-5 lg:grid-cols-2 lg:gap-12">
               {/* min-w-0: without it a long row of thumbnails makes the whole page wider than a phone screen. */}
               <div className="relative min-w-0">
                 {/* Product Badges */}
@@ -599,6 +619,31 @@ export default function ProductDetails() {
                   )}
                 </div>
 
+                {/* Stock Status */}
+                <div className="flex items-center gap-2 mb-4" role="status">
+                  {isComingSoon ? (
+                    <span className="text-sm font-medium text-muted-foreground">{t("price.soon")}</span>
+                  ) : requiresVariantSelection ? (
+                    <span className="text-sm font-medium text-muted-foreground">{t("stock.chooseVariant")}</span>
+                  ) : displayStock > 0 ? (
+                    <>
+                      <Check className="w-4 h-4 text-green-500" aria-hidden="true" />
+                      <span className="text-sm font-medium text-green-600 dark:text-green-400">
+                        {isKilogramProduct
+                          ? t("volcanicSizes.inStockKg", { count: displayStock })
+                          : t("stock.available", { count: displayStock })}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <Package className="w-4 h-4 text-red-500" aria-hidden="true" />
+                      <span className="text-sm font-medium text-red-600 dark:text-red-400">
+                        {t("stock.unavailable")}
+                      </span>
+                    </>
+                  )}
+                </div>
+
                 {/* Product Variants - Check for multi-dimensional first, then embedded */}
                 {hasEmbeddedVariants && product.variants && (
                   <div className="aq-motion-options mb-6">
@@ -641,89 +686,17 @@ export default function ProductDetails() {
                   </div>
                 )}
 
-                <ProductChoiceSummary facts={choiceFacts} variantLabel={selectedVariant?.label} />
-                <ProductChoiceSummary facts={choiceFacts} dimensions variantLabel={selectedVariant?.label} />
-                {product.slug === 'yee-3006' && <p className="mb-4 border-s-2 border-primary ps-4 text-sm leading-7 text-muted-foreground">{t('clarity.heater')}</p>}
-
                 {product.variants && product.variants.length > 0 && (
                   <Link href="/contact" className="mb-3 inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4">{t("clarity.selectionHelp")}</Link>
                 )}
 
-                {/* Stock Status */}
-                <div className="flex items-center gap-2 mb-4" role="status">
-                  {isComingSoon ? (
-                    <span className="text-sm font-medium text-muted-foreground">{t("price.soon")}</span>
-                  ) : requiresVariantSelection ? (
-                    <span className="text-sm font-medium text-muted-foreground">{t("stock.chooseVariant")}</span>
-                  ) : displayStock > 0 ? (
-                    <>
-                      <Check className="w-4 h-4 text-green-500" aria-hidden="true" />
-                      <span className="text-sm font-medium text-green-600 dark:text-green-400">
-                        {isKilogramProduct
-                          ? t("volcanicSizes.inStockKg", { count: displayStock })
-                          : t("stock.available", { count: displayStock })}
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      <Package className="w-4 h-4 text-red-500" aria-hidden="true" />
-                      <span className="text-sm font-medium text-red-600 dark:text-red-400">
-                        {t("stock.unavailable")}
-                      </span>
-                    </>
-                  )}
-                </div>
-
-                <FoodProductFacts product={product} />
-                {safetyWarnings.length > 0 && <aside className="mb-5 text-sm leading-7 text-muted-foreground" aria-label={t('clarity.beforeUse')}>
-                  <p><span className="font-semibold text-foreground">{t('clarity.beforeUse')}: </span>{bidi(safetyWarnings[0])}</p>
-                  {safetyWarnings.length > 1 && <a href="#product-info-usage" className="underline underline-offset-4" onClick={() => document.getElementById('product-info-usage')?.querySelector<HTMLButtonElement>('button[data-state="closed"]')?.click()}>{t('usage.safety')}</a>}
-                </aside>}
-
-                {/* Purchase confidence — real, verifiable facts only (Cash on
-                    Delivery, flat shipping fee, 24/7 support), surfaced right
-                    above the quantity/CTA controls. */}
-                <ul
-                  className="flex flex-col gap-2 mb-4 pt-5 border-t border-border list-none"
-                  aria-label={t("trust.label")}
-                >
-                  <li className="flex items-center gap-2 text-sm">
-                    <Truck className="w-4 h-4 text-primary" aria-hidden="true" />
-                    <span className="font-medium">{deliveryFeeForOrder(displayPrice * quantity, shippingFee) === 0 ? t("trust.deliveryFree") : t("trust.delivery", { fee: formatIQD(shippingFee) })}</span>
-                  </li>
-                  <li className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <Clock className="w-4 h-4" aria-hidden="true" />
-                    <span>{t("trust.deliveryTime", { days: DELIVERY_DAYS })}</span>
-                  </li>
-                  <li className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <Banknote className="w-4 h-4" aria-hidden="true" />
-                    <span>{t("trust.payment")}</span>
-                  </li>
-                  <li><Link href="/return-policy" className="inline-flex min-h-11 items-center text-sm text-primary underline underline-offset-4">{t("clarity.warrantyPolicy")}</Link></li>
-                </ul>
-
-                {product3DMeta && (
-                  <ul className="mb-6 grid gap-2 rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm list-none">
-                    <li className="flex items-start gap-2">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                      <span>{t("model3d.note1")}</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                      <span>{t("model3d.note2")}</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                      <span>{t("model3d.note3")}</span>
-                    </li>
-                  </ul>
-                )}
-
                 {/* Quantity & Add to Cart */}
                 {hasPrice && displayStock > 0 && (
-                  <div className="space-y-4 mb-6">
+                  <div className="mb-6 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 md:block md:space-y-4">
                     <div className="flex items-center gap-4">
-                      <span className="text-sm font-medium" id="quantity-label">{t("quantity.label")}{isKilogramProduct ? t("quantity.kilo") : ""}</span>
+                      {/* On phones the stepper and the button share one row, so the label is for screen readers;
+                          the per-kilo unit is already printed beside the price. */}
+                      <span className="text-sm font-medium max-md:sr-only" id="quantity-label">{t("quantity.label")}{isKilogramProduct ? t("quantity.kilo") : ""}</span>
                       <div
                         className="flex items-center border rounded-lg"
                         role="group"
@@ -768,8 +741,8 @@ export default function ProductDetails() {
                       belong in a lower visual tier, never level with add-to-cart).
                       min-w-0 stays load-bearing for long Sorani labels.
                     */}
-                    <div className="flex flex-col gap-3">
-                      <div ref={primaryAddRef}>
+                    <div className="contents md:flex md:flex-col md:gap-3">
+                      <div ref={primaryAddRef} className="min-w-0">
                       <DynamicButton
                         // Keep the full-width conversion CTA on phones, while
                         // the original Dqnamo label/icon crossfade responds to
@@ -781,7 +754,7 @@ export default function ProductDetails() {
                           : isAddedToCart
                             ? <Check />
                             : <ShoppingCart />}
-                        className={`h-12 w-full min-w-0 rounded-lg text-lg font-semibold ${isAddedToCart ? "border-green-600 bg-green-600 hover:bg-green-700" : ""}`}
+                        className={`h-12 w-full min-w-0 rounded-lg text-base font-semibold md:text-lg ${isAddedToCart ? "border-green-600 bg-green-600 hover:bg-green-700" : ""}`}
                         onClick={handleAddToCart}
                         disabled={isAddingToCart || !canPurchase}
                         aria-disabled={isAddingToCart || !canPurchase}
@@ -790,7 +763,7 @@ export default function ProductDetails() {
                         {isAddingToCart ? t("cart.adding") : isAddedToCart ? t("cart.added") : requiresVariantSelection ? t("cart.chooseVariant") : t("cart.add")}
                       </DynamicButton>
                       </div>
-                      <div className="flex flex-wrap items-center justify-between gap-1 text-sm">
+                      <div className="col-span-2 flex flex-wrap items-center justify-between gap-1 text-sm">
                         <WishlistButton
                           product={product}
                           variant="default"
@@ -821,7 +794,7 @@ export default function ProductDetails() {
                       productName={product.name}
                       category={product.category}
                       message={productWhatsAppMessage("whatsapp.message")}
-                      className="flex items-center justify-center gap-2 w-full h-11 rounded-md border border-green-600/30 text-green-600 hover:bg-green-50 dark:hover:bg-green-950/20 text-sm font-medium transition-colors"
+                      className="col-span-2 flex items-center justify-center gap-2 w-full h-11 rounded-md border border-green-600/30 text-green-600 hover:bg-green-50 dark:hover:bg-green-950/20 text-sm font-medium transition-colors"
                       onClick={() => {
                         noteVariantHandoff();
                         void import("@/lib/analytics").then(m => m.trackWhatsAppClick("product", product.name));
@@ -860,6 +833,63 @@ export default function ProductDetails() {
                   </div>
                 )}
 
+
+                {/* Purchase confidence — real, verifiable facts only (Cash on
+                    Delivery, flat shipping fee, 24/7 support), surfaced right
+                    above the quantity/CTA controls. */}
+                <ul
+                  className="flex flex-col gap-2 mb-4 pt-5 border-t border-border list-none"
+                  aria-label={t("trust.label")}
+                >
+                  <li className="flex items-center gap-2 text-sm">
+                    <Truck className="w-4 h-4 text-primary" aria-hidden="true" />
+                    <span className="font-medium">{deliveryFeeForOrder(displayPrice * quantity, shippingFee) === 0 ? t("trust.deliveryFree") : t("trust.delivery", { fee: formatIQD(shippingFee) })}</span>
+                  </li>
+                  <li className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <Clock className="w-4 h-4" aria-hidden="true" />
+                    <span>{t("trust.deliveryTime", { days: DELIVERY_DAYS })}</span>
+                  </li>
+                  <li className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <Banknote className="w-4 h-4" aria-hidden="true" />
+                    <span>{t("trust.payment")}</span>
+                  </li>
+                  <li><Link href="/return-policy" className="inline-flex min-h-11 items-center text-sm text-primary underline underline-offset-4">{t("clarity.warrantyPolicy")}</Link></li>
+                </ul>
+
+                {/* The product text itself. It used to sit inside the closed "specifications"
+                    section, so on a phone the shopper saw one line and a price. */}
+                {descriptionBody && (
+                  <div data-testid="product-description" className="mb-6 whitespace-pre-line border-t border-border pt-5 text-base leading-8 text-foreground">
+                    {bidi(descriptionBody)}
+                  </div>
+                )}
+
+                <ProductChoiceSummary facts={choiceFacts} variantLabel={selectedVariant?.label} />
+                <ProductChoiceSummary facts={choiceFacts} dimensions variantLabel={selectedVariant?.label} />
+                {product.slug === 'yee-3006' && <p className="mb-4 border-s-2 border-primary ps-4 text-sm leading-7 text-muted-foreground">{t('clarity.heater')}</p>}
+
+                <FoodProductFacts product={product} />
+                {safetyWarnings.length > 0 && <aside className="mb-5 text-sm leading-7 text-muted-foreground" aria-label={t('clarity.beforeUse')}>
+                  <p><span className="font-semibold text-foreground">{t('clarity.beforeUse')}: </span>{bidi(safetyWarnings[0])}</p>
+                  {safetyWarnings.length > 1 && <a href="#product-info-usage" className="underline underline-offset-4" onClick={() => document.getElementById('product-info-usage')?.querySelector<HTMLButtonElement>('button[data-state="closed"]')?.click()}>{t('usage.safety')}</a>}
+                </aside>}
+
+                {product3DMeta && (
+                  <ul className="mb-6 grid gap-2 rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm list-none">
+                    <li className="flex items-start gap-2">
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                      <span>{t("model3d.note1")}</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                      <span>{t("model3d.note2")}</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                      <span>{t("model3d.note3")}</span>
+                    </li>
+                  </ul>
+                )}
 
                 {/* YEE Certificate of Authenticity - Trust Signal */}
                 {product?.brand?.toLowerCase() === 'yee' && (
@@ -908,7 +938,6 @@ export default function ProductDetails() {
               </ProductInformationSection>
               <ProductInformationSection id="product-info-specs" title={t("specs.title")} icon={<Info className="h-5 w-5 text-primary" aria-hidden="true" />}>
                 <div className="space-y-4" dir={dir}>
-                  <p className="whitespace-pre-line text-sm leading-7 text-muted-foreground">{bidi(product.description ?? '')}</p>
                   <h3 className="font-semibold">{t("specs.info")}</h3>
                   <dl className={product.reviewCount > 0 ? "grid gap-4 sm:grid-cols-3" : "grid gap-4 sm:grid-cols-2"}>
                     <div className="space-y-1 rounded-lg bg-muted/50 p-4">
@@ -1055,7 +1084,8 @@ export default function ProductDetails() {
         </div>
       </main>
 
-      <BackToTop />
+      {/* On phones the sticky purchase bar is there; a second floating button only covers the text. */}
+      <BackToTop className="hidden md:inline-flex" />
 
       {/* P1.8: Sticky mobile Add to Cart bar */}
       {product && canPurchase && isPrimaryAddPastViewport && !isEditingText && (
