@@ -5,7 +5,7 @@ import { storage } from "../storage/index.js";
 import { isCartVariantError, isStockError } from "../storage/order-storage.js";
 import { z } from "zod";
 import { analyticsTracker } from "../services/analytics-tracker.js";
-import * as Sentry from "@sentry/node";
+import { tagFlow } from "../utils/error-reporting.js";
 
 const CLIENT_VIEW_SESSION_ID = /^cs_[A-Za-z0-9_]{1,64}$/;
 
@@ -21,7 +21,7 @@ export function createCartRouter(): RouterType {
 
     // Tag all cart requests so errors surface under the "cart" flow in Sentry
     router.use((_req, _res, next) => {
-        Sentry.setTag("flow", "cart");
+        tagFlow("cart");
         next();
     });
 

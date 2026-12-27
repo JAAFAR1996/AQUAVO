@@ -3,7 +3,6 @@ import { db } from "../db.js";
 import { imageAnalyses, products, diagnosisCases, diagnosisFeedback, type InsertImageAnalysis } from "../../shared/schema.js";
 import { eq, desc, inArray, sql, and } from "drizzle-orm";
 import { aiMonitor } from "./ai-monitor.js";
-import OpenAI from "openai";
 import { vetRAG } from "./vet-rag.js";
 import { embeddingGenerator } from "./embedding-generator.js";
 import { diagnosticPipeline } from "./diagnostic-pipeline.js";
@@ -270,6 +269,7 @@ export class VisualAI {
     prompt: string,
     apiKey: string
   ): Promise<string> {
+    const { default: OpenAI } = await import("openai");
     const openai = new OpenAI({ apiKey });
     
     const response = await openai.chat.completions.create({

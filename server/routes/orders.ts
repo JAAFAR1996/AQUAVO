@@ -3,7 +3,7 @@ import { Router } from "express";
 import { timingSafeEqual } from "node:crypto";
 import { storage } from "../storage/index.js";
 import { requireAuth, getSession } from "../middleware/auth.js";
-import * as Sentry from "@sentry/node";
+import { tagFlow } from "../utils/error-reporting.js";
 import { orderLimiter, orderTrackingLimiter } from "../middleware/rate-limit.js";
 import { z } from "zod";
 import { analyticsTracker } from "../services/analytics-tracker.js";
@@ -163,7 +163,7 @@ export function createOrderRouter(): RouterType {
 
     // Tag all order requests so errors surface under the "order" flow in Sentry
     router.use((_req, _res, next) => {
-        Sentry.setTag("flow", "order");
+        tagFlow("order");
         next();
     });
 

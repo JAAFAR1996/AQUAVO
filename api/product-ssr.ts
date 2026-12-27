@@ -1,18 +1,15 @@
 import "../server/suppress.js";
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { Pool, neonConfig } from "@neondatabase/serverless";
-import ws from "ws";
+import type { Pool } from "@neondatabase/serverless";
+import { getPagePool } from "./_db-pool.js";
 import stableSsrHandler from "./ssr-meta.js";
-
-neonConfig.webSocketConstructor = ws;
 
 const CANONICAL_ORIGIN = "https://www.aquavoiq.com";
 const CANONICAL_HOST = "www.aquavoiq.com";
 
-let pool: Pool | null = null;
 function getPool(): Pool {
-  if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL unavailable for product SSR");
-  if (!pool) pool = new Pool({ connectionString: process.env.DATABASE_URL });
+  const pool = getPagePool();
+  if (!pool) throw new Error("DATABASE_URL unavailable for product SSR");
   return pool;
 }
 

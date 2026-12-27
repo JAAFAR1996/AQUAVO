@@ -1,7 +1,6 @@
 import "../server/suppress.js";
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { Pool, neonConfig } from "@neondatabase/serverless";
-import ws from "ws";
+import { getPagePool as getPool } from "./_db-pool.js";
 import { HTML_TEMPLATE } from "./_html-template.js";
 import { GUIDE_CONTENT_PAGES, renderGuidesIndexHtml, renderGuidesIndexMarkdown } from "./_guides-content.js";
 import { guideProductsFromRows, renderCanonicalGuideHtml, renderCanonicalGuideMarkdown, resolveGuidePage } from "./_canonical-guides.js";
@@ -50,15 +49,6 @@ import { getStaticSearchMeta } from "./_static-search-meta.js";
 import { guideExistsIn, guideSearchMeta } from "../shared/guide-search-meta.js";
 import { isPageTranslated } from "./_page-i18n.js";
 import { PASSWORD_RECOVERY_HEADERS, passwordRecoveryLocale, renderPasswordRecoveryHtml, renderPasswordRecoveryMarkdown } from "../server/utils/password-recovery-page.js";
-
-// ─── DB Setup (lightweight, no Drizzle overhead) ────────────────────────────
-neonConfig.webSocketConstructor = ws;
-let pool: Pool | null = null;
-function getPool(): Pool | null {
-  if (!process.env.DATABASE_URL) return null;
-  if (!pool) pool = new Pool({ connectionString: process.env.DATABASE_URL });
-  return pool;
-}
 
 async function loadShippingFee(): Promise<number> {
   const db = getPool();
@@ -469,6 +459,8 @@ async function getProductMeta(slug: string, locale: Locale = DEFAULT_LOCALE): Pr
   const db = getPool();
   if (!db) return null;
   try {
+    // Asked together with the product, not after it. It has its own fallback and never rejects.
+    const shippingFeePromise = loadShippingFee();
     const { rows } = await db.query(
       // Every column in PUBLIC_PRODUCT_FIELDS, so this row can be reduced by
       // `toPublicProduct` into the byte-identical payload
@@ -570,7 +562,7 @@ async function getProductMeta(slug: string, locale: Locale = DEFAULT_LOCALE): Pr
         rating: p.rating,
         reviewCount: p.reviewCount,
         updatedAt: p.updatedAt,
-      }, { shippingFee: await loadShippingFee(), locale, contentLocale: localized.contentLocale }),
+      }, { shippingFee: await shippingFeePromise, locale, contentLocale: localized.contentLocale }),
     };
   } catch (err) {
     console.error("SSR meta: product query error", err);

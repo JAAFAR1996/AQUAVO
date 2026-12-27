@@ -8,7 +8,7 @@ import { recommendationEngine } from "../services/recommendation-engine.js";
 import { predictiveAnalytics } from "../services/predictive-analytics.js";
 import { embeddingGenerator } from "../services/embedding-generator.js";
 import { analyticsTracker } from "../services/analytics-tracker.js";
-import * as Sentry from "@sentry/node";
+import { tagFlow } from "../utils/error-reporting.js";
 import { toPublicProduct, toPublicProducts } from "../../shared/public-product.js";
 import { localizeJsonResponses } from "../middleware/localize-response.js";
 import { DEFAULT_LOCALE } from "../../shared/i18n/locales.js";
@@ -373,7 +373,7 @@ export function createProductRouter(): RouterType {
 
     // Semantic search using embeddings (AI-powered)
     router.get("/smart-search", async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-        Sentry.setTag("flow", "search");
+        tagFlow("search");
         try {
             const query = req.query.q as string;
             if (!query || query.trim().length < 2) {

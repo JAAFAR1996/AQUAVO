@@ -6,7 +6,7 @@ import { z } from "zod";
 import { sendWelcomeEmail, sendProductDiscountEmail } from "../utils/email.js";
 import { requireAdmin } from "../middleware/auth.js";
 import rateLimit from "express-rate-limit";
-import * as Sentry from "@sentry/node";
+import { tagFlow } from "../utils/error-reporting.js";
 
 const newsletterLimiter = rateLimit({
     windowMs: 60 * 60 * 1000, // 1 hour
@@ -51,7 +51,7 @@ export function createNewsletterRouter(storage: IStorage): RouterType {
 
     // Tag all newsletter requests so errors surface under the "newsletter" flow in Sentry
     router.use((_req, _res, next) => {
-        Sentry.setTag("flow", "newsletter");
+        tagFlow("newsletter");
         next();
     });
 
