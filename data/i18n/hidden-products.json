@@ -1,4 +1,6 @@
 {
   "note": "Real products with is_storefront_visible = false. The public API does not return them, so their translations cannot be compared with a public source. Remove an id when the product becomes visible.",
-  "ids": ["yee-c4-1123-1a", "yee-06741a", "yee-c4-1562-1"]
+  "ids": [
+    "yee-06741a"
+  ]
 }
