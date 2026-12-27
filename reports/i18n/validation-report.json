@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-27T11:54:59.816Z",
+  "generatedAt": "2026-12-27T12:11:49.840Z",
   "uiStats": {
     "en": {
       "total": 6518,
@@ -12,10 +12,10 @@
   },
   "contentStats": {
     "en/products": {
-      "publicTotal": 217,
-      "present": 217,
-      "complete": 217,
-      "valid": 217
+      "publicTotal": 218,
+      "present": 218,
+      "complete": 218,
+      "valid": 218
     },
     "en/blog_posts": {
       "publicTotal": 117,
@@ -30,9 +30,9 @@
       "valid": 8
     },
     "ckb/products": {
-      "publicTotal": 217,
-      "present": 217,
-      "complete": 217,
+      "publicTotal": 218,
+      "present": 218,
+      "complete": 218,
       "valid": 217
     },
     "ckb/blog_posts": {
@@ -48,8 +48,44 @@
       "valid": 8
     }
   },
-  "errors": 0,
-  "warnings": 0,
-  "byCode": {},
-  "findings": []
+  "errors": 1,
+  "warnings": 3,
+  "byCode": {
+    "content/ckb/chem-term": 1,
+    "content/ckb/glossary": 3
+  },
+  "findings": [
+    {
+      "scope": "content",
+      "locale": "ckb",
+      "where": "products/ywh-050#description",
+      "code": "glossary",
+      "severity": "warning",
+      "detail": "ornamental-fish: expected \"ماسی ڕازاندنەوە\""
+    },
+    {
+      "scope": "content",
+      "locale": "ckb",
+      "where": "products/ywh-050#description",
+      "code": "glossary",
+      "severity": "warning",
+      "detail": "gills: expected \"ڕیشوو\""
+    },
+    {
+      "scope": "content",
+      "locale": "ckb",
+      "where": "products/ywh-050#usageInstructions[0]",
+      "code": "glossary",
+      "severity": "warning",
+      "detail": "nitrite: expected \"نایترایت\""
+    },
+    {
+      "scope": "content",
+      "locale": "ckb",
+      "where": "products/ywh-050#usageInstructions[0]",
+      "code": "chem-term",
+      "severity": "error",
+      "detail": "\"nitrite\" named in the source is absent from the translation"
+    }
+  ]
 }
