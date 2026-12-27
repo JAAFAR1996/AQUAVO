@@ -12,7 +12,6 @@ import { getDb } from "../db.js";
 
 // Constants
 const REFERRAL_POINTS_REWARD = 50; // نقاط المُحيل عند تسجيل صديق
-const REFERRED_DISCOUNT_PERCENT = 5; // خصم الصديق بعد أول شراء
 
 export class ReferralStorage {
     private ensureDb() {
@@ -159,7 +158,7 @@ export class ReferralStorage {
     async markFirstPurchase(
         referredUserId: string,
         orderId: string
-    ): Promise<{ referral: Referral | null; discountCode: string | null }> {
+    ): Promise<{ referral: Referral | null }> {
         const db = this.ensureDb();
 
         // Find the referral for this user
@@ -174,11 +173,8 @@ export class ReferralStorage {
             .limit(1);
 
         if (!referral) {
-            return { referral: null, discountCode: null };
+            return { referral: null };
         }
-
-        // Generate discount code for referred user
-        const discountCode = `REF5-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
 
         // Update referral status
         const [updatedReferral] = await db.update(referrals)
@@ -186,14 +182,12 @@ export class ReferralStorage {
                 status: 'first_purchase',
                 firstOrderId: orderId,
                 firstOrderDate: new Date(),
-                referredDiscountAwarded: true,
-                referredCouponCode: discountCode,
                 updatedAt: new Date(),
             })
             .where(eq(referrals.id, referral.id))
             .returning();
 
-        return { referral: updatedReferral, discountCode };
+        return { referral: updatedReferral };
     }
 
     // Get referral stats for a user

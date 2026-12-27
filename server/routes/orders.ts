@@ -393,6 +393,11 @@ export function createOrderRouter(): RouterType {
                 res.status(409).json({ message: err.message, code: "OUT_OF_STOCK" });
                 return;
             }
+            // The wallet shrank after the customer saw the price: nothing was ordered, ask again.
+            if (err.code === "WALLET_CHANGED") {
+                res.status(409).json({ message: err.message, code: "WALLET_CHANGED" });
+                return;
+            }
             // Genuine client/validation faults stay 400.
             if (err.message?.includes('not found') ||
                 err.message?.includes('Invalid')) {

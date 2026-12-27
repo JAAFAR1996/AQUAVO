@@ -25,6 +25,8 @@ import { useToast } from "@/hooks/use-toast";
 import { motion } from "framer-motion";
 import { useAuth } from "@/contexts/auth-context";
 import { PasswordStrength, isPasswordStrong } from "@/components/auth/password-strength";
+import { useWalletRewards } from "@/hooks/use-loyalty";
+import { formatIQD } from "@/lib/utils";
 import { useTranslation } from "react-i18next";
 
 export default function Register() {
@@ -46,6 +48,8 @@ export default function Register() {
 
     // Referral code support
     const searchString = useSearch();
+    const { data: walletRewards } = useWalletRewards();
+    const friendAmount = walletRewards ? formatIQD(walletRewards.friend) : "";
     const [referralCode, setReferralCode] = useState<string | null>(null);
     const [referralValid, setReferralValid] = useState<boolean | null>(null);
 
@@ -159,7 +163,7 @@ export default function Register() {
                             <Alert className="mt-4 bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800">
                                 <Gift className="h-4 w-4 text-green-600" />
                                 <AlertDescription className="text-sm text-green-700 dark:text-green-300">
-                                    {t("register.s17")} <strong>{t("register.s18")}</strong> {t("register.s19")}
+                                    {t("register.s17")} <strong>{t("register.s18", { friend: friendAmount })}</strong> {t("register.s19")}
                                 </AlertDescription>
                             </Alert>
                         )}
@@ -259,7 +263,7 @@ export default function Register() {
                                         {referralCode && referralValid === true && (
                                             <p className="text-sm text-green-600 flex items-center gap-1">
                                                 <CheckCircle className="w-3 h-3" />
-                                                {t("register.s28")}
+                                                {t("register.s28", { friend: friendAmount })}
                                             </p>
                                         )}
                                         {referralCode && referralValid === false && (

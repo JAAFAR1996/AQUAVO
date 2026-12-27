@@ -6,12 +6,14 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { addCsrfHeader } from "@/lib/csrf";
+import type { WalletRewards } from "@shared/wallet-rewards";
 
 export interface LoyaltyBalance {
   loyaltyPoints: number;
   pendingLoyaltyPoints: number;
   loyaltyValueIQD: number;
   cashbackBalance: number;
+  walletRules?: Pick<WalletRewards, "walletMinOrder" | "walletMaxPerOrder">;
   pendingCashbackBalance: number;
   cashbackValueIQD: number;
   totalValueIQD: number;
@@ -81,6 +83,37 @@ export function useLoyaltyBalance(enabled = true) {
     enabled,
     staleTime: 5 * 60_000,
     refetchOnWindowFocus: false,
+  });
+}
+
+/** The reward amounts, as the server pays them. */
+export function useWalletRewards() {
+  return useQuery<WalletRewards>({
+    queryKey: ["/api/loyalty/rewards"],
+    queryFn: async () => {
+      const res = await fetch("/api/loyalty/rewards");
+      if (!res.ok) throw new Error("Failed to fetch wallet rewards");
+      return (await res.json()).data;
+    },
+    staleTime: 30 * 60_000,
+    refetchOnWindowFocus: false,
+  });
+}
+
+export function useEarnOptions(enabled = true) {
+  return useQuery<{
+    rewards: WalletRewards;
+    reviewsLeft: number;
+    products: Array<{ id: string; slug: string; name: string; image: string | null }>;
+  }>({
+    queryKey: ["/api/loyalty/earn"],
+    queryFn: async () => {
+      const res = await fetch("/api/loyalty/earn", { credentials: "include" });
+      if (!res.ok) throw new Error("Failed to fetch earn options");
+      return (await res.json()).data;
+    },
+    enabled,
+    staleTime: 60_000,
   });
 }
 

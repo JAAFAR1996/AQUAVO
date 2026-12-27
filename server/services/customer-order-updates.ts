@@ -103,7 +103,7 @@ function receiptFromRow(row: Row): ReceiptImageOrder | null {
     locale: row.locale === "ckb" || row.locale === "en" ? row.locale : "ar",
     items,
     deliveryFee: Number(row.shipping_cost ?? 0),
-    discount: Number(row.discount_total ?? 0) + Number(row.points_discount ?? 0) + Number(row.cashback_used ?? 0),
+    discount: Number(row.discount_total ?? 0) + Number(row.points_discount ?? 0),
     total: Number(row.payable_total),
     isPaid: row.payment_status === "paid",
   };

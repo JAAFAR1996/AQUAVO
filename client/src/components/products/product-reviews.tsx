@@ -34,6 +34,11 @@ import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import PeekRating from "@/components/ui/peek-rating";
 import { addCsrfHeader } from "@/lib/csrf";
+import { formatIQD } from "@/lib/utils";
+import { compressImage } from "@/lib/image-utils";
+import { useWalletRewards } from "@/hooks/use-loyalty";
+import { WalletHelp } from "@/components/wallet/wallet-help";
+import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { i18next } from "@/i18n";
 
@@ -81,6 +86,10 @@ export function ProductReviews({ productId, productName }: ProductReviewsProps) 
   const [helpfulLoading, setHelpfulLoading] = useState<string | null>(null);
   const itemsPerPage = 5;
 
+  const [photos, setPhotos] = useState<string[]>([]);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const { data: rewards } = useWalletRewards();
+  const queryClient = useQueryClient();
   const { user } = useAuth();
   const { toast } = useToast();
 
@@ -110,6 +119,27 @@ export function ProductReviews({ productId, productName }: ProductReviewsProps) 
       console.error("Error fetching reviews:", error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const addPhoto = async (file: File | undefined) => {
+    if (!file) return;
+    setUploadingPhoto(true);
+    try {
+      // Phone photos are larger than one request may carry; redrawing also drops the hidden location data.
+      const [, encoded] = (await compressImage(file, 1.5)).split(",");
+      const blob = new Blob([Uint8Array.from(atob(encoded), (char) => char.charCodeAt(0))], { type: "image/jpeg" });
+      const body = new FormData();
+      body.append("image", blob, "review.jpg");
+      const response = await fetch("/api/upload/image", { method: "POST", headers: addCsrfHeader(), credentials: "include", body });
+      const data = await response.json();
+      if (!response.ok || !data.url) throw new Error("upload failed");
+      setPhotos((current) => [...current, data.url].slice(0, 3));
+    } catch (error) {
+      console.error("Review photo upload failed:", error);
+      toast({ title: t("product-reviews.s12"), description: t("product-reviews.photoFailed"), variant: "destructive" });
+    } finally {
+      setUploadingPhoto(false);
     }
   };
 
@@ -149,22 +179,27 @@ export function ProductReviews({ productId, productName }: ProductReviewsProps) 
           rating,
           title: title.trim() || undefined,
           comment: comment.trim() || undefined,
+          ...(photos.length > 0 ? { images: photos } : {}),
           // Include guestName only for non-logged-in users
           ...(!user && guestName.trim() ? { guestName: guestName.trim() } : {}),
         }),
       });
 
       if (response.ok) {
+        const saved = await response.json().catch(() => null);
+        const earned = Number(saved?.walletReward ?? 0);
         toast({
           title: t("product-reviews.s10"),
-          description: t("product-reviews.s11"),
+          description: earned > 0 ? t("product-reviews.rewarded", { amount: formatIQD(earned) }) : t("product-reviews.s11"),
         });
+        if (earned > 0) void queryClient.invalidateQueries({ predicate: (query) => String(query.queryKey[0]).startsWith("/api/loyalty/") });
 
         // Reset form
         setRating(0);
         setTitle("");
         setComment("");
         setGuestName("");
+        setPhotos([]);
 
         // Refresh reviews
         fetchReviews();
@@ -419,6 +454,16 @@ export function ProductReviews({ productId, productName }: ProductReviewsProps) 
           <CardDescription>{t("product-reviews.s25")} {productName}</CardDescription>
         </CardHeader>
         <CardContent>
+          {rewards && rewards.review > 0 && (
+            <div className="mb-4 flex items-center gap-2 rounded-xl border border-primary/25 bg-primary/[0.055] py-1 pe-3 ps-1" data-testid="review-reward-hint">
+              <WalletHelp />
+              <p className="text-sm leading-6">
+                {t(user ? "product-reviews.rewardHint" : "product-reviews.rewardHintGuest", {
+                  review: formatIQD(rewards.review), photo: formatIQD(rewards.review + rewards.reviewPhoto), count: rewards.reviewMinLength,
+                })}
+              </p>
+            </div>
+          )}
           <form onSubmit={handleSubmitReview} className="space-y-4">
 
             {/* Guest name field — only shown to visitors */}
@@ -492,9 +537,31 @@ export function ProductReviews({ productId, productName }: ProductReviewsProps) 
               />
             </div>
 
+            {user && (
+              <div className="flex flex-wrap items-center gap-3">
+                {photos.map((url) => (
+                  <div key={url} className="relative">
+                    <img src={thumbImage(url)} alt={t("product-reviews.s45")} className="h-20 w-20 rounded-lg border object-cover" />
+                    <button type="button" onClick={() => setPhotos((current) => current.filter((photo) => photo !== url))} aria-label={t("product-reviews.photoRemove")}
+                      className="absolute -end-3 -top-3 grid h-8 w-8 place-items-center rounded-full border bg-background shadow-sm">
+                      <X className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </div>
+                ))}
+                {photos.length < 3 && (
+                  <label className="flex h-20 min-w-20 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-primary/50 px-3 text-xs text-primary focus-within:ring-2 focus-within:ring-primary/45">
+                    {uploadingPhoto ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <ImagePlus className="h-5 w-5" aria-hidden="true" />}
+                    {t("product-reviews.photoAdd")}
+                    <input type="file" accept="image/*" className="sr-only" disabled={uploadingPhoto} data-testid="review-photo"
+                      onChange={(event) => { void addPhoto(event.target.files?.[0]); event.target.value = ""; }} />
+                  </label>
+                )}
+              </div>
+            )}
+
             <Button
               type="submit"
-              disabled={submitting || rating === 0 || (!user && guestName.trim().length < 2)}
+              disabled={submitting || uploadingPhoto || rating === 0 || (!user && guestName.trim().length < 2)}
               className="gap-2"
             >
               {submitting ? (

@@ -262,7 +262,13 @@
     "s47": "No reviews with rating",
     "s48": "Stars",
     "s49": "Previous",
-    "s50": "Next"
+    "s50": "Next",
+    "rewardHint": "Received this product? Write {{count}} characters or more and get {{review}} in your wallet, or {{photo}} with a photo. Be honest: the reward does not depend on the stars.",
+    "rewardHintGuest": "Sign in before you review: if you received the product through your account you get {{review}} in your wallet, or {{photo}} with a photo.",
+    "rewarded": "{{amount}} was added to your wallet. Thank you for your opinion.",
+    "photoAdd": "Add a photo",
+    "photoRemove": "Remove photo",
+    "photoFailed": "The photo was not uploaded. Try again or choose another one."
   },
   "product-comparison": {
     "s1": "Yes ✓",
