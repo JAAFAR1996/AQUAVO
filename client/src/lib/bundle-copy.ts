@@ -195,7 +195,7 @@ const ITEM_PURPOSES: Record<string, Record<StorefrontLocale, string>> = {
   "houyi-activated-carbon": { ar: "يمتص بعض المواد الذائبة بالمي، ويستخدم حسب الحاجة.", en: "Adsorbs some dissolved substances from water; use as needed.", ckb: "هەندێک ماددەی تواوەی ناو ئاو هەڵدەمژێت؛ بەپێی پێویستی بەکاریبهێنە." },
   "houyi-net-bag": { ar: "يجمع ميديا الفلتر ويسهل رفعها للصيانة.", en: "Keeps filter media together so it is easier to remove for maintenance.", ckb: "ماددەی فلتەر کۆدەکاتەوە بۆ ئەوەی لابردنی بۆ چاودێری ئاسانتر بێت." },
   "houyi-hose-brush": { ar: "فرشاة لتنظيف داخل صوندة الفلتر.", en: "A brush for cleaning the inside of filter tubing.", ckb: "فڵچە بۆ پاککردنەوەی ناو بۆری فلتەر." },
-  "yee-c4-1123-1a": { ar: "لفحص قيم المي المذكورة على العبوة.", en: "Tests the water parameters listed on the pack.", ckb: "بۆ پشکنینی ئەو پێوەرانەی ئاو کە لەسەر پاکەتەکە نووسراون." },
+  "yee-c4-1123-1a": { ar: "لفحص قيم المي المذكورة على الكيس.", en: "Tests the water parameters listed on the bag.", ckb: "بۆ پشکنینی ئەو پێوەرانەی ئاو کە لەسەر کیسەکە نووسراون." },
   "houyi-water-changer-siphon": { ar: "لسحب المي وتنظيف الفضلات من قاع الحوض.", en: "Draws out water and removes debris from the aquarium substrate.", ckb: "بۆ ڕاکێشانی ئاو و لابردنی پاشماوە لە بنی حەوز." },
 };
 
