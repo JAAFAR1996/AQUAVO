@@ -8,7 +8,7 @@
 // retired the automatic planner and carton-plan-viewer.tsx, so the assertions
 // below track the manual selector that replaced it.
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactElement } from "react";
 import { fulfillmentKeys, type DraftView, type FulfillmentEvent } from "@/hooks/use-fulfillment";
@@ -100,7 +100,7 @@ describe("carton selection is part of the order workflow", () => {
       cartonSeed([CARTON]), missingSeed, draftSeed, noEventsSeed,
     ]);
     expect(screen.getByTestId("order-carton-plan-section")).toBeInTheDocument();
-    expect(screen.getByTestId("manual-carton-size-selector")).toBeInTheDocument();
+    expect(screen.getByTestId("manual-carton-selector")).toBeInTheDocument();
   });
 
   it("stays reachable after the original fulfillment is confirmed", async () => {
@@ -128,9 +128,6 @@ describe("carton selection is part of the order workflow", () => {
       cartonSeed([CARTON]), missingSeed, draftSeed,
     ]);
     expect(screen.getByTestId("order-carton-plan-section")).toHaveTextContent("الاختيار يدوي");
-    for (const size of ["small", "medium", "large"]) {
-      expect(screen.getByTestId(`carton-size-${size}`)).toBeInTheDocument();
-    }
   });
 
   it("fails closed when the carton catalogue is empty", async () => {
@@ -138,10 +135,9 @@ describe("carton selection is part of the order workflow", () => {
     renderWithClient(<OrderCartonPlanSection orderId={ORDER_ID} />, [
       cartonSeed([]), missingSeed, draftSeed,
     ]);
-    // Every size is offered but none is selectable: no catalogue, no choice.
-    for (const size of ["small", "medium", "large"]) {
-      expect(screen.getByTestId(`carton-size-${size}`)).toBeDisabled();
-    }
+    // No catalogue, no choice.
+    expect(screen.getByTestId("no-cartons")).toBeInTheDocument();
+    expect(screen.queryByTestId("manual-carton-selector")).not.toBeInTheDocument();
   });
 
   it("treats an inactive carton as no carton at all", async () => {
@@ -149,18 +145,58 @@ describe("carton selection is part of the order workflow", () => {
     renderWithClient(<OrderCartonPlanSection orderId={ORDER_ID} />, [
       cartonSeed([{ ...CARTON, active: false }]), missingSeed, draftSeed,
     ]);
-    expect(screen.getByTestId("carton-size-medium")).toBeDisabled();
+    expect(screen.queryByTestId("carton-option-c1")).not.toBeInTheDocument();
   });
 
-  it("offers only the sizes the catalogue can actually supply", async () => {
+  it("lists every registered carton with its measurements, smallest first", async () => {
+    const { OrderCartonPlanSection } = await import("../order-carton-plan-section");
+    // The regression: cartons not named small/medium/large were registered but
+    // never appeared here, so the owner could not choose them.
+    renderWithClient(<OrderCartonPlanSection orderId={ORDER_ID} />, [
+      cartonSeed([
+        CARTON,
+        {
+          ...CARTON, id: "c2", name: "كارتون 10×13×23", sku: "BOX-10X13X23",
+          internalLengthCm: 23, internalWidthCm: 13, internalHeightCm: 10,
+          unitCost: 560, available: 25,
+        },
+      ]), missingSeed, draftSeed,
+    ]);
+    const options = within(screen.getByTestId("manual-carton-selector")).getAllByRole("button");
+    expect(options.map((o) => o.getAttribute("data-testid"))).toEqual(["carton-option-c2", "carton-option-c1"]);
+    expect(options[0]).toBeEnabled();
+    expect(options[0]).toHaveTextContent("طول 23 · عرض 13 · ارتفاع 10 سم");
+    expect(options[0]).toHaveTextContent("متوفر 25");
+  });
+
+  it("shows an out-of-stock carton last and does not let it be chosen", async () => {
     const { OrderCartonPlanSection } = await import("../order-carton-plan-section");
     renderWithClient(<OrderCartonPlanSection orderId={ORDER_ID} />, [
-      cartonSeed([CARTON]), missingSeed, draftSeed,
+      cartonSeed([
+        { ...CARTON, id: "c0", name: "كارتون صغير", sku: "BOX-S", internalLengthCm: 5, available: 0 },
+        CARTON,
+      ]), missingSeed, draftSeed,
     ]);
-    // Only BOX-M is stocked, so medium is live and the other two stay closed.
-    expect(screen.getByTestId("carton-size-medium")).toBeEnabled();
-    expect(screen.getByTestId("carton-size-small")).toBeDisabled();
-    expect(screen.getByTestId("carton-size-large")).toBeDisabled();
+    const options = within(screen.getByTestId("manual-carton-selector")).getAllByRole("button");
+    expect(options[1]).toHaveAttribute("data-testid", "carton-option-c0");
+    expect(options[1]).toBeDisabled();
+    expect(options[1]).toHaveTextContent("خلصان من المخزون");
+  });
+
+  it("adds the tapped carton itself to the order draft", async () => {
+    const { apiRequest } = await import("@/lib/queryClient");
+    const { OrderCartonPlanSection } = await import("../order-carton-plan-section");
+    vi.mocked(apiRequest).mockClear();
+    renderWithClient(<OrderCartonPlanSection orderId={ORDER_ID} />, [
+      cartonSeed([CARTON, { ...CARTON, id: "c2", name: "كارتون 10×13×23", sku: "BOX-10X13X23" }]),
+      missingSeed, draftSeed,
+    ]);
+    fireEvent.click(screen.getByTestId("carton-option-c2"));
+    await waitFor(() => expect(apiRequest).toHaveBeenCalledWith(
+      "POST",
+      expect.stringContaining("/drafts/draft-1/lines/catalog"),
+      expect.objectContaining({ materialId: "c2", quantity: 1 }),
+    ));
   });
 
   it("does not show the global missing-catalogue count on an individual order", async () => {
@@ -190,7 +226,7 @@ describe("carton selection is part of the order workflow", () => {
       [fulfillmentKeys.draft(ORDER_ID), { ...DRAFT, state: "consumed" }],
     ]);
     // Consumed means the cost and stock already moved; re-choosing would double it.
-    expect(screen.getByTestId("carton-size-medium")).toBeDisabled();
+    expect(screen.getByTestId("carton-option-c1")).toBeDisabled();
     expect(screen.getByTestId("order-carton-plan-section")).toHaveTextContent("مقفول بعد التأكيد");
   });
 });
