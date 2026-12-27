@@ -7,28 +7,17 @@ import { isPrivatePage, journeyProperties, rememberStaffDevice, reportablePath, 
 const KEY = import.meta.env.VITE_POSTHOG_KEY as string | undefined;
 const DEV = import.meta.env.DEV as boolean | undefined;
 
-const DEFAULT_HOST = "https://us.i.posthog.com";
+/** The store's PostHog project lives in the EU region; a US address would drop every event silently. */
+export const DEFAULT_HOST = "https://eu.i.posthog.com";
 
 /**
  * The configured ingest host, but only if it is actually a host.
  *
- * Production is currently running with `VITE_POSTHOG_HOST` set to the literal string
- * `VITE_POSTHOG_HOST=https://us.i.posthog.com` — the variable NAME was pasted into the value field when
- * the Vercel env var was created. Verified in the deployed bundle, not inferred.
- *
- * Every event still arrives, but only by accident: posthog-js resolves its region with an UNANCHORED
- * regex, which substring-matches the real URL sitting inside the malformed string, resolves the region
- * to `us`, and then discards api_host entirely to build its own endpoints. So the value is wrong, the
- * outcome is right, and the two are held together by an undocumented implementation detail of a third
- * party. If that regex is ever anchored, ingestion stops silently — no error, no failed request, the
- * funnel simply goes quiet.
- *
- * Validating here rather than waiting for the env var to be corrected has one decisive advantage:
- * `VITE_*` is inlined by Vite at BUILD time, so a corrected env var only takes effect on the next
- * production build anyway. This makes the app correct by construction regardless of what the variable
- * holds, and it still surfaces the misconfiguration instead of hiding it.
+ * Production has `VITE_POSTHOG_HOST` set to a string that is not a URL (the variable NAME was pasted into
+ * the value field), so the default above is what the live site uses. Validating here keeps the app correct
+ * whatever the variable holds, and the warning keeps the misconfiguration visible.
  */
-function resolveHost(raw: string | undefined): string {
+export function resolveHost(raw: string | undefined): string {
   if (!raw) return DEFAULT_HOST;
   const trimmed = raw.trim();
   try {
