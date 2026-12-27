@@ -1,4 +1,4 @@
-# Translation validation (2026-12-27T09:03:41.578Z)
+# Translation validation (2026-12-27T11:54:59.817Z)
 
 ## UI bundles
 
@@ -11,10 +11,10 @@
 
 | store | present / public | field-complete | passes all checks |
 |---|---|---|---|
-| en/products | 215 / 215 | 215 | 215 |
+| en/products | 217 / 217 | 217 | 217 |
 | en/blog_posts | 117 / 117 | 117 | 117 |
 | en/blog_categories | 8 / 8 | 8 | 8 |
-| ckb/products | 215 / 215 | 215 | 215 |
+| ckb/products | 217 / 217 | 217 | 217 |
 | ckb/blog_posts | 117 / 117 | 117 | 117 |
 | ckb/blog_categories | 8 / 8 | 8 | 8 |
 
