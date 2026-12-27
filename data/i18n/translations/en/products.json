@@ -5051,23 +5051,23 @@
   "yee-c4-1123-1a": {
     "entityId": "yee-c4-1123-1a",
     "slug": "c4-1123",
-    "sourceHash": "bc40c1f48a14a7ae",
+    "sourceHash": "1e06cc66a3ec20de",
     "translatedBy": "Claude / dictionary-checked machine translation",
-    "translatedAt": "2026-12-26T21:00:00.000Z",
+    "translatedAt": "2026-12-27T09:03:06.677Z",
     "data": {
-      "name": "YEE 9-in-1 Aquarium Water Test Strips — 50 Strips",
-      "seoTitle": "YEE 9-in-1 Water Test Strips, 50 | AQUAVO",
-      "description": "YEE 9-in-1 strips for following nine water parameters, 50 strips per pack. Useful for regular testing instead of judging water by its look; these strips do not measure ammonia, and each parameter must be read at its own time.\n\nThe listed parameters are pH, KH, TA, GH, NO3, NO2, Cl2, TCl and H2S. Follow the chart and reading time on the pack. If a result is worrying or fish show symptoms, use a suitable confirming test.",
+      "name": "YEE 9-in-1 Aquarium Water Test Strips, Bag of 50",
+      "seoTitle": "YEE 9-in-1 Water Test Strips, Bag of 50 | AQUAVO",
+      "description": "YEE 9-in-1 strips for following nine water parameters, in a bag of 50 strips. Useful for regular testing instead of judging water by its look; these strips do not measure ammonia.\n\nThe color chart is printed on the bag itself, so keep the bag until the strips are finished.\n\nThe parameters are pH, KH, TA, GH, NO3, NO2, Cl2, TCl and H2S. Follow the reading time printed on the bag. If a result is worrying or fish show symptoms, use a suitable confirming test.",
       "subcategory": "Water Test Kits",
       "variantLabels": {
         "refill": "50 strips + AQUAVO colour chart"
       },
-      "seoDescription": "YEE 9-in-1 strips for following nine water parameters, 50 strips per pack. Useful for regular testing instead of judging water by its look.",
+      "seoDescription": "YEE 9-in-1 strips for following nine water parameters, bag of 50 strips with the color chart printed on the bag.",
       "specifications": {
         "benefits": [
           "Monitor 9 water parameters with one test strip.",
           "50 strips for repeated tests.",
-          "A color chart helps compare the results.",
+          "Color chart printed on the bag for comparison.",
           "Makes it easier to track changes in water parameters over time."
         ],
         "labelled": {
@@ -5089,25 +5089,21 @@
           },
           "التعبئة الحالية": {
             "label": "Current package",
-            "value": "50 strips with a color comparison chart"
-          },
-          "المعايير المقاسة": {
-            "label": "Measured parameters",
-            "value": "pH, KH, TA, GH, NO3, NO2, Cl2, TCl, H2S"
+            "value": "Bag of 50 strips with the color chart printed on it"
           }
         },
         "__cardBenefit": "Clear water is not always safe water: check 9 parameters with one strip.",
         "safetyWarnings": [
           "Do not touch the reactive pads on the strip.",
-          "Store the container sealed and dry, away from moisture.",
+          "Close the bag well after each use and store it somewhere dry.",
           "Do not use expired test strips.",
           "These strips do not include an ammonia test."
         ],
         "usageInstructions": [
-          "Remove one strip and immediately close the container.",
-          "Dip the strip as instructed on the package.",
-          "Follow the specified strip positioning and waiting times.",
-          "Compare each test pad with its correct color chart and record the results.",
+          "Take out one strip and close the bag immediately.",
+          "Dip the strip as shown in the drawing on the bag.",
+          "Wait for the time printed on the bag before reading.",
+          "Compare each pad with the color chart on the bag and record the results.",
           "If a result is abnormal, verify it using another suitable test before acting."
         ]
       }
@@ -11646,22 +11642,22 @@
   "yee-c4-1562-1": {
     "entityId": "yee-c4-1562-1",
     "slug": "c4-1562",
-    "sourceHash": "5572bc431982066f",
-    "translatedBy": "human-assisted:source-verified",
-    "translatedAt": "2026-12-26T19:30:00.000Z",
+    "sourceHash": "af8e9f39dbbd49ff",
+    "translatedBy": "Claude / dictionary-checked machine translation",
+    "translatedAt": "2026-12-27T09:03:06.677Z",
     "data": {
-      "name": "YEE White Vertical Aquarium Thermometer",
-      "seoTitle": "YEE White Aquarium Thermometer | AQUAVO",
-      "description": "Aquarium water temperature can change without being obvious. Checking it is an important part of fish care.\n\nThis white vertical YEE thermometer helps you monitor water temperature instead of relying on touch or guesswork. Check the mounting and reading instructions on the packaging before placing it.\n\nImportant: Regular measurement highlights temperature changes but cannot establish their cause by itself. The thermometer's accuracy and measurement range still require confirmation from product specifications.\n\nComing soon to AQUAVO. Final price and availability will be announced after arrival.",
+      "name": "YEE Digital Aquarium Thermometer with Probe",
+      "seoTitle": "YEE Digital Aquarium Thermometer | AQUAVO",
+      "description": "See your aquarium's water temperature as a clear number on the screen instead of squinting at small marks on glass.\n\nThis white YEE digital thermometer has a metal probe that sits in the water and holds to the glass with a suction cup, while the display stays outside the tank. The MAX/MIN button shows the highest and lowest temperature it recorded, so you can tell whether the water changed overnight or while you were out.\n\nIt is useful for following the heater in winter and rising temperatures in summer. It only measures temperature; it does not switch a heater on or off.",
       "subcategory": "Thermometers",
       "variantLabels": {},
-      "seoDescription": "YEE white vertical aquarium thermometer helps monitor water temperature. Range and accuracy must be verified on arrival. Coming soon to AQUAVO.",
+      "seoDescription": "YEE digital aquarium thermometer: metal probe in the water, clear display outside the tank, MAX/MIN reading and °C/°F.",
       "specifications": {
         "benefits": [
-          "Helps monitor aquarium water temperature.",
-          "White vertical design.",
-          "Useful for noticing changes when a heater runs or room temperature varies.",
-          "A simple monitoring tool for routine aquarium care."
+          "Temperature shown clearly on a large display.",
+          "Probe in the water, display outside the tank.",
+          "Shows the highest and lowest recorded temperature.",
+          "Choose Celsius or Fahrenheit."
         ],
         "labelled": {
           "اللون": {
@@ -11670,28 +11666,32 @@
           },
           "النوع": {
             "label": "Type",
-            "value": "Vertical aquarium thermometer"
+            "value": "Digital thermometer with wired probe"
           },
           "العلامة": {
             "label": "Brand",
             "value": "YEE"
           },
-          "المدى والدقة": {
-            "label": "Range and accuracy",
-            "value": "Awaiting manufacturer confirmation"
+          "الأزرار": {
+            "label": "Buttons",
+            "value": "On/off, °C/°F, max/min temperature"
+          },
+          "التثبيت": {
+            "label": "Mounting",
+            "value": "Suction cup for the probe, rear stand for the display"
           }
         },
-        "__cardBenefit": "Don't guess: monitor aquarium temperature with a readable thermometer.",
+        "__cardBenefit": "A clear number on the display; only the probe goes in the water.",
         "safetyWarnings": [
-          "Protect the thermometer from knocks and pressure.",
-          "Follow the manufacturer's immersion and cleaning instructions.",
-          "Do not assume an accuracy or measuring range not verified on the packaging."
+          "Only the probe goes in the water; keep the display and buttons away from water.",
+          "Do not let the probe touch the heater, or the reading will be higher than the tank temperature.",
+          "Do not rely on it alone to switch a heater on or off."
         ],
         "usageInstructions": [
-          "Mount the thermometer according to the manufacturer's instructions where it is easy to read.",
-          "Choose a measuring position representative of the water, away from direct heat sources.",
-          "Read it regularly, particularly when the weather changes.",
-          "Compare unexpected readings with another reliable thermometer."
+          "Fix the probe in the water with the suction cup, away from the heater.",
+          "Keep the display outside the tank in a dry place that is easy to read.",
+          "Switch it on and wait for the number to settle.",
+          "Press MAX/MIN to see the highest and lowest temperature."
         ]
       }
     }
