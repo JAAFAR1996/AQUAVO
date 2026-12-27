@@ -116,7 +116,10 @@ describe("what the server reads before it can answer the first visitor", () => {
   it("runs beside the database and opens one connection per product page", () => {
     // The Neon project is in AWS us-east-1; Vercel calls that place iad1. From Frankfurt every question
     // crossed the Atlantic and back. If the database moves, move this with it.
-    expect(JSON.parse(read("vercel.json")).regions).toEqual(["iad1"]);
+    const config = JSON.parse(read("vercel.json"));
+    expect(config.regions).toEqual(["iad1"]);
+    // The page shell asks the database nothing, so it stays near the visitor.
+    expect(config.functions["api/ssr-meta.ts"].regions).toEqual(["fra1"]);
     for (const file of ["api/product-ssr.ts", "api/blog-ssr.ts", "api/ssr-meta.ts"]) expect(read(file)).not.toContain("new Pool(");
   });
 });
