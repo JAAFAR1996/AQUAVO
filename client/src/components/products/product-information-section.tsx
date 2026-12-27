@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import * as Accordion from "@radix-ui/react-accordion";
 import { ChevronDown } from "lucide-react";
 
@@ -19,6 +19,13 @@ export function ProductInformationSection({ id, title, icon, children, defaultOp
 }) {
   const desktop = useSyncExternalStore(subscribe, () => window.matchMedia(desktopQuery).matches, () => false);
   const [open, setOpen] = useState(defaultOpen);
+  // A link to this section, such as "review this product", opens it; the browser looked for it before it was drawn.
+  useEffect(() => {
+    if (window.location.hash !== `#${id}`) return;
+    setOpen(true);
+    const frame = requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView?.({ block: "start" }));
+    return () => cancelAnimationFrame(frame);
+  }, [id]);
   return (
     <Accordion.Root type="single" collapsible value={desktop || open ? id : ""} onValueChange={value => setOpen(value === id)}>
       <Accordion.Item value={id} id={id} className="scroll-mt-28 overflow-hidden border-b border-border">

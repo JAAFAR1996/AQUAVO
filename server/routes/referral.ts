@@ -2,6 +2,7 @@ import type { Router as RouterType, Request, Response, NextFunction } from "expr
 import { Router } from "express";
 import { ReferralStorage } from "../storage/referral-storage.js";
 import { requireAuth } from "../middleware/auth.js";
+import { referralWalletTotal } from "../services/wallet-rewards.js";
 
 const referralStorage = new ReferralStorage();
 
@@ -64,6 +65,7 @@ export function createReferralRouter(): RouterType {
                 referralLink,
                 totalReferrals: stats.totalReferrals,
                 totalPointsEarned: stats.totalPointsEarned,
+                walletEarned: await referralWalletTotal(userId),
                 recentReferrals: stats.recentReferrals.map(r => ({
                     id: r.id,
                     status: r.status,

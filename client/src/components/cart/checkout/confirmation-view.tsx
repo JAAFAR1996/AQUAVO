@@ -11,6 +11,7 @@ import { formatIQD } from "@/lib/utils";
 import { addCsrfHeader } from "@/lib/csrf";
 import { getOrderIdempotencyKey } from "@/lib/order-idempotency";
 import { PaymentMethodCard } from "./payment-method-card";
+import { WalletPayment } from "./wallet-payment";
 import { ArrowLeft, Loader2, Lock, LockKeyhole, RotateCcw, ShieldCheck, Truck } from "lucide-react";
 import { useLocale } from "@/i18n/locale-context";
 import { useTranslation } from "react-i18next";
@@ -47,6 +48,13 @@ interface ConfirmationViewProps {
     handleConfirmOrder: () => void;
     couponDiscount?: number;
     loyaltyData?: LoyaltyBreakdown;
+    walletBalance?: number;
+    walletSpendable?: number;
+    walletMinOrder?: number;
+    walletMissing?: number;
+    walletLoading?: boolean;
+    walletEnabled?: boolean;
+    onUseWalletChange?: (useWallet: boolean) => void;
     isLoggedIn?: boolean;
     whatsappMarketingOptIn: boolean;
     setWhatsappMarketingOptIn: (value: boolean) => void;
@@ -78,6 +86,13 @@ export function ConfirmationView({
     handleConfirmOrder,
     couponDiscount = 0,
     loyaltyData,
+    walletBalance = 0,
+    walletSpendable = 0,
+    walletMinOrder = 0,
+    walletMissing = 0,
+    walletLoading = false,
+    walletEnabled = false,
+    onUseWalletChange,
     isLoggedIn = false,
     whatsappMarketingOptIn,
     setWhatsappMarketingOptIn,
@@ -117,6 +132,11 @@ export function ConfirmationView({
         || (loyaltyData?.usePoints && (loyaltyData.pointsToUse > 0 || pointsDiscount > 0)),
     );
     const busy = isSubmitting || onlinePreparing;
+    const changeWallet = (useWallet: boolean) => {
+        onUseWalletChange?.(useWallet);
+        // The rest of a wallet order is paid on delivery for now.
+        if (useWallet && paymentMethod === "online") setPaymentMethod("cod");
+    };
     const choosePayment = (method: PaymentMethod) => {
         if (method !== paymentMethod) phTrackCheckoutStep({ step: "payment_selected", paymentMethod: method });
         setPaymentMethod(method);
@@ -343,7 +363,6 @@ export function ConfirmationView({
                 <div className="flex justify-between items-center" role="status" aria-live="polite" aria-atomic="true">
                     <span className="font-semibold">{t("summary.total")}</span><span className="text-xl font-bold text-primary">{formatIQD(finalAmount)}</span>
                 </div>
-                {isLoggedIn && roundingDifference > 0 && <p className="text-xs text-muted-foreground text-center">{t("summary.roundingSaved", { amount: formatIQD(roundingDifference) })}</p>}
                 {isLoggedIn && (cashbackEarned > 0 || roundingDifference > 0) && (
                     <div className="text-xs text-muted-foreground space-y-0.5 pt-1">
                         <p className="font-medium text-foreground text-xs">{t("summary.expectedCashback")}</p>
@@ -362,6 +381,21 @@ export function ConfirmationView({
                     <h4 id="payment-method-heading" className="text-sm font-semibold">{t("confirm.paymentMethod")}</h4>
                     <p className="mt-1 text-xs text-muted-foreground">{t("confirm.paymentHint")}</p>
                 </div>
+                {walletEnabled && onUseWalletChange && (
+                    <WalletPayment
+                        isLoggedIn={isLoggedIn}
+                        isLoading={walletLoading}
+                        balance={walletBalance}
+                        spendable={walletSpendable}
+                        minOrder={walletMinOrder}
+                        missing={walletMissing}
+                        walletAmount={loyaltyData?.cashbackToUse ?? 0}
+                        remaining={finalAmount}
+                        checked={loyaltyData?.useCashback ?? false}
+                        onChange={changeWallet}
+                        disabled={busy}
+                    />
+                )}
                 <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label={t("confirm.paymentMethod")}>
                     <PaymentMethodCard method="cod" selected={paymentMethod} onChange={choosePayment} disabled={busy} />
                     <PaymentMethodCard method="online" selected={paymentMethod} onChange={choosePayment} disabled={busy || onlineBlockedByLoyalty || onlineAvailable === false} />

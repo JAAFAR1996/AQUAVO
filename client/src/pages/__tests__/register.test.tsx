@@ -32,6 +32,10 @@ vi.mock('@/contexts/auth-context', () => ({
     }),
 }));
 
+vi.mock('@/hooks/use-loyalty', () => ({
+    useWalletRewards: () => ({ data: undefined }),
+}));
+
 vi.mock('@/hooks/use-toast', () => ({
     useToast: () => ({ toast: vi.fn() }),
 }));

@@ -8,6 +8,7 @@ import type { Router as RouterType, Request, Response, NextFunction } from "expr
 import { Router } from "express";
 import { requireAuth, getSession } from "../middleware/auth.js";
 import { loyaltyStorage, MEMBERSHIP_TIERS } from "../storage/loyalty-storage.js";
+import { getEarnOptions, getWalletRewards } from "../services/wallet-rewards.js";
 import { z } from "zod";
 
 export function createLoyaltyRouter(): RouterType {
@@ -31,6 +32,26 @@ export function createLoyaltyRouter(): RouterType {
                 success: true,
                 data: balance,
             });
+        } catch (error) {
+            next(error);
+        }
+    });
+
+    // The amounts the wallet explanation shows, for visitors too.
+    router.get("/rewards", async (_req: Request, res: Response, next: NextFunction) => {
+        try {
+            res.json({ success: true, data: await getWalletRewards() });
+        } catch (error) {
+            next(error);
+        }
+    });
+
+    // What this customer can earn right now: received products still waiting for a review.
+    router.get("/earn", requireAuth, async (req: Request, res: Response, next: NextFunction) => {
+        try {
+            const userId = getSession(req)?.userId;
+            if (!userId) return res.status(401).json({ error: "غير مسجل الدخول" });
+            res.json({ success: true, data: await getEarnOptions(userId) });
         } catch (error) {
             next(error);
         }

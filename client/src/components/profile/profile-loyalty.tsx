@@ -4,7 +4,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Progress } from "@/components/ui/progress";
 import { CheckCircle, Crown, Star, Gift, TrendingUp, Users, ShoppingCart, History, Coins, ArrowUpCircle, ArrowDownCircle, Sparkles, Loader2, Clock, ShieldCheck, Fish, ClipboardList, AlertCircle, Award, Target, Lock, Wrench } from "lucide-react";
 import { useState } from "react";
-import { useLoyaltyBalance, useLoyaltyHistory, useMilestones, useBadges, useChallenges, useWinback, useRecommendations, saveAquariumProfile } from "@/hooks/use-loyalty";
+import { useLoyaltyBalance, useWalletRewards, useLoyaltyHistory, useMilestones, useBadges, useChallenges, useWinback, useRecommendations, saveAquariumProfile } from "@/hooks/use-loyalty";
+import { WalletHelp } from "@/components/wallet/wallet-help";
+import { WalletEarn } from "@/components/wallet/wallet-earn";
 import { formatIQD } from "@/lib/utils";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -80,6 +82,7 @@ export function ProfileLoyalty({ loyaltyPoints: fallbackPoints, loyaltyTier: fal
     const { data: challengesData } = useChallenges();
     const { data: winbackData } = useWinback();
     const { data: recommendationsData } = useRecommendations();
+    const { data: rewards } = useWalletRewards();
     const queryClient = useQueryClient();
 
     // Quiz state
@@ -135,6 +138,18 @@ export function ProfileLoyalty({ loyaltyPoints: fallbackPoints, loyaltyTier: fal
                 return { label: t("profile-loyalty.s9"), icon: <Coins className="w-4 h-4 text-purple-500" />, color: "text-purple-600" };
             case "redeem":
                 return { label: t("profile-loyalty.s10"), icon: <ArrowDownCircle className="w-4 h-4 text-red-500" />, color: "text-red-600" };
+            case "redeem_refund":
+                return { label: t("profile-loyalty.walletRefund"), icon: <ArrowUpCircle className="w-4 h-4 text-green-500" />, color: "text-green-600" };
+            case "wallet_reward":
+                return { label: t("profile-loyalty.walletReward"), icon: <Gift className="w-4 h-4 text-emerald-500" />, color: "text-emerald-600" };
+            case "review_reward":
+                return { label: t("profile-loyalty.walletReviewReward"), icon: <Star className="w-4 h-4 text-yellow-500" />, color: "text-emerald-600" };
+            case "referral_reward":
+                return { label: t("profile-loyalty.walletFriendReward"), icon: <Users className="w-4 h-4 text-blue-500" />, color: "text-emerald-600" };
+            case "review_reward_reversal":
+            case "referral_reward_reversal":
+            case "wallet_reward_reversal":
+                return { label: t("profile-loyalty.walletRewardRemoved"), icon: <ArrowDownCircle className="w-4 h-4 text-red-500" />, color: "text-red-600" };
             case "tier_bonus":
                 return { label: t("profile-loyalty.s11"), icon: <ArrowUpCircle className="w-4 h-4 text-cyan-500" />, color: "text-cyan-600" };
             case "welcome_bonus":
@@ -180,6 +195,7 @@ export function ProfileLoyalty({ loyaltyPoints: fallbackPoints, loyaltyTier: fal
                 <CardDescription>{t("profile-loyalty.s22")}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6 pt-6">
+                <WalletEarn />
                 {/* Points Display */}
                 <div className="bg-gradient-to-br from-primary/10 to-cyan-500/10 rounded-2xl p-6 text-center relative overflow-hidden">
                     {/* Decorative elements */}
@@ -190,16 +206,13 @@ export function ProfileLoyalty({ loyaltyPoints: fallbackPoints, loyaltyTier: fal
                         {/* Two columns: loyalty points + cashback */}
                         <div className="grid grid-cols-2 gap-4 mb-4">
                             <div>
-                                <p className="text-xs text-muted-foreground mb-1">{t("profile-loyalty.s23")}</p>
+                                <div className="flex h-11 items-center justify-center text-xs text-muted-foreground">{t("profile-loyalty.s23")}</div>
                                 <p className="text-4xl font-bold bg-gradient-to-r from-primary to-cyan-500 bg-clip-text text-transparent">
                                     {actualPoints.toLocaleString()}
                                 </p>
-                                <p className="text-xs text-muted-foreground">
-                                    {t("profile-loyalty.s24")} {formatIQD(balance?.loyaltyValueIQD ?? actualPoints * 20)}
-                                </p>
                             </div>
                             <div>
-                                <p className="text-xs text-muted-foreground mb-1">{t("profile-loyalty.s25")}</p>
+                                <div className="flex h-11 items-center justify-center text-xs text-muted-foreground">{t("profile-loyalty.s25")}<WalletHelp /></div>
                                 <p className="text-4xl font-bold bg-gradient-to-r from-purple-500 to-pink-500 bg-clip-text text-transparent">
                                     {cashbackBalance.toLocaleString()}
                                 </p>
@@ -510,7 +523,7 @@ export function ProfileLoyalty({ loyaltyPoints: fallbackPoints, loyaltyTier: fal
                             </div>
                             <div>
                                 <p className="font-medium text-sm">{t("profile-loyalty.s78")}</p>
-                                <p className="text-xs text-muted-foreground">{t("profile-loyalty.s79")}</p>
+                                <p className="text-xs text-muted-foreground">{rewards ? t("profile-loyalty.reviewReward", { review: formatIQD(rewards.review), photo: formatIQD(rewards.review + rewards.reviewPhoto) }) : ""}</p>
                             </div>
                         </div>
                         <div className="flex items-start gap-3 p-3 bg-background rounded-lg">
@@ -519,7 +532,7 @@ export function ProfileLoyalty({ loyaltyPoints: fallbackPoints, loyaltyTier: fal
                             </div>
                             <div>
                                 <p className="font-medium text-sm">{t("profile-loyalty.s80")}</p>
-                                <p className="text-xs text-muted-foreground">{t("profile-loyalty.s81")}</p>
+                                <p className="text-xs text-muted-foreground">{rewards ? t("profile-loyalty.friendReward", { referrer: formatIQD(rewards.referrer), friend: formatIQD(rewards.friend) }) : ""}</p>
                             </div>
                         </div>
                     </div>
