@@ -4,7 +4,7 @@
   "installCommand": "pnpm install --frozen-lockfile",
   "framework": null,
   "regions": [
-    "fra1"
+    "iad1"
   ],
   "functions": {
     "api/index.ts": {
@@ -58,6 +58,18 @@
     {
       "path": "/api/cron/finance-audit",
       "schedule": "0 21 * * *"
+    },
+    {
+      "path": "/api/settings/shipping",
+      "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/products/keep-warm",
+      "schedule": "1-59/5 * * * *"
+    },
+    {
+      "path": "/products",
+      "schedule": "2-59/5 * * * *"
     }
   ],
   "headers": [

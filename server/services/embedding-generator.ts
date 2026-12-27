@@ -1,7 +1,10 @@
 import { geminiClient } from "./gemini-client.js";
 import { getDb } from "../db.js";
 import * as schema from "../../shared/schema.js";
-import { eq, ne, and } from "drizzle-orm";
+import { eq } from "drizzle-orm";
+
+const VECTOR_TTL_MS = 60 * 60 * 1000;
+type ProductVector = { productId: string; vector: number[] };
 
 /**
  * مولد Embeddings - تحويل المنتجات إلى متجهات للبحث الدلالي
@@ -9,6 +12,31 @@ import { eq, ne, and } from "drizzle-orm";
  */
 export class EmbeddingGenerator {
   private db = getDb();
+
+  /**
+   * Every product vector, kept in memory for an hour.
+   *
+   * The table is about 9 MB. It used to be read in full on every product page view, to choose at most
+   * five neighbours. The vectors only change when a product is re-embedded; price and stock are never
+   * taken from here, the caller reads those fresh.
+   */
+  private vectors: { at: number; rows: Promise<ProductVector[]> } | null = null;
+
+  private loadVectors(): Promise<ProductVector[]> {
+    if (this.vectors && Date.now() - this.vectors.at < VECTOR_TTL_MS) return this.vectors.rows;
+    const rows: Promise<ProductVector[]> = this.db
+      .select({ productId: schema.productEmbeddings.productId, embedding: schema.productEmbeddings.embedding })
+      .from(schema.productEmbeddings)
+      .where(eq(schema.productEmbeddings.model, 'text-embedding-004'))
+      .then((found: { productId: string; embedding: unknown }[]) => found.map(({ productId, embedding }) => ({
+        productId,
+        vector: (typeof embedding === 'string' ? JSON.parse(embedding) : embedding) as number[],
+      })));
+    const entry = { at: Date.now(), rows };
+    this.vectors = entry;
+    rows.catch(() => { if (this.vectors === entry) this.vectors = null; });
+    return rows;
+  }
 
   /**
    * توليد نص غني للمنتج
@@ -167,6 +195,7 @@ export class EmbeddingGenerator {
           });
       }
 
+      this.vectors = null;
       console.log(`[Embeddings] ✅ Generated embedding (${embedding.length} dimensions) for: ${productId}`);
       return embedding;
     } catch (error) {
@@ -298,56 +327,15 @@ export class EmbeddingGenerator {
     try {
       console.log(`[Embeddings] 🔗 Finding similar products for: ${productId}`);
 
-      // جلب embedding للمنتج المستهدف
-      const targetEmbedding = await this.db
-        .select()
-        .from(schema.productEmbeddings)
-        .where(
-          and(
-            eq(schema.productEmbeddings.productId, productId),
-            eq(schema.productEmbeddings.model, 'text-embedding-004')
-          )
-        )
-        .limit(1);
+      const all = await this.loadVectors();
+      const target = all.find((row) => row.productId === productId);
+      // A visitor must not wait for an AI service. Vectors are made when a product is saved and by the
+      // nightly job; until then the caller falls back to the same category.
+      if (!target) return [];
 
-      if (targetEmbedding.length === 0) {
-        console.log(`[Embeddings] ⚠️ No embedding found for ${productId}, generating...`);
-        const generated = await this.generateProductEmbedding(productId);
-        
-        if (!generated) {
-           console.log(`[Embeddings] ⚠️ Failed to generate embedding for ${productId}, returning empty results to prevent infinite loop.`);
-           return [];
-        }
-        
-        return this.findSimilarByEmbedding(productId, limit);
-      }
-
-      const rawEmb = targetEmbedding[0].embedding;
-      const targetVec = typeof rawEmb === 'string' ? JSON.parse(rawEmb) : rawEmb;
-
-      // جلب جميع embeddings الأخرى
-      const allEmbeddings = await this.db
-        .select()
-        .from(schema.productEmbeddings)
-        .where(
-          and(
-            ne(schema.productEmbeddings.productId, productId),
-            eq(schema.productEmbeddings.model, 'text-embedding-004')
-          )
-        );
-
-      // حساب التشابه
-      const similarities: { productId: string; similarity: number }[] = [];
-
-      for (const embedding of allEmbeddings) {
-        const rawVec = embedding.embedding;
-        const vec = typeof rawVec === 'string' ? JSON.parse(rawVec) : rawVec;
-        const similarity = this.cosineSimilarity(targetVec, vec);
-        similarities.push({
-          productId: embedding.productId,
-          similarity
-        });
-      }
+      const similarities = all
+        .filter((row) => row.productId !== productId)
+        .map((row) => ({ productId: row.productId, similarity: this.cosineSimilarity(target.vector, row.vector) }));
 
       // ترتيب حسب التشابه
       similarities.sort((a, b) => b.similarity - a.similarity);
@@ -377,29 +365,16 @@ export class EmbeddingGenerator {
         return [];
       }
 
-      // جلب جميع embeddings المنتجات
-      const allEmbeddings = await this.db
-        .select()
-        .from(schema.productEmbeddings)
-        .where(eq(schema.productEmbeddings.model, 'text-embedding-004'));
-
-      if (allEmbeddings.length === 0) {
+      const all = await this.loadVectors();
+      if (all.length === 0) {
         console.log('[Embeddings] ⚠️ No product embeddings found. Run generateAllEmbeddings() first.');
         return [];
       }
 
-      // حساب التشابه
-      const results: { productId: string; similarity: number }[] = [];
-
-      for (const embedding of allEmbeddings) {
-        const rawPVec = embedding.embedding;
-        const productVec = typeof rawPVec === 'string' ? JSON.parse(rawPVec) : rawPVec;
-        const similarity = this.cosineSimilarity(queryEmbedding, productVec);
-        results.push({
-          productId: embedding.productId,
-          similarity
-        });
-      }
+      const results = all.map((row) => ({
+        productId: row.productId,
+        similarity: this.cosineSimilarity(queryEmbedding, row.vector),
+      }));
 
       // ترتيب حسب التشابه
       results.sort((a, b) => b.similarity - a.similarity);
