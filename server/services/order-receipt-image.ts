@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { isolateNumericRanges } from "../../shared/i18n/bidi.js";
 import { LOCALES, type Locale } from "../../shared/i18n/locales.js";
+import { drawPieces, type Picture } from "../../shared/receipt-pieces.js";
 import { RECEIPT_STRINGS } from "../../shared/receipt-strings.js";
 
 /**
@@ -19,6 +20,8 @@ export type ReceiptImageOrder = {
   discount: number;
   total: number;
   isPaid: boolean;
+  /** The bought pieces' own pictures, printed as dots like the site printer does. */
+  pieces?: ReadonlyArray<Picture>;
 };
 
 const ASSETS = join(process.cwd(), "server/assets");
@@ -190,6 +193,22 @@ export async function renderOrderReceiptImage(order: ReceiptImageOrder): Promise
   text(startX, order.isPaid ? strings.paid : strings.cash, { size: 12, anchor: startAnchor });
   y += 17;
   rule();
+  const sheet = order.pieces?.length ? drawPieces(order.pieces) : null;
+  if (sheet) {
+    y += 18;
+    const dot = (RIGHT - LEFT) / sheet.width;
+    let runs = "";
+    for (let line = 0; line < sheet.height; line += 1) {
+      for (let x = 0; x < sheet.width; x += 1) {
+        if (!sheet.dots[line * sheet.width + x]) continue;
+        const from = x;
+        while (x + 1 < sheet.width && sheet.dots[line * sheet.width + x + 1]) x += 1;
+        runs += `M${from} ${line}h${x - from + 1}v1H${from}z`;
+      }
+    }
+    nodes.push(`<path transform="translate(${LEFT} ${y}) scale(${dot})" d="${runs}" fill="${INK}" shape-rendering="crispEdges"/>`);
+    y += sheet.height * dot;
+  }
   y += 27;
   text(CENTER, strings.thanks, { size: 12, opacity: .7, anchor: "middle" });
 

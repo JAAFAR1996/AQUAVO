@@ -124,6 +124,24 @@ describe("sending", () => {
     expect(JSON.stringify(body)).not.toContain("حسين");
   });
 
+  it("prints the chosen option's picture, and sends even when no picture arrives", async () => {
+    await pg.exec(`
+      CREATE TABLE products(id text PRIMARY KEY,images jsonb,variants jsonb);
+      INSERT INTO products VALUES
+        ('a','["/images/a.png"]','[{"id":"v1","image":"/images/a-v1.png"},{"id":"v2"}]'),('b','["/images/b.png"]',NULL);`);
+    const line = (productId: string, variantId?: string) =>
+      ({ productId, variantId, productName: "فلتر", quantity: 1, priceAtPurchase: 1000, lineTotal: 1000 });
+    await insertOrder(1);
+    await pg.query("UPDATE orders SET items=$1", [JSON.stringify([line("a", "v1"), line("a", "v2"), line("b"), line("gone")])]);
+    await makeDue();
+    const answer = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation(async (url: string) =>
+      String(url).includes("/images/") ? new Response("", { status: 404 }) : answer(url));
+    expect(await runDueOrderUpdates()).toMatchObject({ sent: 1 });
+    expect(fetchMock.mock.calls.map(([url]) => String(url)).filter((url) => url.includes("/images/")).map((url) => new URL(url).pathname))
+      .toEqual(["/images/a-v1.png", "/images/a.png", "/images/b.png"]);
+  });
+
   it("tries again when the picture upload fails, and never sends without it", async () => {
     await insertOrder(1);
     await makeDue();
