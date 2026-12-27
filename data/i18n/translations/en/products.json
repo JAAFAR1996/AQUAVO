@@ -11260,54 +11260,55 @@
   "yee-06741a": {
     "entityId": "yee-06741a",
     "slug": "ywh-050",
-    "sourceHash": "ae4e37a3983e347f",
-    "translatedBy": "human-assisted:source-verified",
-    "translatedAt": "2026-12-26T19:30:00.000Z",
+    "sourceHash": "e93bdefbb9f7225d",
+    "translatedBy": "Claude / dictionary-checked machine translation",
+    "translatedAt": "2026-12-27T12:11:47.342Z",
     "data": {
-      "name": "YEE Yellow Aquarium Powder — 50 g",
-      "seoTitle": "YEE Yellow Aquarium Powder 50 g | AQUAVO",
-      "description": "Before adding any treatment to aquarium water, check its ingredients and official directions; do not judge it by its color or name.\n\nThis is a 50 g pack of yellow powder from YEE, according to the supplier invoice. We do not yet have verified information identifying its ingredients or appropriate uses. Usage details will be published only after checking the original packaging.\n\nImportant: Do not use any powder to treat fish without identifying its active ingredient, dosage, sensitive species and warnings. This product is not presented as a proven treatment for any condition before verification.\n\nComing soon to AQUAVO. Usage details are under review; final price and availability will follow delivery.",
-      "subcategory": "Aquarium Preparations",
+      "name": "YEE Yellow Powder for Bacterial Infections in Fish, 50 g",
+      "seoTitle": "YEE Yellow Powder for Fish, 50 g | AQUAVO",
+      "description": "YEE yellow powder with the active ingredient oxytetracycline, a veterinary antibiotic. Ornamental fish keepers use it for bacterial infections such as fin rot, tail rot and gill rot.\n\nIt does not work on white spot, which is a parasite, or on fungus. Do not add it as a preventive to healthy fish, because unnecessary use lets bacteria become resistant.\n\nMove the sick fish to a separate treatment tank, because an antibiotic can harm the beneficial bacteria in the filter. Message us before use with the treatment tank size and the symptoms so we can help.",
+      "subcategory": "Aquarium Treatments",
       "variantLabels": {},
-      "seoDescription": "YEE yellow aquarium powder, 50 g. Ingredients, dose and safe use have not been confirmed; do not use before checking the original label.",
+      "seoDescription": "YEE yellow powder, 50 g: oxytetracycline veterinary antibiotic for bacterial infections in ornamental fish such as fin and tail rot.",
       "specifications": {
         "benefits": [
-          "50 g package according to the supplier invoice.",
-          "Ingredients and intended use are still under review.",
-          "No therapeutic benefit is claimed before confirming the manufacturer's instructions."
+          "Known active ingredient: oxytetracycline.",
+          "For bacterial infections such as fin and tail rot.",
+          "Water-soluble powder.",
+          "50 g bottle with a tight cap."
         ],
         "labelled": {
           "النوع": {
             "label": "Type",
-            "value": "Yellow aquarium powder"
+            "value": "Veterinary antibiotic for ornamental fish"
           },
           "العلامة": {
             "label": "Brand",
             "value": "YEE"
           },
-          "المكونات": {
-            "label": "Ingredients",
-            "value": "Awaiting packaging verification"
-          },
           "وزن العبوة": {
             "label": "Package weight",
             "value": "50 g"
           },
-          "طريقة الاستعمال": {
-            "label": "Directions",
-            "value": "Awaiting manufacturer instructions"
+          "المادة الفعالة": {
+            "label": "Active ingredient",
+            "value": "Oxytetracycline hydrochloride"
           }
         },
-        "__cardBenefit": "Yellow powder, 50 g — ingredients and use must be verified from the label.",
+        "__cardBenefit": "For bacterial infections such as fin and tail rot, in a separate treatment tank.",
         "safetyWarnings": [
-          "Do not use or recommend it to treat a disease before verifying the active ingredient and dosage.",
-          "Keep away from children and food.",
-          "Do not mix with other treatments without clear manufacturer instructions."
+          "For veterinary use only; keep away from children and food.",
+          "Do not use on scaleless fish.",
+          "Do not use on fish intended for eating.",
+          "Do not add it to the main tank, because it can harm the beneficial filter bacteria.",
+          "Do not mix it with another medicine."
         ],
         "usageInstructions": [
-          "Do not use until the ingredients and full original label are reviewed.",
-          "Read manufacturer dosage, warnings and information on species for which it is unsuitable.",
-          "If fish show signs of illness, consult an aquatic-animal professional rather than trying an unidentified powder."
+          "First make sure the problem is bacterial, and test ammonia and nitrite before any medicine.",
+          "Move the fish to a separate treatment tank with strong aeration.",
+          "Message us to confirm the dose for your treatment tank size before you start.",
+          "Dissolve the powder in a little water before adding it, and dim the lighting during treatment.",
+          "If the fish does not improve or gets worse, stop the treatment and ask a veterinarian."
         ]
       }
     }

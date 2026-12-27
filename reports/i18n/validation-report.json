@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-27T11:54:59.816Z",
+  "generatedAt": "2026-12-27T12:12:21.947Z",
   "uiStats": {
     "en": {
       "total": 6518,
@@ -12,10 +12,10 @@
   },
   "contentStats": {
     "en/products": {
-      "publicTotal": 217,
-      "present": 217,
-      "complete": 217,
-      "valid": 217
+      "publicTotal": 218,
+      "present": 218,
+      "complete": 218,
+      "valid": 218
     },
     "en/blog_posts": {
       "publicTotal": 117,
@@ -30,10 +30,10 @@
       "valid": 8
     },
     "ckb/products": {
-      "publicTotal": 217,
-      "present": 217,
-      "complete": 217,
-      "valid": 217
+      "publicTotal": 218,
+      "present": 218,
+      "complete": 218,
+      "valid": 218
     },
     "ckb/blog_posts": {
       "publicTotal": 117,
