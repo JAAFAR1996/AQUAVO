@@ -781,7 +781,7 @@
   "houyi-connectors-4mm": {
     "entityId": "houyi-connectors-4mm",
     "slug": "houyi-connectors-4mm",
-    "sourceHash": "3c7f0c21acf75f1b",
+    "sourceHash": "358335fcba422d06",
     "translatedBy": "Claude / dictionary-checked machine translation",
     "translatedAt": "2026-12-27T14:00:00.000Z",
     "data": {
@@ -2715,7 +2715,7 @@
   "sunsun-air-pump": {
     "entityId": "sunsun-air-pump",
     "slug": "sunsun-air-pump",
-    "sourceHash": "d5c9bc74bdc19d5c",
+    "sourceHash": "79b21cb523b591d9",
     "translatedBy": "Claude / dictionary-checked machine translation",
     "translatedAt": "2026-12-27T14:00:00.000Z",
     "data": {
@@ -5316,7 +5316,7 @@
   "luby-gyhs03-202610": {
     "entityId": "luby-gyhs03-202610",
     "slug": "aquarium-water-changer-3m",
-    "sourceHash": "b2eb7551bf8d1cb7",
+    "sourceHash": "12eda0e41d4bc178",
     "translatedBy": "Claude / dictionary-checked machine translation",
     "translatedAt": "2026-12-27T14:00:00.000Z",
     "data": {
