@@ -23,71 +23,77 @@ import {
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
-type CartonSize = "small" | "medium" | "large";
-
-type SizeOption = { key: CartonSize; label: string; hint: string };
-
-const SIZE_OPTIONS: SizeOption[] = [
-  { key: "small", label: "صغير", hint: "للطلبيات الخفيفة والصغيرة" },
-  { key: "medium", label: "وسط", hint: "للطلبيات الاعتيادية" },
-  { key: "large", label: "كبير", hint: "للطلبيات الأكبر" },
-];
-
 const FULFILLMENT_BASE = "/api/admin/fulfillment";
 
-function cartonSize(carton: CartonView): CartonSize | null {
-  const sku = (carton.sku ?? "").trim().toUpperCase();
-  const name = carton.name.trim().toLowerCase();
+function volumeCm3(carton: CartonView): number {
+  const { internalLengthCm: l, internalWidthCm: w, internalHeightCm: h } = carton;
+  // Unmeasured cartons sort last instead of pretending to be the smallest.
+  return l == null || w == null || h == null ? Number.POSITIVE_INFINITY : l * w * h;
+}
 
-  if (sku === "BOX-S" || /صغير|small/.test(name)) return "small";
-  if (sku === "BOX-M" || /وسط|متوسط|medium/.test(name)) return "medium";
-  if (sku === "BOX-L" || /كبير|large/.test(name)) return "large";
-  return null;
+/** In-stock cartons first, then smallest to largest. */
+function sortCartons(cartons: CartonView[]): CartonView[] {
+  return [...cartons].sort((a, b) => {
+    const stockOrder = Number(b.available > 0) - Number(a.available > 0);
+    if (stockOrder !== 0) return stockOrder;
+    const va = volumeCm3(a);
+    const vb = volumeCm3(b);
+    if (va !== vb) return va < vb ? -1 : 1;
+    return a.name.localeCompare(b.name, "ar");
+  });
+}
+
+function dimensionsLabel(carton: CartonView): string {
+  const { internalLengthCm: l, internalWidthCm: w, internalHeightCm: h } = carton;
+  if (l == null || w == null || h == null) return "القياس غير مسجل";
+  return `طول ${l} · عرض ${w} · ارتفاع ${h} سم`;
 }
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : "تعذر حفظ اختيار الكارتون";
 }
 
-function mapBySize(cartons: CartonView[]): Partial<Record<CartonSize, CartonView>> {
-  const result: Partial<Record<CartonSize, CartonView>> = {};
-  for (const carton of cartons) {
-    const size = cartonSize(carton);
-    if (size && !result[size]) result[size] = carton;
-  }
-  return result;
-}
-
 function SelectorButtons({
-  bySize,
+  cartons,
   selectedMaterialId,
   editable,
-  busySize,
+  busyId,
   onChoose,
 }: {
-  bySize: Partial<Record<CartonSize, CartonView>>;
+  cartons: CartonView[];
   selectedMaterialId: string | null;
   editable: boolean;
-  busySize: CartonSize | null;
-  onChoose: (size: CartonSize) => void;
+  busyId: string | null;
+  onChoose: (carton: CartonView) => void;
 }) {
+  const sorted = useMemo(() => sortCartons(cartons), [cartons]);
+
+  if (sorted.length === 0) {
+    return (
+      <p className="text-muted-foreground text-sm" data-testid="no-cartons">
+        ماكو كراتين مسجلة. سجل الكارتون من قسم التغليف حتى يطلع هنا.
+      </p>
+    );
+  }
+
   return (
-    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3" data-testid="manual-carton-size-selector">
-      {SIZE_OPTIONS.map((option) => {
-        const carton = bySize[option.key];
-        const selected = carton != null && selectedMaterialId === carton.id;
-        const busy = busySize === option.key;
-        const unavailable = !carton;
+    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3" data-testid="manual-carton-selector">
+      {sorted.map((carton) => {
+        const selected = selectedMaterialId === carton.id;
+        // The server refuses to confirm a carton with no stock, so offering it
+        // here would only produce a guaranteed error at confirmation.
+        const outOfStock = carton.available <= 0;
 
         return (
           <Button
-            key={option.key}
+            key={carton.id}
             type="button"
             variant={selected ? "default" : "outline"}
-            className="h-auto min-h-24 justify-start px-3 py-3 text-right"
-            disabled={!editable || unavailable || busySize != null}
-            onClick={() => onChoose(option.key)}
-            data-testid={`carton-size-${option.key}`}
+            className="h-auto justify-start whitespace-normal px-3 py-3 text-right"
+            disabled={!editable || outOfStock || busyId != null}
+            aria-pressed={selected}
+            onClick={() => onChoose(carton)}
+            data-testid={`carton-option-${carton.id}`}
           >
             <span className="flex w-full items-start gap-2">
               {selected ? (
@@ -97,16 +103,14 @@ function SelectorButtons({
               )}
               <span className="min-w-0 flex-1">
                 <span className="flex flex-wrap items-center gap-2">
-                  <span className="font-semibold">{option.label}</span>
+                  <span className="font-semibold">{carton.name}</span>
                   {selected && <Badge variant="secondary">مختار</Badge>}
                 </span>
-                <span className="mt-1 block text-xs font-normal opacity-80">{option.hint}</span>
+                <span className="mt-1 block text-sm font-medium">{dimensionsLabel(carton)}</span>
                 <span className="mt-1 block text-xs font-normal opacity-80">
-                  {unavailable
-                    ? "غير مسجل حالياً"
-                    : `${carton.name} · ${formatIqd(carton.unitCost)} · متوفر ${carton.available}`}
+                  {formatIqd(carton.unitCost)} · {outOfStock ? "خلصان من المخزون" : `متوفر ${carton.available}`}
                 </span>
-                {busy && <span className="mt-1 block text-xs">جاري الحفظ…</span>}
+                {busyId === carton.id && <span className="mt-1 block text-xs">جاري الحفظ…</span>}
               </span>
             </span>
           </Button>
@@ -130,9 +134,8 @@ function OriginalCartonSelector({
   const addCatalog = useAddCatalogLine(orderId, draftId);
   const removeLine = useRemoveDraftLine(orderId, draftId);
   const updateLine = useUpdateDraftLine(orderId, draftId);
-  const [busySize, setBusySize] = useState<CartonSize | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
 
-  const bySize = useMemo(() => mapBySize(activeCartons), [activeCartons]);
   const cartonIds = useMemo(() => new Set(activeCartons.map((c) => c.id)), [activeCartons]);
   const currentCartonLines = draft?.lines.filter(
     (line) => line.materialId != null && cartonIds.has(line.materialId),
@@ -140,11 +143,10 @@ function OriginalCartonSelector({
   const selectedMaterialId = currentCartonLines.length === 1 ? currentCartonLines[0].materialId : null;
   const editable = Boolean(draft && draft.state !== "consumed" && draft.state !== "discarded");
 
-  async function choose(size: CartonSize) {
-    const chosen = bySize[size];
-    if (!chosen || !draft || !editable || busySize) return;
+  async function choose(chosen: CartonView) {
+    if (!draft || !editable || busyId) return;
 
-    setBusySize(size);
+    setBusyId(chosen.id);
     try {
       const chosenLines = currentCartonLines.filter((line) => line.materialId === chosen.id);
       const keep = chosenLines[0] ?? null;
@@ -163,7 +165,7 @@ function OriginalCartonSelector({
         await addCatalog.mutateAsync({
           materialId: chosen.id,
           quantity: 1,
-          note: `اختيار يدوي للكارتون: ${SIZE_OPTIONS.find((o) => o.key === size)?.label ?? chosen.name}`,
+          note: `اختيار يدوي للكارتون: ${chosen.name}`,
         });
       }
 
@@ -178,7 +180,7 @@ function OriginalCartonSelector({
         variant: "destructive",
       });
     } finally {
-      setBusySize(null);
+      setBusyId(null);
     }
   }
 
@@ -195,11 +197,11 @@ function OriginalCartonSelector({
   return (
     <>
       <SelectorButtons
-        bySize={bySize}
+        cartons={activeCartons}
         selectedMaterialId={selectedMaterialId}
         editable={editable}
-        busySize={busySize}
-        onChoose={(size) => void choose(size)}
+        busyId={busyId}
+        onChoose={(carton) => void choose(carton)}
       />
 
       {!editable && draft && (
@@ -229,8 +231,7 @@ function AfterConfirmationCartonSelector({
   const { toast } = useToast();
   const qc = useQueryClient();
   const eventsQuery = useFulfillmentEvents(orderId);
-  const [busySize, setBusySize] = useState<CartonSize | null>(null);
-  const bySize = useMemo(() => mapBySize(activeCartons), [activeCartons]);
+  const [busyId, setBusyId] = useState<string | null>(null);
   const allCartonIds = useMemo(() => new Set(allCartons.map((c) => c.id)), [allCartons]);
 
   const confirmedCarton = useMemo(() => {
@@ -326,11 +327,10 @@ function AfterConfirmationCartonSelector({
     },
   });
 
-  async function choose(size: CartonSize) {
-    const chosen = bySize[size];
-    if (!chosen || !draft || busySize) return;
+  async function choose(chosen: CartonView) {
+    if (!draft || busyId) return;
 
-    setBusySize(size);
+    setBusyId(chosen.id);
     try {
       const chosenLines = currentCartonLines.filter((line) => line.materialId === chosen.id);
       const keep = chosenLines[0] ?? null;
@@ -349,13 +349,13 @@ function AfterConfirmationCartonSelector({
         await addCatalog.mutateAsync({
           materialId: chosen.id,
           quantity: 1,
-          note: `اختيار يدوي للكارتون بعد تأكيد التجهيز: ${SIZE_OPTIONS.find((o) => o.key === size)?.label ?? chosen.name}`,
+          note: `اختيار يدوي للكارتون بعد تأكيد التجهيز: ${chosen.name}`,
         });
       }
     } catch (error) {
       toast({ title: "تعذر اختيار الكارتون", description: errorMessage(error), variant: "destructive" });
     } finally {
-      setBusySize(null);
+      setBusyId(null);
     }
   }
 
@@ -368,18 +368,17 @@ function AfterConfirmationCartonSelector({
   }
 
   if (confirmedCarton) {
-    const size = cartonSize(confirmedCarton.carton);
     return (
       <div className="space-y-2">
         <SelectorButtons
-          bySize={bySize}
+          cartons={activeCartons}
           selectedMaterialId={confirmedCarton.carton.id}
           editable={false}
-          busySize={null}
+          busyId={null}
           onChoose={() => {}}
         />
         <p className="text-xs text-emerald-700 dark:text-emerald-400">
-          الكارتون محفوظ فعلياً: {size ? SIZE_OPTIONS.find((o) => o.key === size)?.label : confirmedCarton.carton.name}.
+          الكارتون محفوظ فعلياً: {confirmedCarton.carton.name} ({dimensionsLabel(confirmedCarton.carton)}).
         </p>
       </div>
     );
@@ -390,11 +389,11 @@ function AfterConfirmationCartonSelector({
   return (
     <div className="space-y-3">
       <SelectorButtons
-        bySize={bySize}
+        cartons={activeCartons}
         selectedMaterialId={selectedMaterialId}
         editable={Boolean(draft)}
-        busySize={busySize}
-        onChoose={(size) => void choose(size)}
+        busyId={busyId}
+        onChoose={(carton) => void choose(carton)}
       />
 
       {mutationError && (
@@ -404,7 +403,7 @@ function AfterConfirmationCartonSelector({
       <div className="flex justify-end">
         <Button
           type="button"
-          disabled={!selectedMaterialId || confirm.isPending || busySize != null}
+          disabled={!selectedMaterialId || confirm.isPending || busyId != null}
           onClick={() => confirm.mutate()}
           data-testid="confirm-carton-adjustment"
         >
@@ -438,7 +437,7 @@ export function OrderCartonPlanSection({
           اختيار الكارتون
         </CardTitle>
         <p className="text-muted-foreground text-sm">
-          الاختيار يدوي فقط — اختار صغير أو وسط أو كبير حسب الطلب.
+          الاختيار يدوي فقط — كل الكراتين المسجلة بقياساتها، اختار اللي يناسب الطلب.
         </p>
       </CardHeader>
 
