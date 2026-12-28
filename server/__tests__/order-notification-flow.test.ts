@@ -245,7 +245,7 @@ describe("trigger-point contracts", () => {
     const duplicateBlock = ordersRoute.indexOf("if (existingOrder) {");
     const duplicateResponse = ordersRoute.indexOf("res.status(200).json(toPublicOrder(existingOrder));", duplicateBlock);
     const create = ordersRoute.indexOf("await storage.createOrderSecure");
-    const notify = ordersRoute.indexOf("notifyMerchantOfCodOrder(order.id, analyticsSessionId).catch(");
+    const notify = ordersRoute.indexOf("await finishAfterResponse(notifyMerchantOfCodOrder(order.id, analyticsSessionId).catch(");
     const respond = ordersRoute.indexOf("res.status(201).json(response);");
     expect(duplicateBlock).toBeGreaterThan(-1);
     expect(duplicateResponse).toBeGreaterThan(duplicateBlock);

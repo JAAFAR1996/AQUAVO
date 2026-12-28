@@ -116,11 +116,14 @@ describe("SEO production safety invariants", () => {
     expect(entry).toContain('host !== "www.aquavoiq.com"');
     expect(entry).toContain('res.status(308).end()');
     expect(entry).toContain('"X-Robots-Tag", "noindex, follow"');
-    expect(entry).toContain('"Last-Modified", SEO_RELEASE_LAST_MODIFIED');
+    // A hard-coded Last-Modified told crawlers that nothing had changed since
+    // 4 August 2026. No date is better than a wrong one.
+    expect(entry).not.toContain('"Last-Modified"');
 
     expect(productSitemap).toContain("effectiveLastmod");
     expect(productSitemap).toContain("AQUAVO_SEO_RELEASE_LASTMOD");
-    expect(productSitemap).toContain('res.setHeader("Last-Modified"');
+    expect(productSitemap).not.toContain('res.setHeader("Last-Modified"');
+    expect(productSitemap).toContain("is_storefront_visible");
 
     // The recovery sitemap is no longer advertised in the index. Its six URLs
     // — /, /shipping, /faq, one product and two guides — were each verified to

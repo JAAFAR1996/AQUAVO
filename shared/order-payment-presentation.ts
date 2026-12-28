@@ -15,6 +15,7 @@ export type OrderPaymentMethod = "wayl" | "alqaseh" | "cod" | "online" | "unknow
 export type OrderPaymentState =
   | "online_pending"
   | "online_confirmed"
+  | "cash_due"
   | "cash_received"
   | "cash_unconfirmed"
   | "confirmed"
@@ -29,6 +30,8 @@ export type OrderPaymentState =
 
 const normalize = (value: string | null | undefined): string => (value ?? "").trim().toLowerCase();
 const isConfirmed = (value: string): boolean => value === "paid" || value === "completed";
+/** Before the parcel is handed over there is no cash to document yet: it is simply due. */
+const beforeHandover = new Set(["pending", "confirmed", "processing", "shipped"]);
 const unsuccessful = new Set(["failed", "expired", "cancelled", "canceled"]);
 
 export function getOrderPaymentPresentation(order: OrderPaymentEvidence): {
@@ -80,6 +83,25 @@ export function getOrderPaymentPresentation(order: OrderPaymentEvidence): {
   if (orderStatus === "cancelled") return present("cancelled");
   if (orderStatus === "payment_review") return present("review");
   if (online) return present("online_pending");
-  if (method === "cod") return present("cash_unconfirmed");
+  if (method === "cod") return present(beforeHandover.has(orderStatus) ? "cash_due" : "cash_unconfirmed");
   return present("unconfirmed");
+}
+
+/**
+ * Whether the courier's cash has been recorded is AQUAVO's own bookkeeping. On the
+ * customer's copy it reads as an accusation, so it is shown as how the order is paid.
+ */
+export function getCustomerPaymentState(state: OrderPaymentState): OrderPaymentState | "cash_to_courier" {
+  return state === "cash_unconfirmed" ? "cash_to_courier" : state;
+}
+
+/**
+ * Checkout writes a payment row only for an electronic payment, so an ordinary order
+ * without one is cash on delivery (the Telegram alert follows the same rule). An order
+ * still in a payment-managed state keeps its missing method visible as missing.
+ */
+export function recordedPaymentMethod(orderStatus: string | null | undefined, method: string | null | undefined): string | null {
+  if (method) return method;
+  const status = normalize(orderStatus);
+  return status === "pending_payment" || status === "payment_review" ? null : "cash_on_delivery";
 }

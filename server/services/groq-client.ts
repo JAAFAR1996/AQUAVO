@@ -13,6 +13,7 @@
 
 import Groq from "groq-sdk";
 import type { ChatCompletionCreateParamsBase } from "groq-sdk/resources/chat/completions";
+import { GROQ_MAIN_MODEL, groqCompletionLimits, resolveGroqModel } from "./groq-models.js";
 
 // ============================================================
 // API KEY MANAGEMENT
@@ -55,8 +56,9 @@ interface ChatOptions {
     tool_choice?: "none" | "auto" | "required";
 }
 
-function completionParameters(maxTokens: number, reasoning: ChatOptions["reasoning"]) {
-    return reasoning ? { max_completion_tokens: maxTokens, ...reasoning } : { max_tokens: maxTokens };
+function completionParameters(model: string, maxTokens: number, reasoning: ChatOptions["reasoning"]) {
+    // A caller that sets its own reasoning has already sized its limit for it.
+    return reasoning ? { max_completion_tokens: maxTokens, ...reasoning } : groqCompletionLimits(model, maxTokens);
 }
 
 /** The SDK rejects `timeout: undefined`, so leave the option out when no limit was asked for. */
@@ -68,15 +70,6 @@ class GroqClientManager {
     private apiKeys: ApiKeyStatus[] = [];
     private currentKeyIndex: number = 0;
     private clients: Map<string, Groq> = new Map();
-
-    // Available Groq models
-    public static readonly MODELS = {
-        COMPOUND_BETA: "compound-beta",       // Has built-in web search (preferred)
-        COMPOUND_MINI: "compound-beta-mini",  // Faster, less thorough search
-        LLAMA_70B: "llama-3.3-70b-versatile", // Fallback (no web search)
-        LLAMA_8B: "llama-3.1-8b-instant",
-        GEMMA: "gemma2-9b-it",
-    };
 
     constructor() {
         this.initializeApiKeys();
@@ -189,13 +182,14 @@ class GroqClientManager {
         options: ChatOptions = {}
     ): Promise<Groq.Chat.Completions.ChatCompletion> {
         const {
-            model = GroqClientManager.MODELS.LLAMA_70B,
+            model: requestedModel = GROQ_MAIN_MODEL,
             temperature = 0.7,
             maxTokens = 2048,
             systemPrompt,
             tools,
             tool_choice
         } = options;
+        const model = resolveGroqModel(requestedModel);
 
         let lastError: Error | null = null;
         let retries = 0;
@@ -217,7 +211,7 @@ class GroqClientManager {
                     model,
                     messages: fullMessages,
                     temperature,
-                    ...completionParameters(maxTokens, options.reasoning),
+                    ...completionParameters(model, maxTokens, options.reasoning),
                 };
 
                 // Add tools if provided
@@ -284,11 +278,12 @@ class GroqClientManager {
         options: Omit<ChatOptions, "tools" | "tool_choice"> = {}
     ): AsyncGenerator<string, void, unknown> {
         const {
-            model = GroqClientManager.MODELS.LLAMA_70B,
+            model: requestedModel = GROQ_MAIN_MODEL,
             temperature = 0.7,
             maxTokens = 2048,
             systemPrompt
         } = options;
+        const model = resolveGroqModel(requestedModel);
 
         const client = this.getClient();
 
@@ -304,7 +299,7 @@ class GroqClientManager {
             model,
             messages: fullMessages,
             temperature,
-            ...completionParameters(maxTokens, options.reasoning),
+            ...completionParameters(model, maxTokens, options.reasoning),
             stream: true,
         }, { ...options.request, ...requestTimeout(options.timeoutMs) });
 

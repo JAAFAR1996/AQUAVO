@@ -4,7 +4,7 @@
  */
 
 import rateLimit from 'express-rate-limit';
-import * as Sentry from '@sentry/node';
+import { reportSecurityEvent } from '../utils/error-reporting.js';
 
 /**
  * Authentication rate limiter
@@ -79,10 +79,7 @@ export const orderTrackingLimiter = rateLimit({
     legacyHeaders: false,
     skipSuccessfulRequests: true,
     handler: (_req, res) => {
-        Sentry.captureMessage('Order tracking rate limit exceeded', {
-            level: 'warning',
-            tags: { security_event: 'order_tracking_enumeration' },
-        });
+        reportSecurityEvent('Order tracking rate limit exceeded', 'order_tracking_enumeration');
         res.status(429).json({
             message: 'تعذر التحقق من الطلب. تأكد من المعلومات وحاول لاحقاً.',
         });

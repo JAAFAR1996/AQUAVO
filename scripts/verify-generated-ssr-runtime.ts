@@ -117,7 +117,8 @@ try {
   );
   assert(canonicalHost.statusCode === 200, `Canonical production host returned ${canonicalHost.statusCode}`);
   assert(canonicalHost.headers["x-robots-tag"]?.startsWith("index"), "Canonical production host is not indexable");
-  assert(canonicalHost.headers["last-modified"] === "Tue, 04 Aug 2026 00:00:00 GMT", "Canonical response has no release freshness header");
+  // One fixed date on every page told crawlers nothing had changed since August.
+  assert(canonicalHost.headers["last-modified"] === undefined, "Canonical response claims a fixed last-modified date");
 } finally {
   if (previousVercelEnv === undefined) delete process.env.VERCEL_ENV;
   else process.env.VERCEL_ENV = previousVercelEnv;

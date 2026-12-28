@@ -86,6 +86,7 @@ export default async function handler(_req: VercelRequest, res: VercelResponse):
               images, thumbnail, updated_at AS "updatedAt"
          FROM products
         WHERE deleted_at IS NULL
+          AND COALESCE((to_jsonb(products)->>'is_storefront_visible')::boolean, true)
           AND slug IS NOT NULL
           AND slug <> ''
         ORDER BY updated_at DESC NULLS LAST, name ASC
@@ -124,7 +125,6 @@ ${entries}
 
     res.setHeader("Content-Type", "application/xml; charset=utf-8");
     res.setHeader("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
-    res.setHeader("Last-Modified", "Tue, 04 Aug 2026 00:00:00 GMT");
     res.status(200).send(xml);
   } catch (error) {
     console.error("[sitemap-products] generation failed", error);

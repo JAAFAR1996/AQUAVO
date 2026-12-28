@@ -509,7 +509,7 @@ describe('Product Details Page', () => {
         const { container } = render(<ProductDetails />, { wrapper: createWrapper() });
         await screen.findByRole('heading', { level: 1, name: 'سيفون تغيير ماء' });
 
-        const mainGrid = container.querySelector('.grid.gap-12');
+        const mainGrid = container.querySelector('.grid.lg\\:gap-12');
         expect(mainGrid).toBeInTheDocument();
         expect(mainGrid).not.toHaveClass('md:grid-cols-2');
     });
@@ -518,7 +518,7 @@ describe('Product Details Page', () => {
         const { container } = render(<ProductDetails />, { wrapper: createWrapper() });
         await screen.findByRole('heading', { level: 1, name: 'سيفون تغيير ماء' });
 
-        const mainGrid = container.querySelector('.grid.gap-12');
+        const mainGrid = container.querySelector('.grid.lg\\:gap-12');
         expect(mainGrid).toBeInTheDocument();
         expect(mainGrid).toHaveClass('lg:grid-cols-2');
     });

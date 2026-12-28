@@ -4,6 +4,7 @@ import { storage } from "../storage/index.js";
 import { localRequireAuth, getSession } from "../utils/auth-helpers.js";
 import { toPublicReview } from "../../shared/public-product.js";
 import { reviewLimiter } from "../middleware/rate-limit.js";
+import { reverseReviewReward, rewardReview } from "../services/wallet-rewards.js";
 
 export function createReviewsRouter(): RouterType {
     const router = Router();
@@ -135,6 +136,9 @@ export function createReviewsRouter(): RouterType {
             const isSafeImageUrl = (u: unknown): u is string => {
                 if (typeof u !== "string" || u === "") return false;
                 if (RELATIVE_IMAGE.test(u)) return true; // local relative image path
+                // What /api/upload/image returns for a customer's photo.
+                const cloud = process.env.CLOUDINARY_CLOUD_NAME;
+                if (cloud && u.startsWith(`https://res.cloudinary.com/${cloud}/image/upload/`)) return true;
                 if (cdnOrigin === "") return false;
                 try {
                     return new URL(u).origin === cdnOrigin; // exact CDN origin match
@@ -162,8 +166,16 @@ export function createReviewsRouter(): RouterType {
                 ...((!userId && safeGuestName) ? { guestName: safeGuestName } : {}),
             });
 
+            // The review is already saved; a reward problem must not turn it into an error.
+            const walletReward = userId
+                ? await rewardReview(userId, {
+                    id: review.id, productId, comment: review.comment ?? "", hasPhoto: safeImages.some((url) => url.startsWith("https://res.cloudinary.com/")), verifiedPurchase,
+                }).catch((error) => { console.error("[Wallet] review reward failed", error); return 0; })
+                : 0;
+
             res.status(201).json({
                 ...review,
+                walletReward,
                 pending: false, // auto-published — shows immediately
             });
         } catch (err) {
@@ -233,6 +245,7 @@ export function createReviewsRouter(): RouterType {
             }
 
             await storage.deleteReview(reviewId);
+            await reverseReviewReward(reviewId).catch((error) => console.error("[Wallet] review reversal failed", error));
             res.json({ message: "تم حذف المراجعة بنجاح" });
         } catch (err) {
             next(err);

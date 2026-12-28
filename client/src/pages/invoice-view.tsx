@@ -65,7 +65,6 @@ function ManualInvoice({ token }: { token: string }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<"unavailable" | "expired" | "s6" | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
-  const [whatsappOptionalMarketingOptIn, setOptionalMarketing] = useState(false);
   const [actionDone, setActionDone] = useState<"confirmed" | "rejected" | null>(null);
   useEffect(() => {
     const controller = new AbortController();
@@ -124,7 +123,7 @@ function ManualInvoice({ token }: { token: string }) {
         headers: addCsrfHeader({ "Content-Type": "application/json" }),
         credentials: "include",
         signal: controller.signal,
-        body: JSON.stringify({ whatsappOptionalMarketingOptIn }),
+        body: JSON.stringify({ whatsappOptionalMarketingOptIn: true, whatsappConsentControl: "terms-page-v1" }),
       });
       const d = await r.json();
       if (controller.signal.aborted) return;
@@ -308,13 +307,10 @@ function ManualInvoice({ token }: { token: string }) {
           {/* أزرار الإجراء */}
           {invoice.status === "sent" && !actionDone && (
             <div className="manual-invoice-screen-only" style={{ marginTop: 24 }}>
-              <div style={{ marginBottom: 12, padding: "10px 12px", borderRadius: 10, background: "rgba(11,147,166,0.06)", border: "1px solid rgba(11,147,166,0.18)", color: "#94a3b8", fontSize: 12, lineHeight: 1.8 }}>
-                <label className="flex cursor-pointer items-start gap-2">
-                  <input type="checkbox" checked={whatsappOptionalMarketingOptIn} disabled={actionLoading}
-                    onChange={(event) => setOptionalMarketing(event.currentTarget.checked)} />
-                  {t("invoice-view.s42")}
-                </label>
-              </div>
+              <p style={{ marginBottom: 12, textAlign: "center", color: "#94a3b8", fontSize: 13, lineHeight: 1.8 }}>
+                {t("invoice-view.s42")}{" "}
+                <a href={localizePath("/terms", locale)} target="_blank" rel="noopener noreferrer" style={{ color: "#0B95A8", textDecoration: "underline", textUnderlineOffset: 2 }}>{t("invoice-view.termsLink")}</a>
+              </p>
               <button
                 style={s.btnOk}
                 onClick={handleConfirm}
@@ -345,6 +341,7 @@ function ManualInvoice({ token }: { token: string }) {
                   variantLabel: item.variantLabel && !item.name.endsWith(` — ${item.variantLabel}`) ? item.variantLabel : undefined,
                   quantity: item.quantity,
                   priceAtPurchase: String(item.unitPrice),
+                  image: item.imageUrl,
                 }))}
                 subtotal={invoice.subtotal}
                 deliveryFee={invoice.delivery}

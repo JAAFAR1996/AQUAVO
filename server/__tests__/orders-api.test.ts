@@ -10,6 +10,13 @@ import { getDb } from '../db.js';
 import { calculateActualCashbackUsed, createOrderSchema } from '../routes/orders.js';
 import { OrderStorage, isCanonicalInventoryBalanceError, STOCK_ERROR_INSUFFICIENT, isStockError } from '../storage/order-storage.js';
 
+// These orders are small on purpose; the owner's minimum has its own test below.
+const walletRules = vi.hoisted(() => ({ walletMinOrder: 0, walletMaxPerOrder: 1_000_000 }));
+vi.mock('../services/wallet-rewards.js', async (original) => {
+    const { DEFAULT_WALLET_REWARDS } = await import('../../shared/wallet-rewards.js');
+    return { ...(await original<object>()), getWalletRewards: async () => ({ ...DEFAULT_WALLET_REWARDS, ...walletRules }) };
+});
+
 vi.mock('../db.js', () => ({
     getDb: vi.fn(),
     db: null,
@@ -730,6 +737,24 @@ describe('OrderStorage.createOrderSecure', () => {
         });
     });
 
+    it('refuses wallet money on an order below the owner minimum, whatever the page sent', async () => {
+        const { storage, userUpdates, insertedLoyaltyTransactions } = createOrderStorageHarness({
+            id: 'base-1', name: 'Base Filter', price: '10000', stock: 5, variants: null, hasVariants: false,
+        }, {
+            userRow: { id: 'user-1', loyaltyPoints: 0, pendingLoyaltyPoints: 0, cashbackBalance: 5000, pendingCashbackBalance: 0, loyaltyTier: 'bronze' },
+        });
+        walletRules.walletMinOrder = 30_000;
+        try {
+            await expect(storage.createOrderSecure('user-1', [{ productId: 'base-1', quantity: 1 }],
+                { name: 'Customer', phone: '07701234567', address: 'Baghdad' }, undefined, { useCashback: true, cashbackToUse: 1200 },
+            )).rejects.toMatchObject({ status: 409, code: 'WALLET_CHANGED' });
+            expect(userUpdates).toHaveLength(0);
+            expect(insertedLoyaltyTransactions).toHaveLength(0);
+        } finally {
+            walletRules.walletMinOrder = 0;
+        }
+    });
+
     it('writes cashback redemption, order loyalty columns, user balance, stock, and ledger rows transactionally', async () => {
         const { storage, productUpdates, userUpdates, orderUpdates, insertedOrders, insertedLoyaltyTransactions } = createOrderStorageHarness({
             id: 'base-1',
@@ -866,7 +891,7 @@ describe('OrderStorage.createOrderSecure', () => {
         expect(insertedOrders).toHaveLength(0);
     });
 
-    it('caps transactional cashback to available balance', async () => {
+    it('rejects the order when the wallet holds less than the confirmed amount', async () => {
         const { storage, userUpdates, orderUpdates } = createOrderStorageHarness({
             id: 'base-1',
             name: 'Base Filter',
@@ -885,7 +910,7 @@ describe('OrderStorage.createOrderSecure', () => {
             },
         });
 
-        await storage.createOrderSecure('user-1', [
+        await expect(storage.createOrderSecure('user-1', [
             { productId: 'base-1', quantity: 1 },
         ], {
             name: 'Customer',
@@ -894,13 +919,13 @@ describe('OrderStorage.createOrderSecure', () => {
         }, undefined, {
             useCashback: true,
             cashbackToUse: 5000,
-        });
+        })).rejects.toMatchObject({ status: 409, code: 'WALLET_CHANGED' });
 
-        expect(orderUpdates[0].cashbackUsed).toBe(500);
-        expect(userUpdates[0].cashbackBalance).toBe(0);
+        expect(orderUpdates).toHaveLength(0);
+        expect(userUpdates).toHaveLength(0);
     });
 
-    it('caps transactional cashback to order total', async () => {
+    it('rejects a wallet payment above the products price', async () => {
         const { storage, userUpdates, orderUpdates } = createOrderStorageHarness({
             id: 'base-1',
             name: 'Base Filter',
@@ -920,7 +945,7 @@ describe('OrderStorage.createOrderSecure', () => {
             },
         });
 
-        await storage.createOrderSecure('user-1', [
+        await expect(storage.createOrderSecure('user-1', [
             { productId: 'base-1', quantity: 1 },
         ], {
             name: 'Customer',
@@ -929,10 +954,10 @@ describe('OrderStorage.createOrderSecure', () => {
         }, undefined, {
             useCashback: true,
             cashbackToUse: 10000,
-        });
+        })).rejects.toMatchObject({ status: 409, code: 'WALLET_CHANGED' });
 
-        expect(orderUpdates[0].cashbackUsed).toBe(6200);
-        expect(userUpdates[0].cashbackBalance).toBe(3800);
+        expect(orderUpdates).toHaveLength(0);
+        expect(userUpdates).toHaveLength(0);
     });
 
     it('prevents duplicate financial loyalty processing for an order inside the transaction', async () => {

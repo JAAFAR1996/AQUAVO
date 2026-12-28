@@ -21,7 +21,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import { InvoiceDialog } from "@/components/cart/invoice-dialog";
-import { getOrderPaymentPresentation } from "@shared/order-payment-presentation";
+import { getCustomerPaymentState, getOrderPaymentPresentation } from "@shared/order-payment-presentation";
 import { OrderReceiptPrinter } from "@/components/cart/order-receipt-printer";
 import { formatIQD } from "@/lib/utils";
 import { readStashedOrder } from "@/lib/order-stash";
@@ -111,7 +111,7 @@ function getOrderStage(status?: string): number {
 
 function getPaymentLabel(orderData: OrderData | null): string {
     const payment = getOrderPaymentPresentation(orderData ?? {});
-    return `${i18next.t(`orders:payment-summary.method.${payment.method}`)} · ${i18next.t(`orders:payment-summary.state.${payment.state}`)}`;
+    return `${i18next.t(`orders:payment-summary.method.${payment.method}`)} · ${i18next.t(`orders:payment-summary.state.${getCustomerPaymentState(payment.state)}`)}`;
 }
 
 export default function OrderConfirmation() {

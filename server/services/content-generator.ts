@@ -1,4 +1,5 @@
 import { groqClient } from "./groq-client.js";
+import { GROQ_FAST_MODEL } from "./groq-models.js";
 import { db } from "../db.js";
 import {
     generatedContent,
@@ -75,9 +76,9 @@ export class ContentGenerator {
             const text = await groqClient.chatText([{ role: "user", content: prompt }], {
                 temperature: 0.7,
                 maxTokens: 1024,
-                model: "llama-3.1-8b-instant"
+                model: GROQ_FAST_MODEL
             });
-            aiMonitor.log({ event: "content_generated", level: "info", success: true, model: "llama-3.1-8b-instant", details: { type: "product_description", productId } });
+            aiMonitor.log({ event: "content_generated", level: "info", success: true, model: GROQ_FAST_MODEL, details: { type: "product_description", productId } });
 
             // Parse JSON response
             const jsonMatch = text.match(/\{[\s\S]*\}/);
@@ -177,9 +178,9 @@ export class ContentGenerator {
             const text = await groqClient.chatText([{ role: "user", content: prompt }], {
                 temperature: 0.8,
                 maxTokens: 1024,
-                model: "llama-3.1-8b-instant"
+                model: GROQ_FAST_MODEL
             });
-            aiMonitor.log({ event: "content_generated", level: "info", success: true, model: "llama-3.1-8b-instant", details: { type: "social_post", productId, platform } });
+            aiMonitor.log({ event: "content_generated", level: "info", success: true, model: GROQ_FAST_MODEL, details: { type: "social_post", productId, platform } });
 
             const jsonMatch = text.match(/\{[\s\S]*\}/);
             if (!jsonMatch) {
@@ -261,9 +262,9 @@ export class ContentGenerator {
             const text = await groqClient.chatText([{ role: "user", content: prompt }], {
                 temperature: 0.7,
                 maxTokens: 1024,
-                model: "llama-3.1-8b-instant"
+                model: GROQ_FAST_MODEL
             });
-            aiMonitor.log({ event: "content_generated", level: "info", success: true, model: "llama-3.1-8b-instant", details: { type: "email", emailType: type } });
+            aiMonitor.log({ event: "content_generated", level: "info", success: true, model: GROQ_FAST_MODEL, details: { type: "email", emailType: type } });
 
             const jsonMatch = text.match(/\{[\s\S]*\}/);
             if (!jsonMatch) {
@@ -358,9 +359,9 @@ ${productsInfo ? `المنتجات المميزة:\n${productsInfo}` : ""}
             const text = await groqClient.chatText([{ role: "user", content: prompt }], {
                 temperature: 0.8,
                 maxTokens: 1024,
-                model: "llama-3.1-8b-instant"
+                model: GROQ_FAST_MODEL
             });
-            aiMonitor.log({ event: "content_generated", level: "info", success: true, model: "llama-3.1-8b-instant", details: { type: "banner", occasion: params.occasion } });
+            aiMonitor.log({ event: "content_generated", level: "info", success: true, model: GROQ_FAST_MODEL, details: { type: "banner", occasion: params.occasion } });
 
             const jsonMatch = text.match(/\{[\s\S]*\}/);
             if (!jsonMatch) {

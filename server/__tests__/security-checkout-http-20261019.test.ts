@@ -8,7 +8,6 @@ vi.mock("../db.js",()=>({getDb:()=>null,db:null}));
 vi.mock("../storage/index.js",()=>({storage:{getOrder:(id:string)=>state.get(id),createOrderSecure:(...args:any[])=>state.create(...args),createAuditLog:(...args:any[])=>state.audit(...args)}}));
 vi.mock("../middleware/rate-limit.js",()=>({orderLimiter:(_q:any,_s:any,next:any)=>next(),orderTrackingLimiter:(_q:any,_s:any,next:any)=>next()}));
 vi.mock("../middleware/auth.js",()=>({getSession:(req:any)=>req.session,requireAuth:(req:any,res:any,next:any)=>req.session?.userId?next():res.sendStatus(401)}));
-vi.mock("@sentry/node",()=>({setTag:vi.fn()}));
 vi.mock("../services/analytics-tracker.js",()=>({analyticsTracker:{trackSessionStatus:vi.fn(),trackPurchase:vi.fn()}}));
 vi.mock("../storage/loyalty-storage.js",()=>({loyaltyStorage:{}}));
 vi.mock("../storage/referral-storage.js",()=>({ReferralStorage:class {markFirstPurchase=vi.fn();}}));

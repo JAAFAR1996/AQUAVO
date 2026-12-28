@@ -3,6 +3,13 @@ import { sql, type SQL } from "drizzle-orm";
 // All fragments below use fixed aliases o (orders) and cp (customer_profiles).
 // A checkout flag from a cached storefront, a profile boolean or an old
 // "order:" event is never proof that this customer chose this checkbox.
+//
+// The one dated exception: from the single-consent release (#348) until the
+// separate checkbox (#381), accepting the published terms was the consent itself
+// and those terms described these messages. Events of that window carry no control.
+const TERMS_CONSENT_WITHOUT_CONTROL_FROM = "2026-10-27T00:00:00Z";
+const TERMS_CONSENT_WITHOUT_CONTROL_UNTIL = "2026-12-14T11:40:10Z";
+
 export const hasOptionalConsent = sql`(
   COALESCE(o.is_test,false)=false
   AND o.whatsapp_marketing_opt_in=true
@@ -16,7 +23,14 @@ export const hasOptionalConsent = sql`(
       AND proof.customer_phone=public.aquavo_normalize_iraqi_phone(o.customer_phone)
       AND proof.event_type='marketing_opt_in'
       AND proof.occurred_at=o.whatsapp_marketing_opt_in_at
-      AND proof.metadata->>'control' IN ('optional-v2','terms-page-v1')
+      AND (
+        proof.metadata->>'control' IN ('optional-v2','terms-page-v1')
+        OR (
+          proof.metadata->>'control' IS NULL
+          AND proof.occurred_at >= ${TERMS_CONSENT_WITHOUT_CONTROL_FROM}::timestamptz
+          AND proof.occurred_at < ${TERMS_CONSENT_WITHOUT_CONTROL_UNTIL}::timestamptz
+        )
+      )
   )
   AND NOT EXISTS (
     SELECT 1 FROM public.customer_messaging_consent_events revoked
@@ -26,7 +40,7 @@ export const hasOptionalConsent = sql`(
 )`;
 
 // Which control the customer actually ticked: a separate optional checkbox, or
-// the single checkout checkbox accepting the terms page that describes the messages.
+// the single acceptance of the terms page that describes the messages.
 export const WHATSAPP_CONSENT_CONTROLS = ["optional-v2", "terms-page-v1"] as const;
 export type WhatsappConsentControl = typeof WHATSAPP_CONSENT_CONTROLS[number];
 

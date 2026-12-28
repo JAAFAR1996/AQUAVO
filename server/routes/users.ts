@@ -124,6 +124,8 @@ export function createUserRouter(): RouterType {
                     const refCode = await referralStorage.getReferralCodeByCode(referralCode.trim());
                     if (refCode && refCode.isActive) {
                         await referralStorage.createReferral(refCode.id, refCode.userId, user.id);
+                        const { createFriendCoupon } = await import("../services/wallet-rewards.js");
+                        await createFriendCoupon(user.id);
                     }
                 } catch (refErr) {
                     console.error("Failed to process referral:", refErr);

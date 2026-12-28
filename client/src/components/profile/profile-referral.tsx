@@ -19,12 +19,15 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { openWhatsApp } from "@/lib/whatsapp";
 import { useTranslation } from "react-i18next";
+import { useWalletRewards } from "@/hooks/use-loyalty";
+import { formatIQD } from "@/lib/utils";
 
 interface ReferralStats {
     referralCode: string | null;
     referralLink: string | null;
     totalReferrals: number;
     totalPointsEarned: number;
+    walletEarned?: number;
     recentReferrals: {
         id: string;
         status: string;
@@ -37,6 +40,8 @@ interface ReferralStats {
 export function ProfileReferral() {
   const { t } = useTranslation("account");
     const { toast } = useToast();
+    const { data: rewards } = useWalletRewards();
+    const friendAmount = rewards ? formatIQD(rewards.friend) : "";
     const [copiedCode, setCopiedCode] = useState(false);
     const [copiedLink, setCopiedLink] = useState(false);
 
@@ -86,10 +91,10 @@ export function ProfileReferral() {
 
     const shareViaWhatsApp = () => {
         if (!stats?.referralLink) return;
-        const message = encodeURIComponent(
-            t("profile-referral.s7", { v0: stats.referralLink, v1: stats.referralCode })
-        );
-        openWhatsApp({ source: "referral" }, "https://wa.me/");
+        openWhatsApp({
+            source: "referral",
+            message: t("profile-referral.s7", { v0: stats.referralLink, v1: stats.referralCode, friend: friendAmount }),
+        }, "https://wa.me/");
     };
 
     const shareNative = async () => {
@@ -97,7 +102,7 @@ export function ProfileReferral() {
         try {
             await navigator.share({
                 title: t("profile-referral.s8"),
-                text: t("profile-referral.s9", { v0: stats.referralCode }),
+                text: t("profile-referral.s9", { v0: stats.referralCode, friend: friendAmount }),
                 url: stats.referralLink,
             });
         } catch (err) {
@@ -148,8 +153,8 @@ export function ProfileReferral() {
                         </div>
                         <div>
                             <p className="font-semibold text-sm mb-1">{t("profile-referral.s13")}</p>
-                            <p className="text-2xl font-bold text-primary">{t("profile-referral.s14")}</p>
-                            <p className="text-xs text-muted-foreground">{t("profile-referral.s15")}</p>
+                            <p className="text-2xl font-bold text-primary">{rewards ? formatIQD(rewards.referrer) : ""}</p>
+                            <p className="text-xs text-muted-foreground">{rewards ? t("profile-referral.s15", { min: formatIQD(rewards.referralMinOrder) }) : ""}</p>
                         </div>
                     </div>
 
@@ -159,8 +164,8 @@ export function ProfileReferral() {
                         </div>
                         <div>
                             <p className="font-semibold text-sm mb-1">{t("profile-referral.s16")}</p>
-                            <p className="text-2xl font-bold text-green-600">{t("profile-referral.s17")}</p>
-                            <p className="text-xs text-muted-foreground">{t("profile-referral.s18")}</p>
+                            <p className="text-2xl font-bold text-green-600">{friendAmount}</p>
+                            <p className="text-xs text-muted-foreground">{rewards ? t("profile-referral.s18", { min: formatIQD(rewards.referralMinOrder) }) : ""}</p>
                         </div>
                     </div>
                 </div>
@@ -262,7 +267,7 @@ export function ProfileReferral() {
                         <div className="flex items-center justify-center gap-2 mb-2">
                             <TrendingUp className="w-5 h-5 text-green-500" />
                         </div>
-                        <p className="text-3xl font-bold text-green-600">{stats?.totalPointsEarned || 0}</p>
+                        <p className="text-2xl font-bold leading-9 text-green-600">{formatIQD(stats?.walletEarned ?? 0)}</p>
                         <p className="text-sm text-muted-foreground">{t("profile-referral.s24")}</p>
                     </div>
                 </div>
@@ -296,24 +301,21 @@ export function ProfileReferral() {
                                     <div className="text-left">
                                         <Badge
                                             variant={
-                                                referral.status === "first_purchase"
+                                                (referral.status === "first_purchase" || referral.status === "rewarded")
                                                     ? "default"
                                                     : referral.status === "registered"
                                                         ? "secondary"
                                                         : "outline"
                                             }
                                         >
-                                            {referral.status === "first_purchase"
+                                            {referral.status === "rewarded"
+                                                ? t("profile-referral.rewarded")
+                                                : referral.status === "first_purchase"
                                                 ? t("profile-referral.s28")
                                                 : referral.status === "registered"
                                                     ? t("profile-referral.s29")
                                                     : t("profile-referral.s30")}
                                         </Badge>
-                                        {referral.pointsAwarded > 0 && (
-                                            <p className="text-xs text-green-600 mt-1">
-                                                +{referral.pointsAwarded} {t("profile-referral.s31")}
-                                            </p>
-                                        )}
                                     </div>
                                 </div>
                             ))}

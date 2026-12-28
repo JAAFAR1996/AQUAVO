@@ -90,6 +90,7 @@ function renderDetailValue(v: any): string {
 function shortModel(model: string | null) {
     if (!model) return "—";
     return model
+        .replace("openai/gpt-oss-", "gpt-oss-")
         .replace("llama-3.3-70b-versatile", "llama-70b")
         .replace("llama-3.1-8b-instant", "llama-8b")
         .replace("gemini-2.5-flash", "gemini-flash");

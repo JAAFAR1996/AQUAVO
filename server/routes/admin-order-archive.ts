@@ -1,3 +1,4 @@
+import { recordedPaymentMethod } from "../../shared/order-payment-presentation.js";
 import { Router, type NextFunction, type Request, type Response } from "express";
 import { inArray, sql } from "drizzle-orm";
 import { payments } from "../../shared/schema.js";
@@ -105,7 +106,7 @@ export function createAdminOrderArchiveRouter() {
         : allOrders.filter((order) => !archivedAtById.get(order.id));
 
       // Only payment presentation fields belong in this response. Never expose
-      // transaction IDs, provider responses, or infer COD from a missing row.
+      // transaction IDs or provider responses.
       const paymentRows = visibleOrders.length === 0 ? [] : await db
         .select({ orderId: payments.orderId, method: payments.method, status: payments.status })
         .from(payments)
@@ -124,7 +125,7 @@ export function createAdminOrderArchiveRouter() {
         const archivedAt = archivedAtById.get(order.id) ?? null;
         const payment = paymentByOrderId.get(order.id);
         const paymentDetails = {
-          paymentMethod: payment?.method ?? null,
+          paymentMethod: recordedPaymentMethod(order.status, payment?.method),
           paymentRecordStatus: payment?.status ?? null,
         };
 

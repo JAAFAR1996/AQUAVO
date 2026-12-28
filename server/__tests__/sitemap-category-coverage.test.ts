@@ -8,6 +8,7 @@ import { RELEASED_LOCALES, isLocaleReleased } from "../../shared/i18n/release.js
 
 import pagesHandler, { categoryPathsFromRows, renderPagesSitemap } from "../../api/sitemap-pages";
 import indexHandler from "../../api/sitemap-index";
+import { AQUAVO_SEO_RELEASE_LASTMOD } from "../../shared/seo-contract";
 import {
   AQUAVO_BASE_URL,
   AQUAVO_PRODUCT_CATEGORIES,
@@ -139,14 +140,14 @@ describe("sitemap index: the pages stamp moves when pages gains the categories",
     }
   });
 
-  it("leaves the products and guides stamps alone", async () => {
+  it("stamps products and guides with the release that changed them", async () => {
     const routeXml = await render(indexHandler);
     for (const name of ["/sitemap-products.xml", "/sitemap-guides.xml"]) {
       const block = [...routeXml.matchAll(/<sitemap>[\s\S]*?<\/sitemap>/g)]
         .map((m) => m[0])
         .find((b) => b.includes(name));
       const lastmod = block!.match(/<lastmod>([^<]*)<\/lastmod>/)?.[1] ?? "";
-      expect(lastmod, `${name} was restamped by a pages-only change`).toBe("2026-08-25");
+      expect(lastmod, name).toBe(AQUAVO_SEO_RELEASE_LASTMOD);
     }
   });
 });

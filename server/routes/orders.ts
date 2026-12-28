@@ -1,9 +1,10 @@
+import { finishAfterResponse } from "../utils/after-response.js";
 import type { Router as RouterType, Request, Response, NextFunction } from "express";
 import { Router } from "express";
 import { timingSafeEqual } from "node:crypto";
 import { storage } from "../storage/index.js";
 import { requireAuth, getSession } from "../middleware/auth.js";
-import * as Sentry from "@sentry/node";
+import { tagFlow } from "../utils/error-reporting.js";
 import { orderLimiter, orderTrackingLimiter } from "../middleware/rate-limit.js";
 import { z } from "zod";
 import { analyticsTracker } from "../services/analytics-tracker.js";
@@ -163,7 +164,7 @@ export function createOrderRouter(): RouterType {
 
     // Tag all order requests so errors surface under the "order" flow in Sentry
     router.use((_req, _res, next) => {
-        Sentry.setTag("flow", "order");
+        tagFlow("order");
         next();
     });
 
@@ -357,9 +358,11 @@ export function createOrderRouter(): RouterType {
             // and the message is built from the STORED order row (customer, address,
             // lines with variant labels, totals, createdAt) — never from the request.
             // Any failure here is logged and never reaches the customer response.
-            notifyMerchantOfCodOrder(order.id, analyticsSessionId).catch((err) =>
+            // The instance is kept running until the alert is out: Vercel otherwise
+            // freezes it as soon as the response below is sent.
+            await finishAfterResponse(notifyMerchantOfCodOrder(order.id, analyticsSessionId).catch((err) =>
                 console.error("[AQUAVO] Order notification failed:", err instanceof Error ? err.message : err),
-            );
+            ));
 
             res.status(201).json(response);
         } catch (err: any) {
@@ -391,6 +394,11 @@ export function createOrderRouter(): RouterType {
             if (isStockError(err.message) ||
                 err.message?.includes('Insufficient stock')) {
                 res.status(409).json({ message: err.message, code: "OUT_OF_STOCK" });
+                return;
+            }
+            // The wallet shrank after the customer saw the price: nothing was ordered, ask again.
+            if (err.code === "WALLET_CHANGED") {
+                res.status(409).json({ message: err.message, code: "WALLET_CHANGED" });
                 return;
             }
             // Genuine client/validation faults stay 400.
@@ -584,7 +592,7 @@ async function notifyMerchantOfCodOrder(orderId: string, analyticsSessionId?: st
         return;
     }
     // Enqueued: the durable event now owns delivery. If the immediate drain
-    // fails, the event stays pending and the nightly cron retries it, so no
+    // fails, the event stays pending and the five-minute worker retries it, so no
     // direct send here (that would risk a duplicate message).
     try {
         await processPaymentOutboxForOrder(orderId);

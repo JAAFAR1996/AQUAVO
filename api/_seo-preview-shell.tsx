@@ -66,6 +66,7 @@ export type SeoPreviewProduct = {
   reviewCount?: string | number | null;
   /** products.specifications — open jsonb, so it is read defensively below. */
   specifications?: unknown;
+  updatedAt?: string | Date | null;
 };
 
 export type SeoPreviewBlogPost = {

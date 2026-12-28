@@ -5,7 +5,6 @@ import { requireAdmin } from "../middleware/auth.js";
 import rateLimit from "express-rate-limit";
 import multer from "multer";
 import { randomUUID } from "crypto";
-import { v2 as cloudinary } from "cloudinary";
 
 // Multer — memory storage, image/* only, 5 MB max
 const galleryUpload = multer({
@@ -24,7 +23,9 @@ const galleryUpload = multer({
 });
 
 /** Upload a buffer directly to Cloudinary via upload_stream */
-function uploadBufferToCloudinary(buffer: Buffer, mimetype: string): Promise<string> {
+async function uploadBufferToCloudinary(buffer: Buffer, mimetype: string): Promise<string> {
+    // The second module applies the account settings to the shared client.
+    const [{ v2: cloudinary }] = await Promise.all([import("cloudinary"), import("../utils/cloudinary.js")]);
     return new Promise((resolve, reject) => {
         const stream = cloudinary.uploader.upload_stream(
             {

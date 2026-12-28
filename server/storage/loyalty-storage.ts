@@ -10,7 +10,7 @@
  * 4. نقاط الباقي (cashback) - تُستبدل كخصم مالي، لها صلاحية
  */
 
-import { eq, sql, desc } from "drizzle-orm";
+import { and, eq, sql, desc } from "drizzle-orm";
 import { getDb } from "../db.js";
 import {
   users,
@@ -21,6 +21,7 @@ import {
   type LoyaltyTransaction,
   type LoyaltyCoupon,
 } from "../../shared/schema.js";
+import { getWalletRewards, reverseReferralReward, rewardReferralOnDelivery } from "../services/wallet-rewards.js";
 
 // ========================================
 // ثوابت النظام
@@ -174,6 +175,8 @@ export interface TransactionalOrderLoyaltyInput {
   orderTotal: number;
   useCashback?: boolean;
   cashbackToUse?: number;
+  /** Most the wallet may cover: the products after coupons. Delivery is always paid by the customer. */
+  walletLimit?: number;
 }
 
 export interface TransactionalOrderLoyaltyResult extends PurchasePointsResult {
@@ -204,6 +207,7 @@ export interface LoyaltyBalance {
   loyaltyValueIQD: number;
   /** نقاط الباقي الفعالة */
   cashbackBalance: number;
+  walletRules: { walletMinOrder: number; walletMaxPerOrder: number };
   /** نقاط الباقي المجمدة */
   pendingCashbackBalance: number;
   /** قيمتها بالدينار */
@@ -224,6 +228,35 @@ export interface LoyaltyBalance {
   welcomeBonusClaimed: boolean;
   /** ملف الحوض */
   aquariumProfile: { tankSize?: string; fishType?: string; mainProblem?: string; tankAge?: string } | null;
+}
+
+// ========================================
+// المحفظة
+// ========================================
+
+export const WALLET_CHANGED_MESSAGE = "رصيد محفظتك تغيّر. راجع المبلغ وأكد الطلب مرة ثانية.";
+
+/** Reward on what the customer really paid for the products: no delivery, no wallet money. */
+export function walletRewardFor(
+  order: { total: unknown; shippingCost: unknown; cashbackUsed: unknown } | undefined,
+  percent: number,
+): number {
+  if (!order || !(percent > 0)) return 0;
+  const paid = Number(order.total ?? 0) - Number(order.shippingCost ?? 0) - Number(order.cashbackUsed ?? 0);
+  return Number.isFinite(paid) && paid > 0 ? Math.floor((paid * percent) / 100) : 0;
+}
+
+/** What a cancelled or returned order still owes the wallet, from the order's own ledger rows. */
+export function walletCancellation(
+  entries: Array<{ type: string; amount: number; metadata?: Record<string, any> | null }>,
+): { refund: number; reward: number } {
+  const sum = (type: string) => entries.filter((entry) => entry.type === type).reduce((total, entry) => total + entry.amount, 0);
+  const reversed = entries.filter((entry) => entry.type === "wallet_reward_reversal")
+    .reduce((total, entry) => total + Number(entry.metadata?.reversed ?? 0), 0);
+  return {
+    refund: Math.max(0, -sum("redeem") - sum("redeem_refund")),
+    reward: Math.max(0, sum("wallet_reward") - reversed),
+  };
 }
 
 // ========================================
@@ -346,7 +379,12 @@ export class LoyaltyStorage {
       ? Math.max(0, Math.floor(Number(input.cashbackToUse ?? 0)))
       : 0;
 
-    const actualCashbackUsed = Math.min(requestedCashback, currentCashback, orderTotal);
+    const walletLimit = Math.max(0, Math.floor(Number(input.walletLimit ?? orderTotal) || 0));
+    const actualCashbackUsed = Math.min(requestedCashback, currentCashback, orderTotal, walletLimit);
+    // Never charge more than the price the customer confirmed: a wallet that shrank since then stops the order.
+    if (actualCashbackUsed < requestedCashback) {
+      throw Object.assign(new Error(WALLET_CHANGED_MESSAGE), { status: 409, code: "WALLET_CHANGED" });
+    }
     const cashbackDiscount = actualCashbackUsed * CASHBACK_POINT_VALUE_IQD;
     const amountAfterDiscount = Math.max(0, orderTotal - cashbackDiscount);
     const rounding = this.roundToIraqiDenomination(amountAfterDiscount);
@@ -387,7 +425,7 @@ export class LoyaltyStorage {
         amount: -actualCashbackUsed,
         balanceAfter: newCashbackBalance,
         orderId: input.orderId,
-        description: `استبدال ${actualCashbackUsed} نقطة باقي (خصم ${cashbackDiscount.toLocaleString()} د.ع)`,
+        description: `دفع من المحفظة: ${cashbackDiscount.toLocaleString("en-US")} د.ع`,
         metadata: { discount: cashbackDiscount },
       });
     }
@@ -573,133 +611,165 @@ export class LoyaltyStorage {
     };
   }
 
+  /** Locks the customer row so two status changes can never read the same balance. */
+  private async lockLoyaltyUser(tx: any, userId: string) {
+    const [user] = await tx.select().from(users).where(eq(users.id, userId)).limit(1).for("update");
+    return user as typeof users.$inferSelect | undefined;
+  }
+
   /**
    * تأكيد النقاط المجمدة وترقية المستوى (يستدعى عند تأكيد استلام الطلب)
    */
   async approveOrderPoints(userId: string, orderId: string, orderTotal: number): Promise<void> {
-    const db = this.ensureDb();
+    await this.ensureDb().transaction(async (tx: any) => {
+      const user = await this.lockLoyaltyUser(tx, userId);
+      if (!user) throw new Error("User not found");
 
-    // 1. جلب المستخدم
-    const [user] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
-    if (!user) throw new Error("User not found");
+      const pendingTx = await tx.select().from(loyaltyTransactions).where(and(
+        eq(loyaltyTransactions.userId, userId),
+        eq(loyaltyTransactions.orderId, orderId),
+        eq(loyaltyTransactions.status, "pending"),
+      ));
+      if (pendingTx.length === 0) return; // لا يوجد شيء لتوثيقه
 
-    // 2. جلب الحركات المجمدة لهذا الطلب
-    const pendingTx = await db.select()
-      .from(loyaltyTransactions)
-      .where(
-        sql`${loyaltyTransactions.userId} = ${userId} AND ${loyaltyTransactions.orderId} = ${orderId} AND ${loyaltyTransactions.status} = 'pending'`
-      );
+      let loyaltyEarned = 0;
+      let cashbackEarned = 0;
+      for (const entry of pendingTx) {
+        if (entry.pointsType === "loyalty") loyaltyEarned += entry.amount;
+        if (entry.pointsType === "cashback") cashbackEarned += entry.amount;
+        await tx.update(loyaltyTransactions).set({ status: "approved" }).where(eq(loyaltyTransactions.id, entry.id));
+      }
 
-    if (pendingTx.length === 0) return; // لا يوجد شيء لتوثيقه
+      const [order] = await tx.select({
+        total: orders.total,
+        shippingCost: orders.shippingCost,
+        cashbackUsed: orders.cashbackUsed,
+      }).from(orders).where(eq(orders.id, orderId)).limit(1);
+      const rewardPercent = (await getWalletRewards(tx)).orderPercent;
+      const reward = walletRewardFor(order, rewardPercent);
 
-    let totalLoyaltyEarned = 0;
-    let totalCashbackEarned = 0;
+      const newLoyaltyPoints = (user.loyaltyPoints ?? 0) + loyaltyEarned;
+      const balanceAfterRounding = (user.cashbackBalance ?? 0) + cashbackEarned;
+      const newTotalSpent = (user.totalSpent ?? 0) + Math.round(orderTotal);
+      const currentTier = (user.loyaltyTier as TierName) || "bronze";
+      const newTier = this.calculateTier(newTotalSpent);
 
-    for (const tx of pendingTx) {
-      if (tx.pointsType === "loyalty") totalLoyaltyEarned += tx.amount;
-      if (tx.pointsType === "cashback") totalCashbackEarned += tx.amount;
-      
-      // تحديث حالة الحركة لتصبح معتمدة
-      await db.update(loyaltyTransactions)
-        .set({ status: "approved" })
-        .where(eq(loyaltyTransactions.id, tx.id));
-    }
-
-    // 3. تحديث الأرصدة الفعلية والمجمدة
-    const newLoyaltyPoints = (user.loyaltyPoints ?? 0) + totalLoyaltyEarned;
-    const newPendingLoyalty = Math.max(0, (user.pendingLoyaltyPoints ?? 0) - totalLoyaltyEarned);
-    
-    const newCashbackBalance = (user.cashbackBalance ?? 0) + totalCashbackEarned;
-    const newPendingCashback = Math.max(0, (user.pendingCashbackBalance ?? 0) - totalCashbackEarned);
-
-    const newTotalSpent = (user.totalSpent ?? 0) + Math.round(orderTotal);
-    const currentTier = (user.loyaltyTier as TierName) || "bronze";
-    const newTier = this.calculateTier(newTotalSpent);
-    const tierChanged = newTier !== currentTier;
-
-    // 4. الحفظ في القاعدة
-    await db.update(users)
-      .set({
+      await tx.update(users).set({
         loyaltyPoints: newLoyaltyPoints,
-        pendingLoyaltyPoints: newPendingLoyalty,
-        cashbackBalance: newCashbackBalance,
-        pendingCashbackBalance: newPendingCashback,
+        pendingLoyaltyPoints: Math.max(0, (user.pendingLoyaltyPoints ?? 0) - loyaltyEarned),
+        cashbackBalance: balanceAfterRounding + reward,
+        pendingCashbackBalance: Math.max(0, (user.pendingCashbackBalance ?? 0) - cashbackEarned),
         totalSpent: newTotalSpent,
         loyaltyTier: newTier,
         updatedAt: new Date(),
-      })
-      .where(eq(users.id, userId));
+      }).where(eq(users.id, userId));
 
-    // 5. تسجيل حركة الترقية إن حدثت
-    if (tierChanged) {
-      const tierInfo = MEMBERSHIP_TIERS[newTier];
-      await this.logTransaction(userId, {
-        type: "tier_bonus",
-        pointsType: "loyalty",
-        status: "approved",
-        amount: 0,
-        balanceAfter: newLoyaltyPoints,
-        orderId,
-        description: `🎉 تمت ترقيتك إلى عضو ${tierInfo.name}! مبارك!`,
-        metadata: { oldTier: currentTier, newTier, benefits: tierInfo.benefits },
-      });
-    }
+      if (reward > 0) {
+        await this.insertTransactionInTransaction(tx, userId, {
+          type: "wallet_reward",
+          pointsType: "cashback",
+          status: "approved",
+          amount: reward,
+          balanceAfter: balanceAfterRounding + reward,
+          orderId,
+          description: `مكافأة على طلبك: ${reward.toLocaleString("en-US")} د.ع انضافت لمحفظتك`,
+          metadata: { percent: rewardPercent },
+        });
+      }
+
+      if (newTier !== currentTier) {
+        const tierInfo = MEMBERSHIP_TIERS[newTier];
+        await this.insertTransactionInTransaction(tx, userId, {
+          type: "tier_bonus",
+          pointsType: "loyalty",
+          status: "approved",
+          amount: 0,
+          balanceAfter: newLoyaltyPoints,
+          orderId,
+          description: `🎉 تمت ترقيتك إلى عضو ${tierInfo.name}! مبارك!`,
+          metadata: { oldTier: currentTier, newTier, benefits: tierInfo.benefits },
+        });
+      }
+    });
+    // A separate transaction on purpose: the inviter's reward must never undo the customer's own.
+    await rewardReferralOnDelivery(userId, orderId)
+      .catch((error) => console.error("[Wallet] referral reward failed", error));
   }
 
   /**
-   * إلغاء النقاط المجمدة عند إلغاء الطلب (يستدعى عند رفض أو إلغاء الطلب)
+   * إلغاء أو إرجاع الطلب: تنشال النقاط المجمدة والمكافأة، ويرجع للمحفظة المبلغ اللي دفعه الزبون منها.
+   * Safe to call more than once for the same order.
    */
   async cancelOrderPoints(userId: string, orderId: string): Promise<void> {
-    const db = this.ensureDb();
+    await this.ensureDb().transaction(async (tx: any) => {
+      const user = await this.lockLoyaltyUser(tx, userId);
+      if (!user) return;
 
-    // 1. جلب المستخدم
-    const [user] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
-    if (!user) return;
+      const entries = await tx.select().from(loyaltyTransactions).where(and(
+        eq(loyaltyTransactions.userId, userId),
+        eq(loyaltyTransactions.orderId, orderId),
+      )) as Array<typeof loyaltyTransactions.$inferSelect>;
+      const pending = entries.filter((entry) => entry.status === "pending");
+      const effect = walletCancellation(entries);
+      if (pending.length === 0 && effect.refund === 0 && effect.reward === 0) return;
 
-    // 2. جلب الحركات المجمدة لهذا الطلب
-    const pendingTx = await db.select()
-      .from(loyaltyTransactions)
-      .where(
-        sql`${loyaltyTransactions.userId} = ${userId} AND ${loyaltyTransactions.orderId} = ${orderId} AND ${loyaltyTransactions.status} = 'pending'`
-      );
+      let loyaltyCancelled = 0;
+      let cashbackCancelled = 0;
+      for (const entry of pending) {
+        if (entry.pointsType === "loyalty") loyaltyCancelled += entry.amount;
+        if (entry.pointsType === "cashback") cashbackCancelled += entry.amount;
+        await tx.update(loyaltyTransactions).set({ status: "cancelled" }).where(eq(loyaltyTransactions.id, entry.id));
+      }
 
-    if (pendingTx.length === 0) return;
+      const refunded = (user.cashbackBalance ?? 0) + effect.refund;
+      // A reward already spent elsewhere never pushes the wallet below zero.
+      const rewardRemoved = Math.min(effect.reward, refunded);
+      const newBalance = refunded - rewardRemoved;
 
-    let totalLoyaltyCancelled = 0;
-    let totalCashbackCancelled = 0;
-
-    for (const tx of pendingTx) {
-      if (tx.pointsType === "loyalty") totalLoyaltyCancelled += tx.amount;
-      if (tx.pointsType === "cashback") totalCashbackCancelled += tx.amount;
-      
-      // تحديث حالة الحركة لتصبح ملغاة
-      await db.update(loyaltyTransactions)
-        .set({ status: "cancelled" })
-        .where(eq(loyaltyTransactions.id, tx.id));
-    }
-
-    // 3. إزالة النقاط المجمدة فقط (لا تمس الأرصدة الفعلية)
-    const newPendingLoyalty = Math.max(0, (user.pendingLoyaltyPoints ?? 0) - totalLoyaltyCancelled);
-    const newPendingCashback = Math.max(0, (user.pendingCashbackBalance ?? 0) - totalCashbackCancelled);
-
-    await db.update(users)
-      .set({
-        pendingLoyaltyPoints: newPendingLoyalty,
-        pendingCashbackBalance: newPendingCashback,
+      await tx.update(users).set({
+        cashbackBalance: newBalance,
+        pendingLoyaltyPoints: Math.max(0, (user.pendingLoyaltyPoints ?? 0) - loyaltyCancelled),
+        pendingCashbackBalance: Math.max(0, (user.pendingCashbackBalance ?? 0) - cashbackCancelled),
         updatedAt: new Date(),
-      })
-      .where(eq(users.id, userId));
+      }).where(eq(users.id, userId));
 
-    // 4. تسجيل حركة الإلغاء
-    await this.logTransaction(userId, {
-      type: "order_cancelled",
-      pointsType: "loyalty",
-      status: "cancelled",
-      amount: -(totalLoyaltyCancelled + totalCashbackCancelled),
-      balanceAfter: user.loyaltyPoints ?? 0,
-      orderId,
-      description: `❌ تم إلغاء الطلب - إزالة ${totalLoyaltyCancelled} نقطة ولاء + ${totalCashbackCancelled} رصيد باقي مجمد`,
+      if (effect.refund > 0) {
+        await this.insertTransactionInTransaction(tx, userId, {
+          type: "redeem_refund",
+          pointsType: "cashback",
+          status: "approved",
+          amount: effect.refund,
+          balanceAfter: refunded,
+          orderId,
+          description: `رجع لمحفظتك ${effect.refund.toLocaleString("en-US")} د.ع لأن الطلب ما كمل`,
+        });
+      }
+      if (effect.reward > 0) {
+        await this.insertTransactionInTransaction(tx, userId, {
+          type: "wallet_reward_reversal",
+          pointsType: "cashback",
+          status: "approved",
+          amount: -rewardRemoved,
+          balanceAfter: newBalance,
+          orderId,
+          description: "انشالت مكافأة الطلب لأن الطلب رجع",
+          metadata: { reversed: effect.reward },
+        });
+      }
+      if (pending.length > 0) {
+        await this.insertTransactionInTransaction(tx, userId, {
+          type: "order_cancelled",
+          pointsType: "loyalty",
+          status: "cancelled",
+          amount: -(loyaltyCancelled + cashbackCancelled),
+          balanceAfter: user.loyaltyPoints ?? 0,
+          orderId,
+          description: `❌ تم إلغاء الطلب - إزالة ${loyaltyCancelled} نقطة ولاء + ${cashbackCancelled} رصيد باقي مجمد`,
+        });
+      }
     });
+    await reverseReferralReward(orderId)
+      .catch((error) => console.error("[Wallet] referral reversal failed", error));
   }
 
   // ----------------------------------------
@@ -775,6 +845,7 @@ export class LoyaltyStorage {
 
     const loyaltyPoints = user.loyaltyPoints ?? 0;
     const cashbackBalance = user.cashbackBalance ?? 0;
+    const rules = await getWalletRewards(db);
     const pendingLoyaltyPoints = user.pendingLoyaltyPoints ?? 0;
     const pendingCashbackBalance = user.pendingCashbackBalance ?? 0;
     const totalSpent = user.totalSpent ?? 0;
@@ -804,6 +875,7 @@ export class LoyaltyStorage {
       pendingLoyaltyPoints,
       loyaltyValueIQD: 0, // نقاط الولاء لا تُصرف - للعضوية فقط
       cashbackBalance,
+      walletRules: { walletMinOrder: rules.walletMinOrder, walletMaxPerOrder: rules.walletMaxPerOrder },
       pendingCashbackBalance,
       cashbackValueIQD: cashbackBalance * CASHBACK_POINT_VALUE_IQD,
       totalValueIQD: cashbackBalance * CASHBACK_POINT_VALUE_IQD, // فقط الباقي له قيمة مالية

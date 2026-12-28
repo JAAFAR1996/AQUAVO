@@ -3,6 +3,8 @@ import { customerShippingFee, deliveryFeeForOrder } from "../../shared/store-pol
 import { isVariantActive, isVariantComingSoon, positiveVariantPrice } from "../../shared/variant-commerce.js";
 import { randomBytes } from "node:crypto";
 import { normalizeCheckoutLines, sessionHash } from "../services/checkout-security.js";
+import { getWalletRewards } from "../services/wallet-rewards.js";
+import { walletAllowance } from "../../shared/wallet-rewards.js";
 import { eligibleCoupon, couponBenefit } from "../services/coupon-policy.js";
 import { type Order, type Coupon, type AuditLog, type CartItem, type Favorite, type GallerySubmission, type GalleryPrize, type Payment, type ProductVariant, type OrderLineItem, orders, coupons, auditLogs, cartItems, favorites, gallerySubmissions, galleryVotes, galleryPrizes, payments, products, settings, orderItems, returnRequests, referrals, loyaltyTransactions, loyaltyCoupons, autoOrders } from "../../shared/schema.js";
 import { eq, desc, and, sql, or, isNull, inArray } from "drizzle-orm";
@@ -453,6 +455,9 @@ export class OrderStorage {
                     orderTotal: finalTotal,
                     useCashback: loyaltyOptions.useCashback,
                     cashbackToUse: loyaltyOptions.cashbackToUse,
+                    walletLimit: loyaltyOptions.useCashback
+                        ? walletAllowance(await getWalletRewards(tx), finalTotal - deliveryFee)
+                        : 0,
                 });
 
                 Object.assign(newOrder, {

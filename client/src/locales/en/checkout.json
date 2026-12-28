@@ -93,16 +93,16 @@
     "deliveryShort": "Delivery",
     "free": "Free",
     "couponDiscount": "Coupon discount",
-    "cashbackDiscount": "Change balance discount",
+    "cashbackDiscount": "From your wallet",
     "rounding": "Rounded up to a multiple of 250 IQD",
     "total": "Total",
-    "roundingSaved": "The rounding difference ({{amount}}) is saved as balance in your account",
+    "roundingSaved": "The rounding difference ({{amount}}) is added to your wallet",
     "roundingSignup": "The total is rounded up to the next 250 IQD. The {{amount}} difference is not an extra delivery charge.",
     "pointsEarned": "You will earn +{{count}} rounding points",
     "payment": "Cash on delivery or online payment",
     "noHiddenFees": "No hidden costs",
     "invoice": "Invoice summary",
-    "expectedCashback": "Expected rounding balance:",
+    "expectedCashback": "Going to your wallet:",
     "activatesAfterDelivery": "Activated after delivery is confirmed"
   },
   "confirm": {
@@ -125,7 +125,7 @@
     "onlineUnavailable": "Online payment is temporarily unavailable, so you can complete the order with cash on delivery.",
     "onlineRedirect": "You will continue to Wayl",
     "onlineRedirectHint": "AQUAVO does not receive your card details. You enter them directly with Wayl and return automatically after payment so we can confirm the result.",
-    "onlineWithPoints": "To use online payment right now, go back and remove the points or change balance. No loyalty balance is deducted before payment is confirmed.",
+    "onlineWithPoints": "After the wallet, you pay the rest on delivery. To pay online, turn the wallet option off.",
     "retry": "Try again",
     "chooseCod": "Choose cash on delivery",
     "agreePrefix": "I agree to the",
@@ -203,5 +203,16 @@
     "dhi_qar": "Dhi Qar",
     "muthanna": "Al-Muthanna",
     "saladin": "Saladin"
+  },
+  "wallet": {
+    "title": "Pay from your wallet",
+    "balance": "Your balance is {{amount}}",
+    "empty": "Your wallet is empty. Change and rewards are added after you receive your orders.",
+    "fromWallet": "From your wallet",
+    "youPay": "You pay the rest",
+    "guest": "Have a wallet balance?",
+    "login": "Sign in to use it",
+    "belowMin": "Your balance is {{amount}}. It works once products reach {{min}}: {{missing}} to go.",
+    "capped": "Your balance is {{amount}}. You can use {{max}} in this order."
   }
 }

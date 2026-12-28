@@ -2,6 +2,7 @@ import "./suppress.js";
 import "./env.js";
 
 import * as Sentry from "@sentry/node";
+import { setErrorReporter } from "./utils/error-reporting.js";
 
 const ALWASEET_TOKEN_PATTERN = /([?&]token=)[^&#\s]+/gi;
 function redactAlWaseetToken(value: string): string {
@@ -62,6 +63,7 @@ Sentry.init({
     return event;
   },
 });
+setErrorReporter(Sentry);
 
 // NOTE: no dotenv here on purpose — env loading is owned by ./env.js (imported
 // at the top of this file) which protects database targets from .env override.

@@ -1,4 +1,5 @@
 import { groqClient } from "./groq-client.js";
+import { GROQ_FAST_MODEL } from "./groq-models.js";
 import { db } from "../db.js";
 import { orders, users, orderItems, orderItemsPreMigrationColumns, products } from "../../shared/schema.js";
 import { eq, desc, and, gte, sql, count } from "drizzle-orm";
@@ -251,12 +252,12 @@ ${indicators.flags.map((f) => `- ${f}`).join("\n")}
 
             const result = await groqClient.chatText(
                 [{ role: "user", content: prompt }],
-                { temperature: 0.3, maxTokens: 150, model: "llama-3.1-8b-instant" }
+                { temperature: 0.3, maxTokens: 150, model: GROQ_FAST_MODEL }
             );
-            aiMonitor.log({ event: "fraud_check", level: "info", success: true, model: "llama-3.1-8b-instant", details: { orderId: order.id } });
+            aiMonitor.log({ event: "fraud_check", level: "info", success: true, model: GROQ_FAST_MODEL, details: { orderId: order.id } });
             return (result || "").trim();
         } catch (error) {
-            aiMonitor.log({ event: "fraud_check", level: "warning", success: false, model: "llama-3.1-8b-instant" });
+            aiMonitor.log({ event: "fraud_check", level: "warning", success: false, model: GROQ_FAST_MODEL });
             console.error("AI analysis failed:", error);
             return "تعذر الحصول على تحليل AI";
         }

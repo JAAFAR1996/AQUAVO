@@ -1,4 +1,5 @@
 import { groqClient } from "./groq-client.js";
+import { GROQ_FAST_MODEL } from "./groq-models.js";
 import { db } from "../db.js";
 import {
     orders,
@@ -275,12 +276,12 @@ export class AIDashboard {
 
             const result = await groqClient.chatText(
                 [{ role: "user", content: prompt }],
-                { temperature: 0.5, maxTokens: 200, model: "llama-3.1-8b-instant" }
+                { temperature: 0.5, maxTokens: 200, model: GROQ_FAST_MODEL }
             );
-            aiMonitor.log({ event: "dashboard_insights", level: "info", success: true, model: "llama-3.1-8b-instant", details: { revenue: data.revenue, ordersCount: data.ordersCount, alertsCount: data.alerts.length } });
+            aiMonitor.log({ event: "dashboard_insights", level: "info", success: true, model: GROQ_FAST_MODEL, details: { revenue: data.revenue, ordersCount: data.ordersCount, alertsCount: data.alerts.length } });
             return (result || "").trim();
         } catch (error) {
-            aiMonitor.log({ event: "dashboard_insights", level: "warning", success: false, model: "llama-3.1-8b-instant" });
+            aiMonitor.log({ event: "dashboard_insights", level: "warning", success: false, model: GROQ_FAST_MODEL });
             console.error("AI insights generation failed:", error);
             return "تعذر توليد التحليلات الذكية";
         }

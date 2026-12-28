@@ -1,6 +1,6 @@
 # AQUAVO — llms.txt
 # https://www.aquavoiq.com
-# Last updated: 2026-08-25
+# Last updated: 2026-12-27
 # Full version: https://www.aquavoiq.com/llms-full.txt
 
 > AQUAVO براند ومتجر عراقي لمعدات ومستلزمات أحواض الزينة البريميوم. لا يبيع أسماكاً أو كائنات حية أو نباتات مائية حية بالمتجر، لكنه يوفرها للزبون عند الطلب من مصادر موثوقة.
@@ -13,7 +13,7 @@
 - Phone and WhatsApp: 07747880673
 - Payment options: cash on delivery and online payment through Wayl at checkout; online payment is confirmed server-side by the gateway
 - Delivery: within 24 to 48 hours throughout Iraq
-- Delivery fee: 5,000 IQD
+- Delivery fee: 5,000 IQD; free when the products in the order total more than 100,000 IQD
 - Support: available 24/7
 
 ## Store scope
@@ -21,6 +21,20 @@
 AQUAVO sells aquarium equipment and supplies such as filters, filter media, heaters, aquarium LED lighting, fish food, water treatments, chlorine removers, cleaning and maintenance tools, decorations, substrate and stones. Product pages are the source of truth for current names, brands, prices, stock, variants, specifications and compatibility.
 
 Educational pages may discuss fish care, health and compatibility. They are informational and must not be interpreted as live-animal or live-plant sales.
+
+## Product categories (current prices in IQD and stock)
+
+- Filters and filter media (الفلترة والتنقية): https://www.aquavoiq.com/products?category=%D8%A7%D9%84%D9%81%D9%84%D8%AA%D8%B1%D8%A9%20%D9%88%D8%A7%D9%84%D8%AA%D9%86%D9%82%D9%8A%D8%A9
+- Heaters (التحكم بالحرارة): https://www.aquavoiq.com/products?category=%D8%A7%D9%84%D8%AA%D8%AD%D9%83%D9%85%20%D8%A8%D8%A7%D9%84%D8%AD%D8%B1%D8%A7%D8%B1%D8%A9
+- LED lighting (الإضاءة): https://www.aquavoiq.com/products?category=%D8%A7%D9%84%D8%A5%D8%B6%D8%A7%D8%A1%D8%A9
+- Dechlorinators and water treatments (معالجة المياه): https://www.aquavoiq.com/products?category=%D9%85%D8%B9%D8%A7%D9%84%D8%AC%D8%A9%20%D8%A7%D9%84%D9%85%D9%8A%D8%A7%D9%87
+- Fish food (طعام الأسماك): https://www.aquavoiq.com/products?category=%D8%B7%D8%B9%D8%A7%D9%85%20%D8%A7%D9%84%D8%A3%D8%B3%D9%85%D8%A7%D9%83
+- Sand, substrate, stones and decor (تربة وديكور): https://www.aquavoiq.com/products?category=%D8%AA%D8%B1%D8%A8%D8%A9%20%D9%88%D8%AF%D9%8A%D9%83%D9%88%D8%B1
+- Air pumps and air stones (التهوية والأكسجين): https://www.aquavoiq.com/products?category=%D8%A7%D9%84%D8%AA%D9%87%D9%88%D9%8A%D8%A9%20%D9%88%D8%A7%D9%84%D8%A3%D9%83%D8%B3%D8%AC%D9%8A%D9%86
+- Cleaning and maintenance tools (الصيانة والتنظيف): https://www.aquavoiq.com/products?category=%D8%A7%D9%84%D8%B5%D9%8A%D8%A7%D9%86%D8%A9%20%D9%88%D8%A7%D9%84%D8%AA%D9%86%D8%B8%D9%8A%D9%81
+- Breeder boxes and isolation (العزل والتفريخ): https://www.aquavoiq.com/products?category=%D8%A7%D9%84%D8%B9%D8%B2%D9%84%20%D9%88%D8%A7%D9%84%D8%AA%D9%81%D8%B1%D9%8A%D8%AE
+- Water tests and thermometers (الفحص والمراقبة): https://www.aquavoiq.com/products?category=%D8%A7%D9%84%D9%81%D8%AD%D8%B5%20%D9%88%D8%A7%D9%84%D9%85%D8%B1%D8%A7%D9%82%D8%A8%D8%A9
+- Glass aquariums (أحواض): https://www.aquavoiq.com/products?category=%D8%A3%D8%AD%D9%88%D8%A7%D8%B6
 
 ## Important pages
 

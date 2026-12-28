@@ -13,6 +13,8 @@
     "state": {
       "online_pending": "Awaiting online payment confirmation",
       "online_confirmed": "Online payment confirmed",
+      "cash_due": "Due in cash to the courier on delivery",
+      "cash_to_courier": "Cash to the courier",
       "cash_received": "Cash receipt recorded",
       "cash_unconfirmed": "Cash receipt not confirmed",
       "confirmed": "Payment confirmed",
@@ -279,7 +281,8 @@
     "s39": "With a clearer and faster ordering experience!",
     "s40": "Register now and create your account on the site",
     "s41": "AQUAVO — Aquarium Equipment Store © 2026",
-    "s42": "Optional. I'd like AQUAVO to send me follow-up, replenishment reminders and related offers for this order on WhatsApp. I can ask to stop at any time."
+    "s42": "By accepting the order, you agree to the",
+    "termsLink": "terms and conditions"
   },
   "fulfillment-format": {
     "s1": "Unknown",

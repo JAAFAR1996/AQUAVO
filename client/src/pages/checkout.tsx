@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { DEFAULT_WALLET_REWARDS, walletAllowance } from "@shared/wallet-rewards";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { formatIQD } from "@/lib/utils";
@@ -25,7 +26,7 @@ import { useIsTyping } from "@/components/cart/cart-bar";
 import { CouponSection } from "@/components/cart/checkout/coupon-section";
 import { OrderSummary } from "@/components/cart/checkout/order-summary";
 import { ConfirmationView } from "@/components/cart/checkout/confirmation-view";
-import { CheckoutLoyaltySection } from "@/components/cart/checkout/loyalty-section";
+import { useLoyaltyBalance } from "@/hooks/use-loyalty";
 import { CheckoutSuccessFallback } from "@/components/cart/checkout/checkout-success-fallback";
 import { WhatsAppLink } from "@/components/whatsapp-link";
 import { useTranslation } from "react-i18next";
@@ -77,34 +78,14 @@ export default function CheckoutPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [orderResult, setOrderResult] = useState<{ orderId: string; orderNumber: string } | null>(null);
 
-  const [loyaltyData, setLoyaltyData] = useState({
-    usePoints: false,
-    useCashback: false,
-    pointsToUse: 0,
-    cashbackToUse: 0,
-    pointsDiscount: 0,
-    roundedAmount: 0,
-    cashbackEarned: 0,
-  });
-
-  const handleLoyaltyChange = useCallback((data: typeof loyaltyData) => {
-    setLoyaltyData(data);
-  }, []);
+  const [useWallet, setUseWallet] = useState(false);
 
   const resetCommercialAdjustments = useCallback(() => {
     setAppliedCoupon(null);
     setCouponDiscount(0);
     setCouponError("");
     setCouponSuccess("");
-    setLoyaltyData({
-      usePoints: false,
-      useCashback: false,
-      pointsToUse: 0,
-      cashbackToUse: 0,
-      pointsDiscount: 0,
-      roundedAmount: 0,
-      cashbackEarned: 0,
-    });
+    setUseWallet(false);
   }, []);
 
   const setSafeTestMode = (enabled: boolean) => {
@@ -237,6 +218,30 @@ export default function CheckoutPage() {
     type: string;
     value: number;
   } | null>(null);
+
+  // The wallet pays for products only, after any coupon; delivery always stays with the customer.
+  const wallet = useLoyaltyBalance(Boolean(user) && !testMode);
+  const walletBalance = Math.max(0, Math.floor(wallet.data?.cashbackBalance ?? 0));
+  const walletRules = wallet.data?.walletRules ?? DEFAULT_WALLET_REWARDS;
+  const walletSpendable = Math.min(walletBalance, walletAllowance(walletRules, cartTotal - couponDiscount));
+  const loyaltyData = useMemo(() => {
+    const cashbackToUse = useWallet && !testMode ? walletSpendable : 0;
+    return {
+      usePoints: false,
+      useCashback: cashbackToUse > 0,
+      pointsToUse: 0,
+      cashbackToUse,
+      pointsDiscount: cashbackToUse,
+      roundedAmount: 0,
+      cashbackEarned: 0,
+    };
+  }, [useWallet, testMode, walletSpendable]);
+
+  // The balance is cached for minutes elsewhere; paying with it needs today's number.
+  const refetchWallet = wallet.refetch;
+  useEffect(() => {
+    if (user && !testMode && step === "confirm") void refetchWallet();
+  }, [user, testMode, step, refetchWallet]);
 
   const getDeliveryEstimate = () => {
     return t("deliveryEstimate", { days: DELIVERY_DAYS });
@@ -469,6 +474,10 @@ export default function CheckoutPage() {
             errorCode: typeof errorData?.code === "string" ? errorData.code : `HTTP_${response.status}`,
           });
         }
+        if (errorData?.code === "WALLET_CHANGED") {
+          setUseWallet(false);
+          void refetchWallet();
+        }
         throw new Error(errorData?.message || t("errors.createFailed", { status: response.status }));
       }
 
@@ -528,6 +537,7 @@ export default function CheckoutPage() {
       });
       setStep("success");
       clearOrderIdempotencyKey();
+      if (loyaltyData.useCashback) void refetchWallet();
       if (!testMode) clearCheckoutDeliveryDraft();
 
       if (testMode) {
@@ -543,6 +553,7 @@ export default function CheckoutPage() {
           orderNumber: orderData.orderNumber ?? orderData.id,
           total: confirmedTotal,
           status: orderData.status,
+          paymentMethod: "cash_on_delivery",
           items: checkoutItems.map((item) => ({
             productId: item.productId,
             productName: item.name,
@@ -773,13 +784,6 @@ export default function CheckoutPage() {
               />
             )}
 
-            {user && !testMode && (
-              <CheckoutLoyaltySection
-                cartTotal={cartTotal - couponDiscount}
-                onPointsChange={handleLoyaltyChange}
-              />
-            )}
-
             <OrderSummary
               cartItems={cartItems}
               cartTotal={cartTotal}
@@ -837,6 +841,13 @@ export default function CheckoutPage() {
               handleConfirmOrder={handleConfirmOrder}
               couponDiscount={couponDiscount}
               loyaltyData={loyaltyData}
+              walletBalance={walletBalance}
+              walletSpendable={walletSpendable}
+              walletMinOrder={walletRules.walletMinOrder}
+              walletMissing={Math.max(0, Math.ceil(walletRules.walletMinOrder - (cartTotal - couponDiscount)))}
+              walletLoading={wallet.isLoading}
+              walletEnabled={!testMode}
+              onUseWalletChange={setUseWallet}
               isLoggedIn={!!user}
               whatsappMarketingOptIn={whatsappMarketingOptIn}
               setWhatsappMarketingOptIn={setWhatsappMarketingOptIn}

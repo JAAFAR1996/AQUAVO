@@ -22,6 +22,15 @@ it("requires optional order proof, preserves STOP and counts final outcomes once
       INSERT INTO orders(id,customer_phone,source) VALUES
         ('a','one','website'),('bundled','one','website'),('b','one','whatsapp'),('legacy','one','website'),('test','one','website'),
         ('after','one','website'),('rejected','two','website'),('failed-proof','three','website');
+      INSERT INTO orders(id,customer_phone,source,whatsapp_marketing_opt_in_at) VALUES
+        ('terms-site','one','website','2026-11-17T23:04:10Z'),('terms-invoice','one','whatsapp','2026-12-13T21:47:51Z'),
+        ('before-terms','one','website','2026-10-20T10:00:00Z'),('after-terms','one','website','2026-12-14T12:00:00Z'),
+        ('declined','one','website','2026-12-01T10:00:00Z');
+      UPDATE orders SET whatsapp_marketing_opt_in=false WHERE id='declined';
+      INSERT INTO customer_messaging_consent_events
+        SELECT 'one',id,'marketing_opt_in',CASE WHEN source='whatsapp' THEN 'whatsapp' ELSE 'checkout' END,
+          'order:'||id,'{"channel":"whatsapp"}',whatsapp_marketing_opt_in_at
+        FROM orders WHERE id IN ('terms-site','terms-invoice','before-terms','after-terms','declined');
       UPDATE orders SET is_test=true WHERE id='test';
       UPDATE orders SET whatsapp_marketing_opt_in=false WHERE id='rejected';
       INSERT INTO customer_messaging_consent_events
@@ -44,17 +53,25 @@ it("requires optional order proof, preserves STOP and counts final outcomes once
     expect(await eligible("b")).toBe(true);
     expect(await eligible("legacy")).toBe(false);
     expect(await eligible("test")).toBe(false);
+    // Terms accepted while the published terms described the messages.
+    expect(await eligible("terms-site")).toBe(true);
+    expect(await eligible("terms-invoice")).toBe(true);
+    expect(await eligible("before-terms")).toBe(false);
+    expect(await eligible("after-terms")).toBe(false);
+    expect(await eligible("declined")).toBe(false);
     expect(await stillEligible(db,"a","different")).toBe(false);
     expect(await stillEligible(db,"rejected","two")).toBe(false);
-    expect((await pg.query("SELECT count(*)::int n FROM customer_messaging_consent_events")).rows[0]).toEqual({n:4});
+    expect((await pg.query("SELECT count(*)::int n FROM customer_messaging_consent_events")).rows[0]).toEqual({n:9});
     await pg.exec("INSERT INTO customer_profiles VALUES ('one',now())");
     expect(await eligible("a")).toBe(false);
+    expect(await eligible("terms-site")).toBe(false);
     await pg.exec(`
       DELETE FROM customer_profiles;
       INSERT INTO customer_messaging_consent_events(customer_phone,event_type,occurred_at)
         VALUES ('one','marketing_opt_out',now()-interval '1 day');
     `);
     expect(await eligible("a")).toBe(false);
+    expect(await eligible("terms-invoice")).toBe(false);
     await capture("after");
     expect(await eligible("after")).toBe(false);
     expect((await pg.query("SELECT * FROM customer_messaging_consent_events WHERE order_id='after'")).rows).toHaveLength(0);

@@ -2,7 +2,9 @@ import { sql } from "drizzle-orm";
 import { getDb } from "../db.js";
 import { buildCustomerFirstName, normalizeIraqiWhatsAppPhone, retryDelayMs } from "./customer-messaging.js";
 import { sendTelegramMessage } from "./order-notifications.js";
+import { pieceUrls } from "../../shared/receipt-pieces.js";
 import { renderOrderReceiptImage, type ReceiptImageOrder } from "./order-receipt-image.js";
+import { loadPiecePictures } from "./receipt-piece-pictures.js";
 import { reconcileWhatsAppProviderEvents } from "./whatsapp-provider-status.js";
 
 /**
@@ -28,7 +30,7 @@ const SENDABLE_STATUSES: ReadonlySet<string> = new Set(["pending", "confirmed", 
 
 type Row = Record<string, unknown>;
 type StoredItem = {
-  productId?: string; productName?: string; variantLabel?: string;
+  productId?: string; productName?: string; variantId?: string; variantLabel?: string;
   quantity?: number; priceAtPurchase?: number | string; lineTotal?: number | string;
 };
 
@@ -101,7 +103,7 @@ function receiptFromRow(row: Row): ReceiptImageOrder | null {
     locale: row.locale === "ckb" || row.locale === "en" ? row.locale : "ar",
     items,
     deliveryFee: Number(row.shipping_cost ?? 0),
-    discount: Number(row.discount_total ?? 0) + Number(row.points_discount ?? 0) + Number(row.cashback_used ?? 0),
+    discount: Number(row.discount_total ?? 0) + Number(row.points_discount ?? 0),
     total: Number(row.payable_total),
     isPaid: row.payment_status === "paid",
   };
@@ -109,6 +111,29 @@ function receiptFromRow(row: Row): ReceiptImageOrder | null {
     ...items.flatMap((item) => [item.quantity, item.total])];
   return receipt.orderNumber && items.length > 0 && items.every((item) => item.name) && numbers.every(Number.isFinite)
     ? receipt : null;
+}
+
+/** Same choice as the order page: the chosen option's picture first, then the product's. */
+async function pieceUrlsFromRow(row: Row): Promise<string[]> {
+  try {
+    const stored = typeof row.items === "string" ? JSON.parse(row.items) as unknown : row.items;
+    const items = (Array.isArray(stored) ? stored as StoredItem[] : []).filter((item) => item.productId);
+    const db = getDb();
+    if (!db || items.length === 0) return [];
+    const ids = sql.join([...new Set(items.map((item) => String(item.productId)))].map((id) => sql`${id}`), sql`,`);
+    const products = new Map(rowsOf(await db.execute(sql`
+      SELECT id,images,variants FROM public.products WHERE id IN (${ids})
+    `)).map((product) => [String(product.id), product]));
+    return pieceUrls(items.map((item) => {
+      const product = products.get(String(item.productId));
+      const variants = Array.isArray(product?.variants) ? product.variants as Array<{ id?: string; image?: string }> : [];
+      const images = Array.isArray(product?.images) ? product.images as unknown[] : [];
+      const image = (item.variantId && variants.find((variant) => variant.id === item.variantId)?.image) || images[0];
+      return { image: typeof image === "string" ? image : "" };
+    }));
+  } catch {
+    return [];
+  }
 }
 
 /** WhatsApp stores the picture itself, so the receipt never needs a public address. */
@@ -294,6 +319,7 @@ async function dispatch(jobId: string, config: Config): Promise<Outcome> {
       return "failed";
     }
 
+    receipt.pieces = await loadPiecePictures(await pieceUrlsFromRow(row));
     const imageId = await uploadReceipt(config, await renderOrderReceiptImage(receipt));
     const wamid = await sendTemplate(config, phone, {
       body: [firstName, receipt.orderNumber, formatIqd(receipt.total)],

@@ -1,4 +1,5 @@
 import { groqClient } from "./groq-client.js";
+import { GROQ_FAST_MODEL } from "./groq-models.js";
 import { db } from "../db.js";
 import { sentimentHistory, type InsertSentimentHistory } from "../../shared/schema.js";
 import { eq, desc, and, gte } from "drizzle-orm";
@@ -69,7 +70,7 @@ ${message}
       const responseText = await groqClient.chatText([{ role: "user", content: prompt }], {
         temperature: 0.2, // Low temperature for consistent JSON
         maxTokens: 512,
-        model: "llama-3.1-8b-instant" // Use smaller model for sentiment
+        model: GROQ_FAST_MODEL // Use smaller model for sentiment
       });
 
       // Parse JSON response
@@ -94,7 +95,7 @@ ${message}
         } as InsertSentimentHistory);
       }
 
-      aiMonitor.log({ event: "sentiment", level: "info", success: true, model: "llama-3.1-8b-instant", userId, sessionId, details: { sentiment: sentimentData.sentiment, score: sentimentData.score, urgency: sentimentData.indicators.urgency } });
+      aiMonitor.log({ event: "sentiment", level: "info", success: true, model: GROQ_FAST_MODEL, userId, sessionId, details: { sentiment: sentimentData.sentiment, score: sentimentData.score, urgency: sentimentData.indicators.urgency } });
       return sentimentData;
     } catch (error) {
       console.error("Sentiment analysis error:", error);

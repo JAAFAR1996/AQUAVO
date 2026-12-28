@@ -73,7 +73,7 @@ import packagingSmartPlanRouter from "./routes/packaging-smart-plan.js";
 import packagingAdminRouter from "./routes/packaging-admin.js";
 import preparationInventoryRouter from "./routes/preparation-inventory.js";
 import cartonOnboardingRouter from "./routes/carton-onboarding.js";
-import { createMcpRouter } from "./routes/mcp.js";
+import { lazyRouter } from "./utils/lazy-router.js";
 import { createOAuthRouter } from "./routes/oauth.js";
 import { createAgentDiscoveryRouter } from "./routes/agent-discovery.js";
 import { createA2ARouter } from "./routes/a2a.js";
@@ -155,7 +155,7 @@ export async function registerRoutes(httpServer: Server, app: express.Applicatio
   app.use("/", createAgentDiscoveryRouter());
   app.use("/", createA2ARouter());
   app.use("/", createAgentAuthRouter());
-  app.use("/api/mcp", createMcpRouter());
+  app.use("/api/mcp", lazyRouter(async () => (await import("./routes/mcp.js")).createMcpRouter()));
   const systemRouter = createSystemRouter();
   app.use("/api/system", systemRouter);
   app.use("/", systemRouter);

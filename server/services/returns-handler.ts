@@ -1,4 +1,5 @@
 import { groqClient } from "./groq-client.js";
+import { GROQ_FAST_MODEL } from "./groq-models.js";
 import { db } from "../db.js";
 import {
     returnRequests,
@@ -168,7 +169,7 @@ export class ReturnsHandler {
 
             const text = await groqClient.chatText(
                 [{ role: "user", content: prompt }],
-                { temperature: 0.3, maxTokens: 300, model: "llama-3.1-8b-instant" }
+                { temperature: 0.3, maxTokens: 300, model: GROQ_FAST_MODEL }
             ) || "";
 
             const jsonMatch = text.match(/\{[\s\S]*\}/);
@@ -195,7 +196,7 @@ export class ReturnsHandler {
                 })
                 .where(eq(returnRequests.id, requestId));
 
-            aiMonitor.log({ event: "returns_analysis", level: "info", success: true, model: "llama-3.1-8b-instant", details: { requestId, recommendation: parsed.recommendation, fraudRisk: parsed.fraudRisk } });
+            aiMonitor.log({ event: "returns_analysis", level: "info", success: true, model: GROQ_FAST_MODEL, details: { requestId, recommendation: parsed.recommendation, fraudRisk: parsed.fraudRisk } });
             return {
                 recommendation: parsed.recommendation,
                 confidence: parsed.confidence,

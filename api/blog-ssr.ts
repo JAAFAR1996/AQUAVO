@@ -1,7 +1,7 @@
 import "../server/suppress.js";
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { Pool, neonConfig } from "@neondatabase/serverless";
-import ws from "ws";
+import type { Pool } from "@neondatabase/serverless";
+import { getPagePool } from "./_db-pool.js";
 import { HTML_TEMPLATE } from "./_html-template.js";
 import { injectMeta, type PageMeta } from "./ssr-meta.js";
 import { displayAuthorName } from "../shared/author-name.js";
@@ -12,16 +12,13 @@ import { articleDatePublished } from "../shared/article-dates.js";
 import { directAnswer } from "../shared/article-answer.js";
 import { articleFaqSchema } from "../shared/article-faq.js";
 
-neonConfig.webSocketConstructor = ws;
-
 const CANONICAL_ORIGIN = "https://www.aquavoiq.com";
 const CANONICAL_HOST = "www.aquavoiq.com";
 const DEFAULT_IMAGE = `${CANONICAL_ORIGIN}/brand/aquavo-v2-horizontal.png`;
 
-let pool: Pool | null = null;
 function getPool(): Pool {
-  if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL unavailable for blog SSR");
-  if (!pool) pool = new Pool({ connectionString: process.env.DATABASE_URL });
+  const pool = getPagePool();
+  if (!pool) throw new Error("DATABASE_URL unavailable for blog SSR");
   return pool;
 }
 

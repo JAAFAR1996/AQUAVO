@@ -1,4 +1,5 @@
 import { groqClient } from "./groq-client.js";
+import { GROQ_FAST_MODEL } from "./groq-models.js";
 import { db } from "../db.js";
 import {
     competitorPrices,
@@ -142,7 +143,7 @@ export class CompetitivePricer {
 
             const text = await groqClient.chatText(
                 [{ role: "user", content: prompt }],
-                { temperature: 0.3, maxTokens: 300, model: "llama-3.1-8b-instant" }
+                { temperature: 0.3, maxTokens: 300, model: GROQ_FAST_MODEL }
             ) || "";
 
             const jsonMatch = text.match(/\{[\s\S]*\}/);
@@ -155,7 +156,7 @@ export class CompetitivePricer {
                 reasoning = parsed.reasoning;
             }
 
-            aiMonitor.log({ event: "price_suggestion", level: "info", success: true, model: "llama-3.1-8b-instant", details: { productId, pricePosition, suggestedPrice } });
+            aiMonitor.log({ event: "price_suggestion", level: "info", success: true, model: GROQ_FAST_MODEL, details: { productId, pricePosition, suggestedPrice } });
             return {
                 ourPrice,
                 avgCompetitorPrice,

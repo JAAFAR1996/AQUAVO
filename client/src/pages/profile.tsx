@@ -1,3 +1,4 @@
+import { useLocale } from "@/i18n/locale-context";
 import { useState } from "react";
 import { MetaTags } from "@/components/seo/meta-tags";
 import { Button } from "@/components/ui/button";
@@ -37,6 +38,7 @@ import { useTranslation } from "react-i18next";
 
 export default function Profile() {
   const { t } = useTranslation("account");
+    const { dir } = useLocale();
     const { toast } = useToast();
     const { user, logout } = useAuth();
     const queryClient = useQueryClient();
@@ -240,7 +242,7 @@ export default function Profile() {
                     </motion.div>
 
                     {/* Profile Tabs */}
-                    <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+                    <Tabs dir={dir} value={activeTab} onValueChange={setActiveTab} className="space-y-6">
                         <TabsList className="grid w-full grid-cols-6 h-auto p-1">
                             <TabsTrigger value="info" className="py-3 gap-2">
                                 <User className="w-4 h-4" />

@@ -4,8 +4,10 @@ import { CheckCircle2, LoaderCircle, RotateCcw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { LOCALES, type Locale } from "@shared/i18n/locales";
 import { RECEIPT_STRINGS } from "@shared/receipt-strings";
+import { pieceUrls } from "@shared/receipt-pieces";
 import { formatLocalizedPrice } from "@/i18n/format";
 import { formatIQD } from "@/lib/utils";
+import { printPieces } from "@/lib/receipt-pieces";
 import { PRINTER_FEED_DURATION, PRINTER_FEED_TIMES, playReceiptPrinterSound } from "@/lib/receipt-printer-audio";
 
 type ReceiptLine = {
@@ -14,6 +16,7 @@ type ReceiptLine = {
   variantLabel?: string;
   quantity: number;
   priceAtPurchase?: string;
+  image?: string;
 };
 
 interface OrderReceiptPrinterProps {
@@ -28,6 +31,8 @@ interface OrderReceiptPrinterProps {
   locale?: Locale;
   roundingAdjustment?: number;
 }
+
+const PIECES_TIMEOUT_MS = 2500;
 
 type PrinterStage = "idle" | "processing" | "printing" | "complete";
 
@@ -85,6 +90,27 @@ export function OrderReceiptPrinter({
   const [soundError, setSoundError] = useState(false);
   const stopSoundRef = useRef<(() => void) | null>(null);
   const skipEffectSoundRef = useRef(false);
+  // The pieces are drawn while the paper is still inside the machine, so its
+  // length is final before it feeds. A slow connection prints without them.
+  const pieces = pieceUrls(items).join("\n");
+  const [drawing, setDrawing] = useState<Awaited<ReturnType<typeof printPieces>>>(null);
+  const [drawingReady, setDrawingReady] = useState(pieces === "");
+
+  useEffect(() => {
+    if (pieces === "") {
+      setDrawing(null);
+      setDrawingReady(true);
+      return;
+    }
+    let current = true;
+    setDrawingReady(false);
+    void printPieces(pieces.split("\n"), PIECES_TIMEOUT_MS).then(result => {
+      if (!current) return;
+      setDrawing(result);
+      setDrawingReady(true);
+    });
+    return () => { current = false; };
+  }, [pieces]);
 
   const handleSoundUnavailable = () => {
     stopSoundRef.current = null;
@@ -115,7 +141,7 @@ export function OrderReceiptPrinter({
       return;
     }
     const machine = machineRef.current;
-    if (!machine) return;
+    if (!machine || !drawingReady) return;
     if (typeof IntersectionObserver === "undefined") {
       setRunId(current => current === 0 ? 1 : current);
       return;
@@ -128,7 +154,7 @@ export function OrderReceiptPrinter({
     }, { threshold: 0.45, rootMargin: "0px 0px -8% 0px" });
     observer.observe(machine);
     return () => observer.disconnect();
-  }, [orderNumber, reduced]);
+  }, [orderNumber, reduced, drawingReady]);
 
   useEffect(() => {
     if (reduced || runId === 0) return;
@@ -261,7 +287,7 @@ export function OrderReceiptPrinter({
           >
             <div className="border-b border-dashed border-[#0B1E28]/25 pb-5 text-center">
               <img src="/brand/aquavo-v2-icon.svg" alt="" width={42} height={32} className="mx-auto h-8 w-auto object-contain" />
-              <strong dir="ltr" className="mt-1 block text-sm font-extrabold tracking-[.08em]">AQUAVO</strong>
+              <strong dir="ltr" className="mt-1 block text-sm font-extrabold tracking-[.08em]" style={{ textAlign: "center" }}>AQUAVO</strong>
               <p className="mt-2 text-[10px] font-semibold">{s.number}: <bdi dir="ltr">{orderNumber}</bdi></p>
               {dateLabel && <p className="mt-1 text-[10px] text-[#0B1E28]/65">{dateLabel}</p>}
             </div>
@@ -296,12 +322,14 @@ export function OrderReceiptPrinter({
               <strong className="block">{s.payment}</strong>
               <p className="mt-1 leading-5">{paymentLabel}</p>
             </div>}
+            {/* The list above already names every piece. */}
+            {drawing && <img src={drawing.src} width={drawing.width} height={drawing.height} alt="" data-receipt-pieces className="mt-5 block h-auto w-full" />}
             <p className="mt-4 text-center text-[10px] text-[#0B1E28]/65">{s.thanks}</p>
 
             <div aria-hidden="true" className="mx-auto mt-4 h-8 w-36 max-w-full" style={{
               backgroundImage: "repeating-linear-gradient(to right,#0B1E28 0px,#0B1E28 2px,transparent 2px,transparent 4px,#0B1E28 4px,#0B1E28 5px,transparent 5px,transparent 8px)",
             }} />
-            <p dir="ltr" className="mt-1 break-all text-center font-mono text-[9px] tracking-[.08em] text-[#0B1E28]/55">{orderNumber}</p>
+            <p dir="ltr" className="mt-1 break-all text-center font-mono text-[9px] tracking-[.08em] text-[#0B1E28]/55" style={{ textAlign: "center" }}>{orderNumber}</p>
           </article>
         </motion.div>
       </div>

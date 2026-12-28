@@ -1,7 +1,6 @@
 import "../server/suppress.js";
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { Pool, neonConfig } from "@neondatabase/serverless";
-import ws from "ws";
+import { getPagePool as getPool } from "./_db-pool.js";
 import { HTML_TEMPLATE } from "./_html-template.js";
 import { GUIDE_CONTENT_PAGES, renderGuidesIndexHtml, renderGuidesIndexMarkdown } from "./_guides-content.js";
 import { guideProductsFromRows, renderCanonicalGuideHtml, renderCanonicalGuideMarkdown, resolveGuidePage } from "./_canonical-guides.js";
@@ -29,7 +28,7 @@ import { directAnswer } from "../shared/article-answer.js";
 import { articleFaqSchema } from "../shared/article-faq.js";
 import { articleDatePublished } from "../shared/article-dates.js";
 import { articleAuthorEntity } from "../shared/editorial-author.js";
-import { DEFAULT_LOCALE, splitLocaleFromPath, localizePath, type Locale } from "../shared/i18n/locales.js";
+import { DEFAULT_LOCALE, LOCALES, splitLocaleFromPath, localizePath, type Locale } from "../shared/i18n/locales.js";
 import { isLocaleReleased } from "../shared/i18n/release.js";
 import {
   applyBlogPostTranslation,
@@ -47,17 +46,9 @@ import { loadEntityTranslationRecords } from "./_translation-records.js";
 import { applyLocaleToHtml, SHELL_META } from "./_locale-meta.js";
 import { getLocalizedStaticMeta } from "./_static-meta-i18n.js";
 import { getStaticSearchMeta } from "./_static-search-meta.js";
+import { guideExistsIn, guideSearchMeta } from "../shared/guide-search-meta.js";
 import { isPageTranslated } from "./_page-i18n.js";
 import { PASSWORD_RECOVERY_HEADERS, passwordRecoveryLocale, renderPasswordRecoveryHtml, renderPasswordRecoveryMarkdown } from "../server/utils/password-recovery-page.js";
-
-// ─── DB Setup (lightweight, no Drizzle overhead) ────────────────────────────
-neonConfig.webSocketConstructor = ws;
-let pool: Pool | null = null;
-function getPool(): Pool | null {
-  if (!process.env.DATABASE_URL) return null;
-  if (!pool) pool = new Pool({ connectionString: process.env.DATABASE_URL });
-  return pool;
-}
 
 async function loadShippingFee(): Promise<number> {
   const db = getPool();
@@ -468,6 +459,8 @@ async function getProductMeta(slug: string, locale: Locale = DEFAULT_LOCALE): Pr
   const db = getPool();
   if (!db) return null;
   try {
+    // Asked together with the product, not after it. It has its own fallback and never rejects.
+    const shippingFeePromise = loadShippingFee();
     const { rows } = await db.query(
       // Every column in PUBLIC_PRODUCT_FIELDS, so this row can be reduced by
       // `toPublicProduct` into the byte-identical payload
@@ -568,7 +561,8 @@ async function getProductMeta(slug: string, locale: Locale = DEFAULT_LOCALE): Pr
         variants,
         rating: p.rating,
         reviewCount: p.reviewCount,
-      }, { shippingFee: await loadShippingFee(), locale, contentLocale: localized.contentLocale }),
+        updatedAt: p.updatedAt,
+      }, { shippingFee: await shippingFeePromise, locale, contentLocale: localized.contentLocale }),
     };
   } catch (err) {
     console.error("SSR meta: product query error", err);
@@ -694,6 +688,8 @@ async function getBlogMeta(slug: string, locale: Locale = DEFAULT_LOCALE): Promi
  * the crawler derives its crumb from its title the same way — so this names the
  * page what the page already calls itself and introduces no new copy.
  */
+const GUIDES_CRUMB: Record<Locale, string> = { ar: "الأدلة", en: "Guides", ckb: "ڕێنماییەکان" };
+
 function staticPageName(meta: PageMeta): string {
   return meta.title.replace(/\s*\|\s*AQUAVO\s*$/, "").trim() || meta.title;
 }
@@ -822,6 +818,48 @@ async function resolveMetadata(pathname: string, notFound = false, locale: Local
       noIndex,
       image: DEFAULT_IMAGE,
       notFound: true,
+    };
+  }
+
+  // A guide in any language is titled from one table. English and Kurdish
+  // guides used to fall through to the Arabic STATIC_PAGES entry, or to the
+  // homepage title when the guide had none.
+  const guideMeta = cleanPath.startsWith("/guides/") ? guideSearchMeta(cleanPath, locale) : undefined;
+  if (guideMeta) {
+    const name = staticPageName({ title: guideMeta.title } as PageMeta);
+    const pageUrl = `${BASE}${localizePath(cleanPath, locale)}`;
+    const isArabic = locale === DEFAULT_LOCALE;
+    return {
+      title: guideMeta.title,
+      description: guideMeta.description,
+      keywords: isArabic ? STATIC_PAGES[cleanPath]?.keywords : undefined,
+      url: canonicalUrlFor(cleanPath),
+      noIndex,
+      image: DEFAULT_IMAGE,
+      ogType: "article",
+      jsonLd: [
+        {
+          "@context": "https://schema.org",
+          "@type": "Article",
+          headline: name,
+          description: guideMeta.description,
+          image: DEFAULT_IMAGE,
+          author: { "@type": "Organization", name: "AQUAVO", url: BASE },
+          publisher: { "@id": `${BASE}/#organization` },
+          mainEntityOfPage: { "@type": "WebPage", "@id": pageUrl },
+          inLanguage: LOCALES[locale].languageTag,
+          isPartOf: { "@id": `${BASE}/#website` },
+        },
+        {
+          "@context": "https://schema.org",
+          "@type": "BreadcrumbList",
+          itemListElement: [
+            { "@type": "ListItem", position: 1, name: shell.homeName, item: isArabic ? BASE : `${BASE}${localizePath("/", locale)}` },
+            { "@type": "ListItem", position: 2, name: GUIDES_CRUMB[locale], item: `${BASE}${localizePath("/guides", locale)}` },
+            { "@type": "ListItem", position: 3, name, item: pageUrl },
+          ],
+        },
+      ],
     };
   }
 
@@ -1348,6 +1386,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     // GUIDE_META below. server/__tests__/guides-spa-shell.test.ts pins both
     // halves.
     const resolvedGuide = resolveGuidePage(guidePath);
+    // Six guides have no English or Kurdish page. Those URLs answered 200 and
+    // then showed the visitor "page not found"; send them to the guide list in
+    // their language. Temporary, because a translation may be added later.
+    if (resolvedGuide && !guideExistsIn(resolvedGuide.canonicalPath, locale)) {
+      res.setHeader("Cache-Control", "public, max-age=3600");
+      return res.status(307).setHeader("Location", localizePath("/guides", locale)).end();
+    }
     const isSpaBackedGuide = resolvedGuide !== null && resolvedGuide.canonicalPath in SPA_GUIDE_PAGES;
     // Only Arabic guides are server-rendered from the Arabic registry. Other
     // locales get the SPA shell; translated guide bodies come from the app.

@@ -1,6 +1,6 @@
 import { Link } from "wouter";
 import { documentDir } from "@/i18n/document-locale";
-import { MetaTags, FAQSchema, BreadcrumbSchema, HowToSchema } from "@/components/seo/meta-tags";
+import { FAQSchema, BreadcrumbSchema, HowToSchema } from "@/components/seo/meta-tags";
 import { useTranslation } from "react-i18next";
 import { i18next } from "@/i18n";
 
@@ -86,21 +86,6 @@ export default function GuideNewAquariumSetup() {
   const { t } = useTranslation("guides");
   return (
     <>
-      <MetaTags
-        title={t("guides-new-aquarium-setup.s29")}
-        description={t("guides-new-aquarium-setup.s30")}
-        keywords={[
-          t("guides-new-aquarium-setup.s31"),
-          t("guides-new-aquarium-setup.s32"),
-          t("guides-new-aquarium-setup.s33"),
-          t("guides-new-aquarium-setup.s34"),
-          t("guides-new-aquarium-setup.s35"),
-          t("guides-new-aquarium-setup.s36"),
-        ]}
-        url={`${BASE_URL}/guides/new-aquarium-setup-iraq`}
-        canonicalUrl={`${BASE_URL}/guides/new-aquarium-setup-iraq`}
-        type="article"
-      />
 
       <BreadcrumbSchema
         items={[

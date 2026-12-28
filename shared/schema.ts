@@ -2709,7 +2709,7 @@ export const loyaltyTransactions = pgTable("loyalty_transactions", {
 
 export const insertLoyaltyTransactionSchema = z.object({
   userId: z.string().min(1),
-  type: z.enum(['purchase_earn', 'referral_earn', 'review_earn', 'rounding_earn', 'redeem', 'tier_bonus', 'expired', 'welcome_bonus', 'quiz_earn', 'bonus_reveal', 'order_cancelled', 'badge_earn', 'challenge_complete', 'monthly_completion', 'winback', 'ai_bonus']),
+  type: z.enum(['purchase_earn', 'referral_earn', 'review_earn', 'rounding_earn', 'redeem', 'tier_bonus', 'expired', 'welcome_bonus', 'quiz_earn', 'bonus_reveal', 'order_cancelled', 'badge_earn', 'challenge_complete', 'monthly_completion', 'winback', 'ai_bonus', 'redeem_refund', 'wallet_reward', 'wallet_reward_reversal', 'review_reward', 'review_reward_reversal', 'referral_reward', 'referral_reward_reversal']),
   pointsType: z.enum(['loyalty', 'cashback']).default('loyalty'),
   status: z.enum(['pending', 'approved', 'rejected', 'cancelled']).default('approved'),
   amount: z.number().int(),

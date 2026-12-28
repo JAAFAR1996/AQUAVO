@@ -12,6 +12,7 @@ import {
 } from "../shared/seo-contract.js";
 
 const DEFAULT_IMAGE = AQUAVO_ENTITY.logoUrl;
+const RETURN_POLICY_ID = `${AQUAVO_BASE_URL}/#return-policy`;
 const SIZE_SCHEMA = "https://schema.org/size";
 const COLOR_SCHEMA = "https://schema.org/color";
 const MATERIAL_SCHEMA = "https://schema.org/material";
@@ -24,6 +25,11 @@ function numberValue(value: string | number | null | undefined): number | null {
   if (value === null || value === undefined || value === "") return null;
   const numeric = Number(value);
   return Number.isFinite(numeric) ? numeric : null;
+}
+
+function isoDate(value: string | Date | null | undefined): string | undefined {
+  const date = value ? new Date(value) : null;
+  return date && !Number.isNaN(date.valueOf()) ? date.toISOString().slice(0, 10) : undefined;
 }
 
 function cleanText(value: string | null | undefined, fallback: string): string {
@@ -177,6 +183,32 @@ function shippingDetails(price: number, shippingFee: number = AQUAVO_ENTITY.deli
   };
 }
 
+/**
+ * Google's own category for each AQUAVO category (Google product taxonomy,
+ * read 2026-12-27). Search Console rejected the plain Arabic name as an "invalid
+ * value in field category" on every product it read.
+ */
+const GOOGLE_CATEGORY_ID: Record<string, string> = {
+  "الفلترة والتنقية": "5020",
+  "التحكم بالحرارة": "500062",
+  "الإضاءة": "5079",
+  "طعام الأسماك": "5024",
+  "معالجة المياه": "5161",
+  "الصيانة والتنظيف": "500038",
+  "أحواض": "3238",
+};
+const GOOGLE_FISH_SUPPLIES_ID = "6";
+
+function googleCategory(categoryKey: string | undefined, name: string | undefined): object | undefined {
+  if (!categoryKey) return undefined;
+  return {
+    "@type": "CategoryCode",
+    inCodeSet: "https://www.google.com/basepages/producttype/taxonomy-with-ids.en-US.txt",
+    codeValue: GOOGLE_CATEGORY_ID[categoryKey] ?? GOOGLE_FISH_SUPPLIES_ID,
+    name,
+  };
+}
+
 function activeVariants(product: SeoPreviewProduct): SeoPreviewVariant[] {
   if (!product.hasVariants || !Array.isArray(product.variants)) return [];
   return product.variants.filter((variant) => isVariantActive(variant) && Boolean(variant.label));
@@ -205,6 +237,7 @@ function buildOffer(
     itemCondition: "https://schema.org/NewCondition",
     seller: { "@id": `${AQUAVO_BASE_URL}/#organization` },
     shippingDetails: shippingDetails(numericPrice, shippingFee),
+    hasMerchantReturnPolicy: { "@id": RETURN_POLICY_ID },
     eligibleRegion: {
       "@type": "Country",
       name: AQUAVO_ENTITY.countryName,
@@ -308,7 +341,7 @@ export function buildProductStructuredData(
       image: productImages(product),
       productGroupID,
       brand,
-      category,
+      category: googleCategory(categoryKey, category),
       ...(variesBy.length > 0 ? { variesBy } : {}),
       hasVariant: variants.map((variant, index) => ({
         "@type": "Product",
@@ -320,7 +353,7 @@ export function buildProductStructuredData(
         sku: variantSku(product, variant, index),
         inProductGroupWithID: productGroupID,
         brand,
-        category,
+        category: googleCategory(categoryKey, category),
         ...variantIdentityProperties(variant.label || "", variesBy),
         additionalProperty: {
           "@type": "PropertyValue",
@@ -348,7 +381,7 @@ export function buildProductStructuredData(
       image: productImages(product, selected),
       sku,
       brand,
-      category,
+      category: googleCategory(categoryKey, category),
       offers: buildOffer(url, productPrice, currency, productStock, shippingFee),
       aggregateRating: rating,
     };
@@ -364,7 +397,7 @@ export function buildProductStructuredData(
       name: product.name,
       description,
       inLanguage: LOCALES[contentLocale].languageTag,
-      dateModified: AQUAVO_SEO_RELEASE_LASTMOD,
+      dateModified: isoDate(product.updatedAt) ?? AQUAVO_SEO_RELEASE_LASTMOD,
       isPartOf: { "@id": `${AQUAVO_BASE_URL}/#website` },
       mainEntity: { "@id": mainEntityId },
     },
@@ -392,7 +425,8 @@ export function buildProductStructuredData(
     // The Offer's `seller` and the WebPage's `isPartOf` both point at @ids that
     // were only ever defined on the home page. Defining them here too is what
     // makes those references resolve on a product page instead of dangling.
-    ...buildEntityStructuredData({ shippingFee }),
+    // The store's return policy is defined here too, because each Offer points at it.
+    ...buildEntityStructuredData({ shippingFee, includeMerchantPolicies: true }),
   ];
 }
 
@@ -455,6 +489,7 @@ export function buildEntityStructuredData(
     ? {
         hasMerchantReturnPolicy: {
           "@type": "MerchantReturnPolicy",
+          "@id": RETURN_POLICY_ID,
           merchantReturnLink: AQUAVO_ENTITY.returnPolicyUrl,
         },
         hasShippingService: {

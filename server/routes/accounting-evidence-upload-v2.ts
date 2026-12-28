@@ -2,7 +2,6 @@ import { createHash } from "node:crypto";
 import { Router, type NextFunction, type Request, type Response } from "express";
 import multer from "multer";
 import { requireAccountingAdmin } from "../middleware/accounting-auth-v2.js";
-import { uploadAccountingDocument } from "../utils/cloudinary.js";
 
 const accountingEvidenceUpload = multer({
   storage: multer.memoryStorage(),
@@ -34,6 +33,7 @@ export function createAccountingEvidenceUploadV2Router() {
 
         const sha256 = createHash("sha256").update(req.file.buffer).digest("hex");
         const dataUri = `data:${req.file.mimetype};base64,${req.file.buffer.toString("base64")}`;
+        const { uploadAccountingDocument } = await import("../utils/cloudinary.js");
         const uploaded = await uploadAccountingDocument(dataUri, req.file.originalname);
 
         res.status(201).json({

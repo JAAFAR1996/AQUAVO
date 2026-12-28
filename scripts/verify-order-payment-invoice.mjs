@@ -52,7 +52,7 @@ const cases = [
     forbidden: ["بانتظار تأكيد الدفع الإلكتروني", "المبلغ المدفوع نقداً"],
   },
   {
-    name: "cod-pending", method: "الدفع عند الاستلام", label: "التحصيل النقدي غير موثق",
+    name: "cod-pending", method: "الدفع عند الاستلام", label: "يدفع نقدا للمندوب عند الاستلام",
     patch: { status: "pending", paymentStatus: "pending", paymentMethod: "cod", paymentRecordStatus: "pending", codReceived: false },
     forbidden: ["التحصيل النقدي موثق", "الدفع الإلكتروني مؤكد", "المبلغ المدفوع نقداً"],
   },
