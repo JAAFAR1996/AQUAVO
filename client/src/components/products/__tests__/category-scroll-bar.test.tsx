@@ -413,3 +413,16 @@ describe('CategoryScrollBar desktop pills — touch target height (>=44px)', () 
         expect(onCategoryToggle).toHaveBeenCalledWith('فلاتر');
     });
 });
+
+describe('CategoryScrollBar keeps every category reachable after a choice', () => {
+    it('shows the other categories without numbers when counts are unknown', () => {
+        render(<CategoryScrollBar {...baseProps({ selectedCategories: ['فلاتر'], categoryCounts: undefined })} />);
+        expect(screen.getAllByRole('button', { name: /سخانات/ })[0]).toHaveAttribute('aria-pressed', 'false');
+        expect(screen.getAllByRole('button', { name: /فلاتر/ })[0]).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    it('never hides the selected category, even with no matching products', () => {
+        render(<CategoryScrollBar {...baseProps({ selectedCategories: ['فلاتر'], categoryCounts: new Map([['سخانات', 13]]) })} />);
+        expect(screen.getAllByRole('button', { name: /فلاتر/ }).length).toBeGreaterThan(0);
+    });
+});

@@ -160,6 +160,7 @@ export function CategoryScrollBar({
     categoryCounts,
 }: CategoryScrollBarProps) {
     const { t } = useTranslation("products");
+    const barRef = useRef<HTMLDivElement>(null);
     const scrollRef = useRef<HTMLDivElement>(null);
     const [showLeftArrow, setShowLeftArrow] = useState(false);
     const [showRightArrow, setShowRightArrow] = useState(false);
@@ -169,6 +170,7 @@ export function CategoryScrollBar({
         // becoming visible chips while still allowing all live product groups.
         const visibleCategories = categories.filter(category => {
             if (!category || HIDDEN_CATEGORY_NAMES.has(category)) return false;
+            if (selectedCategories.includes(category)) return true;
             if (!categoryCounts) return true;
             return (categoryCounts.get(category) ?? 0) > 0;
         });
@@ -221,7 +223,7 @@ export function CategoryScrollBar({
             });
 
         return result;
-    }, [categories, categoryCounts]);
+    }, [categories, categoryCounts, selectedCategories]);
 
     const isGroupSelected = (rawCategories: string[]) =>
         rawCategories.some(category => selectedCategories.includes(category));
@@ -265,6 +267,20 @@ export function CategoryScrollBar({
         };
     }, [categories]);
 
+    // Keep the chosen group inside the strip, e.g. after opening a category link.
+    // Only the strip moves, never the page.
+    const selectedKey = selectedCategories.join("|");
+    useEffect(() => {
+        barRef.current?.querySelectorAll<HTMLElement>('[aria-pressed="true"]').forEach(chip => {
+            const strip = chip.parentElement;
+            if (!strip) return;
+            const chipBox = chip.getBoundingClientRect();
+            const stripBox = strip.getBoundingClientRect();
+            if (chipBox.left < stripBox.left) strip.scrollLeft += chipBox.left - stripBox.left - 12;
+            else if (chipBox.right > stripBox.right) strip.scrollLeft += chipBox.right - stripBox.right + 12;
+        });
+    }, [selectedKey, organizedCategories.length]);
+
     const scroll = (direction: "left" | "right") => {
         if (!scrollRef.current) return;
         const isRTL = document.documentElement.dir === "rtl";
@@ -281,13 +297,14 @@ export function CategoryScrollBar({
     const allSelected = selectedCategories.length === 0;
 
     return (
-        <div className="bg-background border-b border-border/40">
+        <div ref={barRef} className="bg-background border-b border-border/40">
             <div
                 className="sm:hidden flex items-center gap-2 overflow-x-auto py-3 px-3"
                 style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
             >
                 <button
                     onClick={clearAll}
+                    aria-pressed={allSelected}
                     className={cn(
                         "flex-shrink-0 flex flex-col items-center gap-1 px-3 py-2 rounded-xl border transition-all min-w-[56px]",
                         allSelected
@@ -306,6 +323,7 @@ export function CategoryScrollBar({
                         <button
                             key={key}
                             onClick={() => toggleGroup(rawCategories)}
+                            aria-pressed={isSelected}
                             className={cn(
                                 "flex-shrink-0 flex flex-col items-center gap-1 px-3 py-2 rounded-xl border transition-all min-w-[56px]",
                                 isSelected
@@ -365,6 +383,7 @@ export function CategoryScrollBar({
                 >
                     <button
                         onClick={clearAll}
+                    aria-pressed={allSelected}
                         className={cn(
                             "flex items-center gap-2 px-4 py-2 rounded-full border text-sm font-semibold transition-all whitespace-nowrap flex-shrink-0 min-h-11",
                             allSelected
@@ -385,6 +404,7 @@ export function CategoryScrollBar({
                             <button
                                 key={key}
                                 onClick={() => toggleGroup(rawCategories)}
+                            aria-pressed={isSelected}
                                 className={cn(
                                     "flex items-center gap-2 px-4 py-2 rounded-full border text-sm font-medium transition-all whitespace-nowrap flex-shrink-0 min-h-11",
                                     isSelected

@@ -247,15 +247,32 @@ export default function Products() {
 
   const isLoading = isProductsLoading;
 
-  const categoryCounts = useMemo(() => {
+  // Counts belong to the listing before a category is chosen. A category response
+  // holds only its own products, so counting it would hide every other category.
+  const countsKey = useMemo(() => {
+    const { sortBy: _sortBy, sortOrder: _sortOrder, ...scope } = buildProductQuery(
+      { ...filters, categories: [] }, minPrice, maxPrice, sortBy, initialSearch,
+    );
+    return ["product-category-counts", scope];
+  }, [filters, sortBy, initialSearch, minPrice, maxPrice]);
+
+  const listingCounts = useMemo(() => {
+    if (!data || filters.categories.length) return undefined;
     const counts = new Map<string, number>();
-    products.forEach(product => {
+    data.products.forEach(product => {
       if (product.category) {
         counts.set(product.category, (counts.get(product.category) || 0) + 1);
       }
     });
     return counts;
-  }, [products]);
+  }, [data, filters.categories.length]);
+
+  useEffect(() => {
+    if (listingCounts) queryClient.setQueryData(countsKey, listingCounts);
+  }, [queryClient, countsKey, listingCounts]);
+
+  // Undefined (a direct category link) shows every category without a number.
+  const categoryCounts = listingCounts ?? queryClient.getQueryData<Map<string, number>>(countsKey);
 
   const activeFiltersCount = useMemo(() => {
     let count = 0;
