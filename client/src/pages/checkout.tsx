@@ -1,3 +1,4 @@
+import { orderTrackingPath } from "@shared/order-number";
 import { DEFAULT_WALLET_REWARDS, walletAllowance } from "@shared/wallet-rewards";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useLocation } from "wouter";
@@ -719,7 +720,7 @@ export default function CheckoutPage() {
           orderNumber={orderResult.orderNumber}
           headingRef={successHeadingRef}
           onHome={() => setLocation("/")}
-          onTrack={() => setLocation("/order-tracking")}
+          onTrack={() => setLocation(orderTrackingPath(orderResult.orderNumber))}
         />
       </>
     );

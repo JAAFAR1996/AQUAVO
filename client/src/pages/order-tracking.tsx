@@ -1,3 +1,4 @@
+import { normalizeOrderNumber } from "@shared/order-number";
 import { motion } from "framer-motion";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -220,12 +221,13 @@ export default function OrderTracking({ initialOrderNumber = "" }: { initialOrde
     setError("");
     setOrderDetails(null);
 
-    const normalizedOrderNumber = value.trim();
+    const normalizedOrderNumber = normalizeOrderNumber(value);
     if (!normalizedOrderNumber) {
       setError(t("order-tracking.s31"));
       return;
     }
 
+    setOrderNumber(normalizedOrderNumber);
     setIsSearching(true);
     try {
       const response = await fetch(`/api/orders/track/${encodeURIComponent(normalizedOrderNumber)}`, {
@@ -313,8 +315,12 @@ export default function OrderTracking({ initialOrderNumber = "" }: { initialOrde
                         placeholder={t("order-tracking.s38")}
                         value={orderNumber}
                         onChange={(e) => setOrderNumber(e.target.value)}
-                        className="h-12 border-border/80 !pr-12 text-base shadow-none focus-visible:border-primary"
+                        className="h-12 border-border/80 !pr-12 text-right text-base shadow-none focus-visible:border-primary"
                         autoComplete="off"
+                        autoCapitalize="characters"
+                        autoCorrect="off"
+                        spellCheck={false}
+                        dir="ltr"
                         required
                         data-testid="input-order-number"
                       />
