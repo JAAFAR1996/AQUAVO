@@ -43,7 +43,7 @@ describe("customer trust pages", () => {
 
   it("states the authoritative shipping promise without restrictive exceptions", () => {
     render(<Shipping />);
-    expect(screen.getByRole("heading", { level: 1, name: "توصيل لكل العراق خلال 24 ساعة" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "توصيل لكل العراق خلال 24 إلى 48 ساعة" })).toBeInTheDocument();
     expect(screen.getAllByText(/5,000 د\.ع/).length).toBeGreaterThan(0);
     expect(screen.getByText(/الدفع عند الاستلام/)).toBeInTheDocument();
     expect(screen.queryByText(/المناطق النائية|أيام الجمعة|العطل الرسمية/)).not.toBeInTheDocument();

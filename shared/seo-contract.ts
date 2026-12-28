@@ -15,7 +15,7 @@ export const AQUAVO_ENTITY = Object.freeze({
   countryName: "Iraq",
   currency: "IQD",
   deliveryFee: DEFAULT_CUSTOMER_SHIPPING_FEE_IQD,
-  deliveryMaxDays: 1,
+  deliveryMaxDays: 2,
   paymentMethod: "Cash on Delivery, Online Payment",
   supportAvailability: "24/7",
   onlineOnly: true,

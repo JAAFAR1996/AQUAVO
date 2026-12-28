@@ -70,12 +70,12 @@
     "barCheckout": "Checkout",
     "barTotalFree": "{{total}}, free delivery"
   },
-  "deliveryNote": "Delivery within 24 hours across Iraq",
+  "deliveryNote": "Delivery within 24 to 48 hours across Iraq",
   "paymentNote": "Cash on delivery or online payment. Delivery {{fee}} IQD",
   "footer": {
     "serviceInfo": "Service information",
     "trust": {
-      "delivery": "Delivery within 24 hours",
+      "delivery": "Delivery within 24 to 48 hours",
       "deliveryDetail": "Across all of Iraq",
       "payment": "Flexible payment",
       "paymentDetail": "Cash on delivery or online",

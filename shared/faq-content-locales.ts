@@ -10,7 +10,7 @@ const FAQ_GROUPS_CKB: readonly FaqGroup[] = [
     id: "delivery",
     title: "داواکاری و گەیاندن",
     items: [
-      { question: "AQUAVO بۆ کوێ دەگەیەنێت؟", answer: "لە ماوەی 24 کاتژمێردا بۆ هەموو عێراق دەگەیەنین. کرێی گەیاندن پێش پشتڕاستکردنەوەی داواکاری بە ڕوونی پیشان دەدرێت، و گەیاندن خۆڕاییە بۆ داواکاریی سەرووی 100,000 د.ع." },
+      { question: "AQUAVO بۆ کوێ دەگەیەنێت؟", answer: "لە ماوەی 24 بۆ 48 کاتژمێردا بۆ هەموو عێراق دەگەیەنین. کرێی گەیاندن پێش پشتڕاستکردنەوەی داواکاری بە ڕوونی پیشان دەدرێت، و گەیاندن خۆڕاییە بۆ داواکاریی سەرووی 100,000 د.ع." },
       { question: "چۆن پارە بدەم؟", answer: "دەتوانیت لە کاتی وەرگرتن بە کاش پارە بدەیت، یان بە ئەلیکترۆنی لە ڕێگەی دەروازەی پارەدانەوە لە کاتی تەواوکردنی داواکاری. زانیاریی کارتەکەت لە دەروازەی پارەدان دەنووسیت و AQUAVO هەڵیناگرێت." },
       { question: "چۆن بەدواداچوونی داواکارییەکەم بکەم؟", answer: "لاپەڕەی بەدواداچوونی داواکاری بە ژمارەی داواکاری و ژمارەی مۆبایل بەکاربهێنە. ئەگەر پێویستت بە یارمەتی بوو، پشتگیری 24/7 بەردەستە." },
     ],
@@ -51,7 +51,7 @@ const FAQ_GROUPS_EN: readonly FaqGroup[] = [
     id: "delivery",
     title: "Ordering and delivery",
     items: [
-      { question: "Where does AQUAVO deliver?", answer: "We deliver across Iraq within 24 hours. The delivery fee is shown clearly before you confirm, and delivery is free on orders over 100,000 IQD." },
+      { question: "Where does AQUAVO deliver?", answer: "We deliver across Iraq within 24 to 48 hours. The delivery fee is shown clearly before you confirm, and delivery is free on orders over 100,000 IQD." },
       { question: "How can I pay?", answer: "Pay cash on delivery, or pay electronically through the payment gateway while completing your order. Your card details are entered at the payment gateway and AQUAVO does not store them." },
       { question: "How do I track my order?", answer: "Use the order tracking page with your order number and phone number. If you need help, support is available 24/7." },
     ],

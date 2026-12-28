@@ -87,7 +87,7 @@ export const AQUAVO_INVARIANTS: BusinessFacts = {
   productTerms: [],
   governorates: 18,
   deliveryFeeIqd: 5000,
-  deliveryWindow: "24 ساعة",
+  deliveryWindow: "24 إلى 48 ساعة",
   sellsLiveAnimals: false,
   sellsLivePlants: false,
   physicalStoreCount: 0,

@@ -375,7 +375,7 @@ describe('Variant display and checkout flow', () => {
         discount={0}
         grandTotal={37000}
         isFreeShipping={false}
-        getDeliveryEstimate={() => 'خلال 24 ساعة'}
+        getDeliveryEstimate={() => 'خلال 24 إلى 48 ساعة'}
         cartItems={items}
       />
     );
@@ -400,7 +400,7 @@ describe('Variant display and checkout flow', () => {
         deliveryFee={5000}
         grandTotal={37000}
         isFreeShipping={false}
-        getDeliveryEstimate={() => 'خلال 24 ساعة'}
+        getDeliveryEstimate={() => 'خلال 24 إلى 48 ساعة'}
         agreed={false}
         setAgreed={vi.fn()}
         isSubmitting={false}
@@ -425,7 +425,7 @@ describe('Variant display and checkout flow', () => {
         deliveryFee={5000}
         grandTotal={37000}
         isFreeShipping={false}
-        getDeliveryEstimate={() => 'خلال 24 ساعة'}
+        getDeliveryEstimate={() => 'خلال 24 إلى 48 ساعة'}
         agreed={false}
         setAgreed={setAgreed}
         isSubmitting={false}
