@@ -46,6 +46,7 @@ describe("admin order payment presentation projection", () => {
     mocks.getOrders.mockResolvedValue([
       { id: "online", status: "pending_payment", paymentStatus: "pending", total: "60500", items: [] },
       { id: "legacy", status: "delivered", paymentStatus: "pending", items: null },
+      { id: "missing", status: "payment_review", paymentStatus: "pending", items: [] },
     ]);
     mocks.where.mockResolvedValue([{
       orderId: "online", method: "wayl", status: "pending",
@@ -58,7 +59,8 @@ describe("admin order payment presentation projection", () => {
     expect(response.body[0]).toMatchObject({
       id: "online", paymentMethod: "wayl", paymentRecordStatus: "pending", paymentStatus: "pending", total: "60500",
     });
-    expect(response.body[1]).toMatchObject({ id: "legacy", paymentMethod: null, paymentRecordStatus: null });
+    expect(response.body[1]).toMatchObject({ id: "legacy", paymentMethod: "cash_on_delivery", paymentRecordStatus: null });
+    expect(response.body[2]).toMatchObject({ id: "missing", paymentMethod: null, paymentRecordStatus: null });
     expect(Object.keys(mocks.select.mock.calls[0][0]).sort()).toEqual(["method", "orderId", "status"]);
     expect(JSON.stringify(response.body)).not.toMatch(/secret-|transactionId|providerResponse|sessionId/);
   });

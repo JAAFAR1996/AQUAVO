@@ -1,4 +1,5 @@
 import { groqClient } from "./groq-client.js";
+import { GROQ_FAST_MODEL } from "./groq-models.js";
 import { db } from "../db.js";
 import {
     aquariumDesigns,
@@ -76,9 +77,9 @@ export class AquariumAdvisor {
             const text = await groqClient.chatText([{ role: "user", content: prompt }], {
                 temperature: 0.4,
                 maxTokens: 1024,
-                model: "llama-3.1-8b-instant"
+                model: GROQ_FAST_MODEL
             });
-            aiMonitor.log({ event: "aquarium_design", level: "info", success: true, model: "llama-3.1-8b-instant", userId: params.userId, details: { tankSize: params.tankSize, tankType: params.tankType, experience: params.experience } });
+            aiMonitor.log({ event: "aquarium_design", level: "info", success: true, model: GROQ_FAST_MODEL, userId: params.userId, details: { tankSize: params.tankSize, tankType: params.tankType, experience: params.experience } });
 
             const jsonMatch = text.match(/\{[\s\S]*\}/);
             if (!jsonMatch) {
@@ -174,9 +175,9 @@ export class AquariumAdvisor {
             const text = await groqClient.chatText([{ role: "user", content: prompt }], {
                 temperature: 0.2,
                 maxTokens: 512,
-                model: "llama-3.1-8b-instant"
+                model: GROQ_FAST_MODEL
             });
-            aiMonitor.log({ event: "aquarium_design", level: "info", success: true, model: "llama-3.1-8b-instant", details: { type: "compatibility", fish1, fish2 } });
+            aiMonitor.log({ event: "aquarium_design", level: "info", success: true, model: GROQ_FAST_MODEL, details: { type: "compatibility", fish1, fish2 } });
 
             const jsonMatch = text.match(/\{[\s\S]*\}/);
             if (!jsonMatch) {

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   releaseReservations: vi.fn(),
+  outbox: vi.fn(),
   deliveryCare: vi.fn(),
   reconcileWayl: vi.fn(),
   log: vi.fn(),
@@ -23,6 +24,7 @@ vi.mock("../services/groq-finance-audit-resilient.js", () => ({ runResilientFina
 vi.mock("../services/smart-notifications.js", () => ({ smartNotifications: {} }));
 vi.mock("../services/payment-maintenance.js", () => ({
   releaseExpiredPaymentReservations: mocks.releaseReservations,
+  processPaymentOutbox: mocks.outbox,
   runPaymentMaintenance: vi.fn(),
 }));
 vi.mock("../services/wayl-order-payment.js", () => ({ reconcilePendingWaylPayments: mocks.reconcileWayl }));
@@ -51,6 +53,7 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   vi.spyOn(console, "warn").mockImplementation(() => {});
   mocks.releaseReservations.mockResolvedValue(1);
+  mocks.outbox.mockResolvedValue({ processed: 1, failed: 0 });
   mocks.deliveryCare.mockResolvedValue({ processed: 0, failed: 0 });
   mocks.reconcileWayl.mockResolvedValue({ ...pendingRecovery });
 });
@@ -88,6 +91,19 @@ describe("scheduled payment reservation cleanup", () => {
     expect(mocks.log).toHaveBeenCalledWith(expect.objectContaining({
       details: expect.objectContaining({ releasedReservations: 1, reservationCleanupFailed: false }),
     }));
+  });
+
+  it("retries unsent order alerts every run, before messaging and independently of it", async () => {
+    mocks.deliveryCare.mockRejectedValueOnce(new Error("messaging provider unavailable"));
+    await request(app).get(endpoint).set("Authorization", `Bearer ${token}`);
+    expect(mocks.outbox).toHaveBeenCalledExactlyOnceWith(3);
+    expect(mocks.outbox.mock.invocationCallOrder[0]).toBeLessThan(mocks.deliveryCare.mock.invocationCallOrder[0]);
+
+    mocks.outbox.mockRejectedValueOnce(new Error("database unavailable"));
+    const response = await request(app).get(endpoint).set("Authorization", `Bearer ${token}`);
+    expect(response.status).toBe(200);
+    expect(response.body.success).toBe(true);
+    expect(mocks.deliveryCare).toHaveBeenCalledTimes(2);
   });
 
   it("cleans expired reservation rows even when the messaging provider fails", async () => {

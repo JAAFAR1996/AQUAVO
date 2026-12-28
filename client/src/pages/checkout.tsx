@@ -553,6 +553,7 @@ export default function CheckoutPage() {
           orderNumber: orderData.orderNumber ?? orderData.id,
           total: confirmedTotal,
           status: orderData.status,
+          paymentMethod: "cash_on_delivery",
           items: checkoutItems.map((item) => ({
             productId: item.productId,
             productName: item.name,

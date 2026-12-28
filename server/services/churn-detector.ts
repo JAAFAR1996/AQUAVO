@@ -1,4 +1,5 @@
 import { groqClient } from "./groq-client.js";
+import { GROQ_FAST_MODEL } from "./groq-models.js";
 import { db } from "../db.js";
 import {
     churnPredictions,
@@ -326,7 +327,7 @@ ${factorsText}
 
                 const aiSuggestion = await groqClient.chatText(
                     [{ role: "user", content: prompt }],
-                    { temperature: 0.5, maxTokens: 150, model: "llama-3.1-8b-instant" }
+                    { temperature: 0.5, maxTokens: 150, model: GROQ_FAST_MODEL }
                 );
                 if (aiSuggestion && aiSuggestion.trim().length > 10) {
                     return aiSuggestion.trim();

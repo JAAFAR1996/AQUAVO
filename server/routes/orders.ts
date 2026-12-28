@@ -1,3 +1,4 @@
+import { finishAfterResponse } from "../utils/after-response.js";
 import type { Router as RouterType, Request, Response, NextFunction } from "express";
 import { Router } from "express";
 import { timingSafeEqual } from "node:crypto";
@@ -357,9 +358,11 @@ export function createOrderRouter(): RouterType {
             // and the message is built from the STORED order row (customer, address,
             // lines with variant labels, totals, createdAt) — never from the request.
             // Any failure here is logged and never reaches the customer response.
-            notifyMerchantOfCodOrder(order.id, analyticsSessionId).catch((err) =>
+            // The instance is kept running until the alert is out: Vercel otherwise
+            // freezes it as soon as the response below is sent.
+            await finishAfterResponse(notifyMerchantOfCodOrder(order.id, analyticsSessionId).catch((err) =>
                 console.error("[AQUAVO] Order notification failed:", err instanceof Error ? err.message : err),
-            );
+            ));
 
             res.status(201).json(response);
         } catch (err: any) {
@@ -589,7 +592,7 @@ async function notifyMerchantOfCodOrder(orderId: string, analyticsSessionId?: st
         return;
     }
     // Enqueued: the durable event now owns delivery. If the immediate drain
-    // fails, the event stays pending and the nightly cron retries it, so no
+    // fails, the event stays pending and the five-minute worker retries it, so no
     // direct send here (that would risk a duplicate message).
     try {
         await processPaymentOutboxForOrder(orderId);

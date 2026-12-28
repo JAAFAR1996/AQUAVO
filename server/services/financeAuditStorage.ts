@@ -1,3 +1,4 @@
+import { resolveGroqModel } from "./groq-models.js";
 import { getDb } from "../db.js";
 import { financeAuditRuns, financeAuditFindings } from "../../shared/schema.js";
 import { desc, eq } from "drizzle-orm";
@@ -54,7 +55,7 @@ class FinanceAuditStorage {
     const overallStatus = result.error
       ? "failed"
       : (result.report?.overallStatus ?? "failed");
-    const model = actualModel?.trim() || process.env.FINANCE_GROQ_MODEL || "llama-3.1-8b-instant";
+    const model = actualModel?.trim() || resolveGroqModel(process.env.FINANCE_GROQ_MODEL);
 
     const [run] = await db
       .insert(financeAuditRuns)

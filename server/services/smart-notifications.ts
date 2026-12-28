@@ -1,5 +1,6 @@
 import { getDb } from "../db.js";
 import { groqClient } from "./groq-client.js";
+import { GROQ_MAIN_MODEL } from "./groq-models.js";
 import {
   pushSubscriptions, users, products, predictedNeeds,
   churnPredictions, notificationLog, orders, orderItems,
@@ -561,7 +562,7 @@ export class SmartNotifications {
 
         const response = await groqClient.chatText(
           [{ role: "user", content: prompts[type] }],
-          { temperature: 0.4, maxTokens: 200, model: "llama-3.3-70b-versatile" },
+          { temperature: 0.4, maxTokens: 200, model: GROQ_MAIN_MODEL },
         );
         if (response) {
           const jsonMatch = response.match(/\{[\s\S]*"title"[\s\S]*"body"[\s\S]*\}/);

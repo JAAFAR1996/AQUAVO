@@ -13,6 +13,8 @@
     "state": {
       "online_pending": "Awaiting online payment confirmation",
       "online_confirmed": "Online payment confirmed",
+      "cash_due": "Due in cash to the courier on delivery",
+      "cash_to_courier": "Cash to the courier",
       "cash_received": "Cash receipt recorded",
       "cash_unconfirmed": "Cash receipt not confirmed",
       "confirmed": "Payment confirmed",
