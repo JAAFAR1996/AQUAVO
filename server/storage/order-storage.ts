@@ -340,7 +340,8 @@ export class OrderStorage {
 
             // 2. Calculate Delivery Fee — reads from settings DB (fallback 5000)
             const shippingRow = await tx.select().from(settings).where(eq(settings.key, "shipping_fee")).limit(1);
-            let deliveryFee = deliveryFeeForOrder(subtotal, customerShippingFee(shippingRow[0]?.value));
+            const baseDeliveryFee = customerShippingFee(shippingRow[0]?.value);
+            let deliveryFee = deliveryFeeForOrder(subtotal, baseDeliveryFee);
 
             // 3. Apply Coupon
             let discount = 0;
@@ -349,7 +350,7 @@ export class OrderStorage {
             if (couponCode?.trim()) {
                 const coupon=await eligibleCoupon(tx,couponCode,{userId,subtotal});
                 couponId=coupon.id;
-                const benefit=couponBenefit(coupon,subtotal,deliveryFee);
+                const benefit=couponBenefit(coupon,subtotal,baseDeliveryFee);
                 discount=benefit.discount; deliveryFee=benefit.shipping;
                 const nextUsedCount=Number(coupon.usedCount ?? 0)+1;
                 await tx.update(coupons).set({usedCount:nextUsedCount,

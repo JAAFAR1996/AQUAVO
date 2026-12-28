@@ -8,10 +8,13 @@ export function customerShippingFee(value: unknown): number {
   return Number.isFinite(fee) && fee > 0 ? fee : DEFAULT_CUSTOMER_SHIPPING_FEE_IQD;
 }
 
-/** Owner policy: delivery is free when the goods in the order cost more than this. */
+/** Owner policy: delivery is free when the goods, after any coupon discount, cost more than this. */
 export const FREE_DELIVERY_OVER_IQD = 100_000;
 
-/** The one rule for what a customer pays for delivery. Goods only, before coupons and without delivery itself. */
-export function deliveryFeeForOrder(goodsSubtotal: number, configuredFee: number): number {
-  return Number.isFinite(goodsSubtotal) && goodsSubtotal > FREE_DELIVERY_OVER_IQD ? 0 : configuredFee;
+/**
+ * The one rule for what a customer pays for delivery. Pass the goods total after the coupon discount and
+ * without delivery itself. Wallet credit is a way of paying, not a discount, so it is not subtracted.
+ */
+export function deliveryFeeForOrder(goodsAfterDiscount: number, configuredFee: number): number {
+  return Number.isFinite(goodsAfterDiscount) && goodsAfterDiscount > FREE_DELIVERY_OVER_IQD ? 0 : configuredFee;
 }

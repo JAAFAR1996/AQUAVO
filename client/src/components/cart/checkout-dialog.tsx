@@ -398,7 +398,7 @@ export function CheckoutDialog({ open, onOpenChange, cartItems, cartTotal, onChe
   };
 
   // Shipping: ثابت لكل العراق — يُقرأ من إعدادات الأدمن
-  const deliveryFee = deliveryFeeForOrder(cartTotal, SHIPPING_FEE);
+  const deliveryFee = deliveryFeeForOrder(cartTotal - couponDiscount, SHIPPING_FEE);
   const isFreeShipping = deliveryFee === 0;
   const discount = couponDiscount + loyaltyData.pointsDiscount;
   const grandTotal = Math.max(0, cartTotal + deliveryFee - discount);

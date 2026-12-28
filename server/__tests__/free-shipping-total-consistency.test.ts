@@ -35,11 +35,11 @@ function makeAwaitableRows(rows: unknown[]) {
     };
 }
 
-function buildHarness(couponRow: Record<string, unknown> | undefined) {
+function buildHarness(couponRow: Record<string, unknown> | undefined, price = PRODUCT_PRICE) {
     const productRow = {
         id: "prod-1",
         name: "فلتر اختبار",
-        price: String(PRODUCT_PRICE),
+        price: String(price),
         stock: 10,
         variants: null,
         hasVariants: false,
@@ -173,6 +173,26 @@ describe("Order-total consistency: real server calculation matches checkout-disp
         expect(Number(order.shippingCost)).toBe(DELIVERY_FEE_DEFAULT); // unaffected by a fixed coupon
         expect(Number(order.discountTotal)).toBe(5000);
         expect(Number(order.total)).toBe(PRODUCT_PRICE + DELIVERY_FEE_DEFAULT - 5000); // 25,000
+    });
+
+    it("charges delivery when a coupon brings the goods under the free-delivery limit (order FH-261228-65FF2198)", async () => {
+        const { storage } = buildHarness(makeCoupon({ type: "fixed", value: "10000", minOrderAmount: "100000" }), 104_702);
+        const order = await storage.createOrderSecure(null, [{ productId: "prod-1", quantity: 1 }], guestCustomerInfo, "WINTER10");
+        expect(Number(order.discountTotal)).toBe(10_000);
+        expect(Number(order.shippingCost)).toBe(DELIVERY_FEE_DEFAULT);
+        expect(Number(order.total)).toBe(99_702);
+        expect(Number(order.roundedTotal)).toBe(99_750);
+    });
+
+    it("keeps delivery free when the goods stay above the limit after the coupon, or when there is no coupon", async () => {
+        const discounted = buildHarness(makeCoupon({ type: "fixed", value: "10000" }), 110_250);
+        const withCoupon = await discounted.storage.createOrderSecure(null, [{ productId: "prod-1", quantity: 1 }], guestCustomerInfo, "WINTER10");
+        expect(Number(withCoupon.shippingCost)).toBe(0);
+        expect(Number(withCoupon.total)).toBe(100_250);
+
+        const plain = buildHarness(undefined, 104_702);
+        const withoutCoupon = await plain.storage.createOrderSecure(null, [{ productId: "prod-1", quantity: 1 }], guestCustomerInfo);
+        expect(Number(withoutCoupon.shippingCost)).toBe(0);
     });
 
     it("rejects an expired quote instead of silently charging the undiscounted total", async () => {
