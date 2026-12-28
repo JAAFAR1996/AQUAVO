@@ -11,7 +11,7 @@ import { cleanupWhatsAppProviderStatusEvents } from "../services/whatsapp-provid
 import { runPendingWhatsAppCustomerTextAlerts } from "../services/whatsapp-customer-text-replies.js";
 import { runResilientFinanceAudit } from "../services/groq-finance-audit-resilient.js";
 import { smartNotifications } from "../services/smart-notifications.js";
-import { releaseExpiredPaymentReservations, runPaymentMaintenance } from "../services/payment-maintenance.js";
+import { processPaymentOutbox, releaseExpiredPaymentReservations, runPaymentMaintenance } from "../services/payment-maintenance.js";
 import { reconcilePendingWaylPayments } from "../services/wayl-order-payment.js";
 import { refreshBusinessSnapshot } from "../services/business-intelligence.js";
 import { refreshGrowthOs } from "../services/growth-operating-system.js";
@@ -281,6 +281,15 @@ router.get("/customer-messaging", async (_req: Request, res: Response) => {
     reservationCleanupFailed = true;
     console.error("[Cron] Payment reservation cleanup failed:", error);
   }
+  // A new-order alert whose first attempt failed used to wait for the nightly job,
+  // up to a day later. It runs before messaging so that a WhatsApp outage cannot
+  // hold back the owner's own alert.
+  let orderAlerts: Awaited<ReturnType<typeof processPaymentOutbox>> | null = null;
+  try {
+    orderAlerts = await processPaymentOutbox(3);
+  } catch (error) {
+    console.error("[Cron] Order alert retry failed:", error);
+  }
   try {
     const result = await runDueDeliveryCareJobs(5);
 
@@ -386,6 +395,7 @@ router.get("/customer-messaging", async (_req: Request, res: Response) => {
         waylRecoveryFailed,
         releasedReservations,
         reservationCleanupFailed,
+        orderAlerts,
       },
     });
     return res.status(200).json({

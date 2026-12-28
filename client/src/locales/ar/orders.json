@@ -13,6 +13,8 @@
     "state": {
       "online_pending": "بانتظار تأكيد الدفع الإلكتروني",
       "online_confirmed": "الدفع الإلكتروني مؤكد",
+      "cash_due": "يدفع نقدا للمندوب عند الاستلام",
+      "cash_to_courier": "نقدا للمندوب",
       "cash_received": "التحصيل النقدي موثق",
       "cash_unconfirmed": "التحصيل النقدي غير موثق",
       "confirmed": "الدفع مؤكد",

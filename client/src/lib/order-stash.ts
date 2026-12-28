@@ -24,6 +24,7 @@ export interface StashedOrder {
   orderNumber?: string;
   total: number;
   status?: string;
+  paymentMethod?: string;
   items?: StashedOrderItem[];
   shippingAddress?: string;
   customerName?: string;
@@ -58,7 +59,9 @@ export function readStashedOrder(id: string | undefined): StashedOrder | undefin
   try {
     const raw = sessionStorage.getItem(keyFor(id));
     if (!raw) return undefined;
-    return JSON.parse(raw) as StashedOrder;
+    // Only the cash-on-delivery checkout stashes orders. Without the method the page
+    // told every guest "payment method: not recorded" straight after ordering.
+    return { paymentMethod: "cash_on_delivery", ...(JSON.parse(raw) as StashedOrder) };
   } catch {
     return undefined;
   }

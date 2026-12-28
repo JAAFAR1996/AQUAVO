@@ -4,6 +4,7 @@
  */
 
 import { groqClient } from "./groq-client.js";
+import { GROQ_FAST_MODEL, GROQ_MAIN_MODEL } from "./groq-models.js";
 import { getDb } from "../db.js";
 import { productViews, searchQueries, products, blogPosts, settings } from "../../shared/schema.js";
 import { desc, count, eq } from "drizzle-orm";
@@ -359,7 +360,7 @@ async function generateBlogContent(topic: BlogTopicSuggestion): Promise<Generate
 
   const facts = await loadBusinessFacts();
   const prompt = buildPrompt(topic, facts);
-  const models = ["llama-3.3-70b-versatile", "openai/gpt-oss-20b"];
+  const models = [GROQ_MAIN_MODEL, GROQ_FAST_MODEL];
 
   for (const model of models) {
     try {

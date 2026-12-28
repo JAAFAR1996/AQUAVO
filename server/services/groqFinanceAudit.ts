@@ -1,3 +1,4 @@
+import { groqCompletionLimits, resolveGroqModel } from "./groq-models.js";
 import Groq from "groq-sdk";
 import { getDb } from "../db.js";
 
@@ -590,11 +591,11 @@ ${failedChecks.length > 0 ? `⚠️ فحوصات فاشلة (${failedChecks.leng
 قم بتحليل هذه الأرقام وأعط تقرير تدقيق JSON فقط.`;
 
   const financeGroq = getFinanceGroqClient();
-  const model = process.env.FINANCE_GROQ_MODEL || "llama-3.1-8b-instant";
+  const model = resolveGroqModel(process.env.FINANCE_GROQ_MODEL);
   const completion = await financeGroq.chat.completions.create({
     model,
     temperature: 0.2,
-    max_tokens: 2048,
+    ...groqCompletionLimits(model, 2048),
     messages: [
       { role: "system", content: AUDIT_SYSTEM_PROMPT },
       { role: "user", content: userMessage },

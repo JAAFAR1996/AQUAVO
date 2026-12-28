@@ -1,3 +1,4 @@
+import { GROQ_FAST_MODEL, GROQ_MAIN_MODEL, groqCompletionLimits, resolveGroqModel } from "./groq-models.js";
 import Groq from "groq-sdk";
 import {
   auditReportSchema,
@@ -22,13 +23,11 @@ function getClient(): Groq {
 }
 
 function modelCandidates(): string[] {
-  const configured = process.env.FINANCE_GROQ_MODEL?.trim();
   return Array.from(new Set([
-    configured,
-    "llama-3.1-8b-instant",
-    "llama-3.3-70b-versatile",
-    "openai/gpt-oss-20b",
-  ].filter((value): value is string => Boolean(value))));
+    resolveGroqModel(process.env.FINANCE_GROQ_MODEL),
+    GROQ_FAST_MODEL,
+    GROQ_MAIN_MODEL,
+  ]));
 }
 
 function parseJsonObject(raw: string): unknown {
@@ -113,7 +112,7 @@ export async function runResilientGroqAudit(
       const completion = await client.chat.completions.create({
         model,
         temperature: 0.2,
-        max_tokens: 2048,
+        ...groqCompletionLimits(model, 2048),
         messages: [{ role: "user", content: prompt }],
       });
       const raw = completion.choices[0]?.message?.content ?? "";

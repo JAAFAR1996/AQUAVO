@@ -2,6 +2,7 @@ import { Router, Request, Response } from "express";
 import rateLimit from "express-rate-limit";
 import { requireAdmin } from "../middleware/auth.js";
 import { groqClient } from "../services/groq-client.js";
+import { GROQ_MAIN_MODEL } from "../services/groq-models.js";
 
 const router = Router();
 
@@ -71,7 +72,7 @@ ${patientContext}
 
   const text = await groqClient.chatText(
     [{ role: "user", content: prompt }],
-    { temperature: 0.2, maxTokens: 600, model: "llama-3.3-70b-versatile" }
+    { temperature: 0.2, maxTokens: 600, model: GROQ_MAIN_MODEL }
   );
   const data = parseJSON(text);
   if (!data) return null;
@@ -144,7 +145,7 @@ router.post("/thousand-scenarios", requireAdmin as any, simLimiter, async (req: 
         role: "user",
         content: `بيانات المريض:\n${patientContext}\n\nنتائج تقييم العلاجات:\n${treatments.map(t => `${t.name}: نجاح ${t.successRate}%، شفاء ${t.avgRecoveryDays} يوم`).join("\n")}\n\nأعطِ: 1) توصية نهائية موجزة 2) هل يمكن دمج أفضل علاجين؟ 3) درجة الاستعجالية. بـ JSON: {"reasoning":"...","combinedApproach":"...","urgency":"فوري|خلال 24ساعة|خلال أسبوع","statisticalInsight":"..."}`
       }],
-      { temperature: 0.3, maxTokens: 500, model: "llama-3.3-70b-versatile" }
+      { temperature: 0.3, maxTokens: 500, model: GROQ_MAIN_MODEL }
     );
     const summary = parseJSON(summaryText) || {};
 
@@ -228,7 +229,7 @@ ${monthlyRevenue ? `متوسط المبيعات الشهرية: ${monthlyRevenue
 
     const response = await groqClient.chatText(
       [{ role: "user", content: userMessage }],
-      { systemPrompt, temperature: 0.35, maxTokens: 4000, model: "llama-3.3-70b-versatile" }
+      { systemPrompt, temperature: 0.35, maxTokens: 4000, model: GROQ_MAIN_MODEL }
     );
 
     const forecast = parseJSON(response);
@@ -284,7 +285,7 @@ ${productContext}
 
   const text = await groqClient.chatText(
     [{ role: "user", content: prompt }],
-    { temperature: 0.6, maxTokens: 400, model: "llama-3.3-70b-versatile" }
+    { temperature: 0.6, maxTokens: 400, model: GROQ_MAIN_MODEL }
   );
   const data = parseJSON(text);
   if (!data) return null;
@@ -359,7 +360,7 @@ router.post("/catalog-live", requireAdmin as any, simLimiter, async (req: Reques
 
     const marketingText = await groqClient.chatText(
       [{ role: "user", content: marketingPrompt }],
-      { temperature: 0.5, maxTokens: 1000, model: "llama-3.3-70b-versatile" }
+      { temperature: 0.5, maxTokens: 1000, model: GROQ_MAIN_MODEL }
     );
     const marketing = parseJSON(marketingText) || {};
 
@@ -469,7 +470,7 @@ router.get("/cultural-twin", simLimiter, async (req: Request, res: Response) => 
 
     const response = await groqClient.chatText(
       [{ role: "user", content: `اليوم: ${today}. اكتب حدث الحوض الثقافي.` }],
-      { systemPrompt, temperature: 0.9, maxTokens: 1500, model: "llama-3.3-70b-versatile" }
+      { systemPrompt, temperature: 0.9, maxTokens: 1500, model: GROQ_MAIN_MODEL }
     );
 
     const eventData = parseJSON(response);

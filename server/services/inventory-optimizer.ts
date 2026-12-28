@@ -1,4 +1,5 @@
 import { groqClient } from "./groq-client.js";
+import { GROQ_FAST_MODEL } from "./groq-models.js";
 import { getDb } from "../db.js";
 import { TEST_ORDER_SQL } from "./dashboard-truth.js";
 import { alias } from "drizzle-orm/pg-core";
@@ -176,9 +177,9 @@ export class InventoryOptimizer {
                 try {
                     aiSummary = await groqClient.chatText(
                         [{ role: "user", content: `أنت مدير مخزون لمتجر أحواض أسماك. لخّص الوضع في جملة: ${urgent} منتج عاجل، ${soon} قريب النفاد، ${excess} فائض، من أصل ${analyzed} منتج.` }],
-                        { temperature: 0.3, maxTokens: 80, model: "llama-3.1-8b-instant" }
+                        { temperature: 0.3, maxTokens: 80, model: GROQ_FAST_MODEL }
                     );
-                    aiMonitor.log({ event: "inventory_optimization", level: "info", success: true, model: "llama-3.1-8b-instant", details: { analyzed, failed, urgent, soon, excess } });
+                    aiMonitor.log({ event: "inventory_optimization", level: "info", success: true, model: GROQ_FAST_MODEL, details: { analyzed, failed, urgent, soon, excess } });
                 } catch {
                     // AI summary is optional
                 }

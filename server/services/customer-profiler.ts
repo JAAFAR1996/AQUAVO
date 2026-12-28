@@ -7,6 +7,7 @@ import { getDb } from "../db.js";
 import * as schema from "../../shared/schema.js";
 import { eq, desc, sql, and, gte } from "drizzle-orm";
 import { groqClient } from "./groq-client.js";
+import { GROQ_FAST_MODEL } from "./groq-models.js";
 import { aiMonitor } from "./ai-monitor.js";
 
 // ============================================================
@@ -190,9 +191,9 @@ export class CustomerProfiler {
         try {
             const text = await groqClient.chatText(
                 [{ role: "user", content: prompt }],
-                { temperature: 0.3, maxTokens: 500, model: "llama-3.1-8b-instant" }
+                { temperature: 0.3, maxTokens: 500, model: GROQ_FAST_MODEL }
             );
-            aiMonitor.log({ event: "customer_analysis", level: "info", success: true, model: "llama-3.1-8b-instant" });
+            aiMonitor.log({ event: "customer_analysis", level: "info", success: true, model: GROQ_FAST_MODEL });
 
             // استخراج JSON من الرد
             const jsonMatch = text.match(/\{[\s\S]*\}/);
@@ -200,7 +201,7 @@ export class CustomerProfiler {
                 return JSON.parse(jsonMatch[0]);
             }
         } catch (error) {
-            aiMonitor.log({ event: "customer_analysis", level: "warning", success: false, model: "llama-3.1-8b-instant" });
+            aiMonitor.log({ event: "customer_analysis", level: "warning", success: false, model: GROQ_FAST_MODEL });
             console.error("AI analysis error:", error);
         }
 

@@ -35,8 +35,16 @@ describe("InvoiceDialog recorded payment evidence", () => {
   it.each(["cod", "cash_on_delivery"])("does not treat a %s delivery as documented cash receipt", (method) => {
     render(<InvoiceDialog open onOpenChange={vi.fn()} orderData={orderWith(method, "pending", "delivered")} />);
     expect(screen.getByText(/طريقة الدفع: الدفع عند الاستلام/)).toBeInTheDocument();
-    expect(screen.getByText(/حالة الدفع: التحصيل النقدي غير موثق/)).toBeInTheDocument();
+    expect(screen.getByText("حالة الدفع: نقدا للمندوب")).toBeInTheDocument();
+    expect(screen.queryByText(/التحصيل النقدي/)).toBeNull();
     expect(screen.queryByText(/مدفوع إلكترونياً|الدفع الإلكتروني مؤكد/)).toBeNull();
+  });
+
+  it("tells a cash customer how the new order is paid", () => {
+    render(<InvoiceDialog open onOpenChange={vi.fn()} orderData={orderWith("cash_on_delivery")} />);
+    expect(screen.getByText("طريقة الدفع: الدفع عند الاستلام")).toBeInTheDocument();
+    expect(screen.getByText("حالة الدفع: يدفع نقدا للمندوب عند الاستلام")).toBeInTheDocument();
+    expect(screen.queryByText(/غير موثق|غير مؤكد/)).toBeNull();
   });
 
   it.each([

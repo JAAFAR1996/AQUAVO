@@ -11,7 +11,7 @@ import { DELIVERY_FEE, WHATSAPP_URL } from "@/lib/constants/shipping";
 import { WhatsAppLink } from "@/components/whatsapp-link";
 import { useTranslation } from "react-i18next";
 import { isolateNumericRanges as bidi, isolateNumericRangesInHtml } from "@shared/i18n/bidi";
-import { getOrderPaymentPresentation } from "@shared/order-payment-presentation";
+import { getCustomerPaymentState, getOrderPaymentPresentation } from "@shared/order-payment-presentation";
 // Local item type — simpler than CartItem, works for order history too
 interface InvoiceItem {
   id: string;
@@ -68,7 +68,7 @@ export function InvoiceDialog({ open, onOpenChange, orderData }: InvoiceDialogPr
   const orderStatus = orderData?.status ?? 'pending';
   const payment = getOrderPaymentPresentation(orderData ?? {});
   const paymentMethodLabel = t(`payment-summary.method.${payment.method}`);
-  const paymentStatusLabel = t(`payment-summary.state.${payment.state}`);
+  const paymentStatusLabel = t(`payment-summary.state.${getCustomerPaymentState(payment.state)}`);
   const paymentSummaryLabel = `${t("payment-summary.methodLabel")}: ${paymentMethodLabel} · ${t("payment-summary.statusLabel")}: ${paymentStatusLabel}`;
 
   // ⚠️ roundedTotal من الباكند = ceil((grandTotal - cashbackUsed) / 250) * 250

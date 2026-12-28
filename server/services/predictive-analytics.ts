@@ -1,4 +1,5 @@
 import { groqClient } from "./groq-client.js";
+import { GROQ_FAST_MODEL } from "./groq-models.js";
 import { db } from "../db.js";
 import {
     predictedNeeds,
@@ -248,7 +249,7 @@ export class PredictiveAnalytics {
 
                     const insight = await groqClient.chatText(
                         [{ role: "user", content: `أنت محلل بيانات لمتجر أحواض أسماك. لخّص هذه التوقعات في جملة واحدة مفيدة للمشرف:\n${summaryText}` }],
-                        { temperature: 0.3, maxTokens: 100, model: "llama-3.1-8b-instant" }
+                        { temperature: 0.3, maxTokens: 100, model: GROQ_FAST_MODEL }
                     );
 
                     if (insight && topPredictions[0]) {

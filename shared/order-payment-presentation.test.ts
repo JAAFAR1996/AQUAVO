@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getOrderPaymentPresentation, type OrderPaymentEvidence, type OrderPaymentState } from "./order-payment-presentation.js";
+import { getCustomerPaymentState, getOrderPaymentPresentation, recordedPaymentMethod, type OrderPaymentEvidence, type OrderPaymentState } from "./order-payment-presentation.js";
 
 describe("order payment presentation evidence", () => {
   it.each<[string, OrderPaymentEvidence, OrderPaymentState]>([
@@ -9,7 +9,8 @@ describe("order payment presentation evidence", () => {
     ["verified Wayl capture", { status: "pending", paymentMethod: "wayl", paymentStatus: "paid", paymentRecordStatus: "completed" }, "online_confirmed"],
     ["historical verified gateway", { paymentMethod: "alqaseh", paymentStatus: "paid" }, "online_confirmed"],
     ["gateway selection without evidence", { paymentMethod: "wayl" }, "online_pending"],
-    ["COD before receipt", { paymentMethod: "cash_on_delivery", status: "pending", paymentStatus: "pending", codReceived: false }, "cash_unconfirmed"],
+    ["COD before receipt", { paymentMethod: "cash_on_delivery", status: "pending", paymentStatus: "pending", codReceived: false }, "cash_due"],
+    ["COD handed to the courier", { paymentMethod: "cash_on_delivery", status: "shipped", paymentStatus: "pending" }, "cash_due"],
     ["delivery does not prove cash remittance", { paymentMethod: "cod", status: "delivered", paymentStatus: "paid", codReceived: false }, "cash_unconfirmed"],
     ["documented cash receipt", { paymentMethod: "cod", codReceived: true }, "cash_received"],
     ["unknown legacy record", { status: "delivered" }, "unconfirmed"],
@@ -35,5 +36,19 @@ describe("order payment presentation evidence", () => {
     expect(getOrderPaymentPresentation({})).toEqual({ method: "unknown", state: "unconfirmed" });
     expect(getOrderPaymentPresentation({ status: "pending_payment" })).toEqual({ method: "online", state: "online_pending" });
     expect(getOrderPaymentPresentation({ status: "pending_payment", paymentMethod: "cod" })).toEqual({ method: "unknown", state: "review" });
+  });
+
+  it("reads an ordinary order without a payment row as cash on delivery, never a payment-managed one", () => {
+    expect(recordedPaymentMethod("pending", null)).toBe("cash_on_delivery");
+    expect(recordedPaymentMethod("delivered", undefined)).toBe("cash_on_delivery");
+    expect(recordedPaymentMethod("pending_payment", null)).toBeNull();
+    expect(recordedPaymentMethod("payment_review", null)).toBeNull();
+    expect(recordedPaymentMethod("cancelled", "wayl")).toBe("wayl");
+  });
+
+  it("keeps the courier-cash bookkeeping off the customer's copy", () => {
+    expect(getCustomerPaymentState("cash_unconfirmed")).toBe("cash_to_courier");
+    expect(getCustomerPaymentState("cash_due")).toBe("cash_due");
+    expect(getCustomerPaymentState("refunded")).toBe("refunded");
   });
 });
