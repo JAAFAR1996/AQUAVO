@@ -88,6 +88,18 @@ describe('Order Tracking Page', () => {
         ));
     });
 
+    it('finds the order however the phone keyboard wrote its number', async () => {
+        const user = userEvent.setup();
+        render(<OrderTracking />, { wrapper: createWrapper() });
+
+        await user.type(screen.getByTestId('input-order-number'), 'fh 261227 db5247f7');
+        await user.click(screen.getByTestId('button-track-order'));
+
+        await waitFor(() => expect(global.fetch).toHaveBeenCalledWith(
+            '/api/orders/track/FH-261227-DB5247F7', expect.anything()));
+        expect(screen.getByTestId('input-order-number')).toHaveValue('FH-261227-DB5247F7');
+    });
+
     it('shows a clear error when the order number cannot be found', async () => {
         global.fetch = vi.fn(() => Promise.resolve({ ok: false, status: 404 })) as unknown as typeof fetch;
         const user = userEvent.setup();

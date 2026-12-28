@@ -58,6 +58,7 @@ describe("invoice callers preserve recorded payment evidence", () => {
     };
     render(<OrderConfirmation />);
     expect(screen.getByTestId("receipt-payment")).toHaveTextContent(label);
+    expect(screen.getByRole("link", { name: "تتبع طلبك" })).toHaveAttribute("href", "/order-tracking/FH-EVIDENCE");
     expect(screen.getByTestId("receipt-payment")).not.toHaveTextContent("الدفع الإلكتروني مؤكد");
     fireEvent.click(screen.getByRole("button", { name: "طباعة الفاتورة" }));
     const invoice = within(screen.getByRole("dialog"));

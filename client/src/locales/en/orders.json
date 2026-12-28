@@ -223,7 +223,7 @@
     "s44": "Delivery information",
     "s45": "Current status",
     "s46": "Delivery company",
-    "s47": "Appears after shipment is linked",
+    "s47": "Shown once your parcel is with the courier",
     "s48": "Last sync",
     "s49": "Now",
     "s50": "There is an update that requires your attention regarding delivery. Keep an eye on your phone, and if you need assistance, contact us.",
@@ -231,7 +231,7 @@
     "s52": "Ordered",
     "s53": "We register your order with AQUAVO",
     "s54": "We prepare and package the products",
-    "s55": "Its actual status appears after shipment is linked",
+    "s55": "We update the status when your parcel goes to the courier",
     "s56": "Delivery",
     "s57": "You see the latest recorded update on your shipment"
   },

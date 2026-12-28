@@ -1,3 +1,4 @@
+import { orderTrackingPath } from "@shared/order-number";
 import { useEffect, useRef, useState } from "react";
 import { useParams } from "wouter";
 import { CheckCircle2, XCircle, Clock, Package, MapPin, AlertTriangle, Loader2, Sparkles } from "lucide-react";
@@ -357,7 +358,7 @@ function ManualInvoice({ token }: { token: string }) {
               <h2 style={{ color: "#22c55e", marginBottom: 8 }}>{t("invoice-view.s26")}</h2>
               <p style={{ color: "#94a3b8" }}>{t("invoice-view.s27")}</p>
               <p>{t("invoice-view.s28")} <bdi>{invoice.invoiceNo}</bdi></p>
-              <a className="manual-invoice-screen-only" href={localizePath("/order-tracking", locale)} style={{ textDecoration: "underline" }}>
+              <a className="manual-invoice-screen-only" href={localizePath(orderTrackingPath(invoice.invoiceNo), locale)} style={{ textDecoration: "underline" }}>
                 {t("order-confirmation.s22")}
               </a>
             </div>

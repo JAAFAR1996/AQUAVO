@@ -1,3 +1,4 @@
+import { orderTrackingPath } from "@shared/order-number";
 import { useEffect, useState, useMemo } from "react";
 import { documentDir } from "@/i18n/document-locale";
 import { Link, useRoute } from "wouter";
@@ -433,7 +434,7 @@ function ConfirmationContent({ orderId, orderData }: { orderId: string; orderDat
                         </p>
                         <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
                             <Button asChild className="min-h-12 w-full text-sm font-bold">
-                                <Link href="/order-tracking" className="flex items-center justify-center gap-2">
+                                <Link href={orderTrackingPath(orderData?.orderNumber)} className="flex items-center justify-center gap-2">
                                     <Truck className="h-4 w-4" aria-hidden="true" />
                                     {t("order-confirmation.s73")}
                                 </Link>

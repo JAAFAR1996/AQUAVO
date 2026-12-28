@@ -1,3 +1,4 @@
+import { normalizeOrderNumber } from "../../shared/order-number.js";
 import { Router, type NextFunction, type Request, type Response } from "express";
 import { z } from "zod";
 import { storage } from "../storage/index.js";
@@ -21,7 +22,7 @@ router.post("/track/:orderNumber", orderTrackingLimiter, async (req: Request, re
       return;
     }
 
-    const order = await storage.getOrder(parsedOrderNumber.data);
+    const order = await storage.getOrder(normalizeOrderNumber(parsedOrderNumber.data));
     if (!order) {
       res.status(404).json({ message: ORDER_TRACKING_FAILURE_MESSAGE });
       return;
