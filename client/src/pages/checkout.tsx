@@ -408,7 +408,7 @@ export default function CheckoutPage() {
 
     const checkoutItems = latestCart;
     const checkoutSubtotal = checkoutItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
-    const checkoutDeliveryFee = appliedCoupon?.type === "free_shipping" ? 0 : deliveryFeeForOrder(checkoutSubtotal, baseDeliveryFee);
+    const checkoutDeliveryFee = appliedCoupon?.type === "free_shipping" ? 0 : deliveryFeeForOrder(checkoutSubtotal - couponDiscount, baseDeliveryFee);
     const checkoutGrandTotal = Math.max(0, checkoutSubtotal + checkoutDeliveryFee - discount);
 
     let failureTracked = false;
@@ -637,7 +637,7 @@ export default function CheckoutPage() {
   }, [step]);
 
   const baseDeliveryFee = configuredShippingFee;
-  const deliveryFee = appliedCoupon?.type === "free_shipping" ? 0 : deliveryFeeForOrder(cartTotal, baseDeliveryFee);
+  const deliveryFee = appliedCoupon?.type === "free_shipping" ? 0 : deliveryFeeForOrder(cartTotal - couponDiscount, baseDeliveryFee);
   const isFreeShipping = deliveryFee === 0;
   const discount = couponDiscount + loyaltyData.pointsDiscount;
   const grandTotal = Math.max(0, cartTotal + deliveryFee - discount);

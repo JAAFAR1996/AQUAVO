@@ -1,16 +1,19 @@
 import { sql } from "drizzle-orm";
 import type { Coupon } from "../../shared/schema.js";
+import { deliveryFeeForOrder } from "../../shared/store-policy.js";
 interface CouponContext { userId:string|null; subtotal:number; excludeOrderId?:string; }
 function rows(result:any):any[] { return Array.isArray(result)?result:result?.rows ?? []; }
 export class CouponPolicyError extends Error { constructor(message:string,readonly status=400){super(message);} }
-export function couponBenefit(coupon:Pick<Coupon,"type"|"value">,subtotal:number,shipping:number):{discount:number;shipping:number} {
+/** `baseShipping` is the configured fee, not one already waived: free delivery is decided on the discounted goods. */
+export function couponBenefit(coupon:Pick<Coupon,"type"|"value">,subtotal:number,baseShipping:number):{discount:number;shipping:number} {
   const amount=Number(coupon.value);
-  if (!Number.isFinite(subtotal) || subtotal<0 || !Number.isFinite(shipping) || shipping<0) throw new CouponPolicyError("قيمة الطلب غير صالحة.");
+  if (!Number.isFinite(subtotal) || subtotal<0 || !Number.isFinite(baseShipping) || baseShipping<0) throw new CouponPolicyError("قيمة الطلب غير صالحة.");
   if (coupon.type==="free_shipping") return {discount:0,shipping:0};
   if (!Number.isFinite(amount) || amount<0 || (coupon.type==="percentage" && amount>100)) throw new CouponPolicyError("تعذر استخدام هذا الكوبون.");
   const discount=coupon.type==="percentage"?Math.round(subtotal*amount/100):coupon.type==="fixed"?amount:NaN;
   if (!Number.isFinite(discount)) throw new CouponPolicyError("نوع الكوبون غير مدعوم.");
-  return {discount:Math.min(subtotal,discount),shipping};
+  const applied=Math.min(subtotal,discount);
+  return {discount:applied,shipping:deliveryFeeForOrder(subtotal-applied,baseShipping)};
 }
 /** Authoritative validation in the checkout transaction, not browser totals.
  * All coupon users serialize on this row. Pending online links reserve capacity

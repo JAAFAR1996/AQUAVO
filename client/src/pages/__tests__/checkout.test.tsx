@@ -373,6 +373,25 @@ describe("checkout page", () => {
     expect(screen.queryByText("30,000 د.ع")).not.toBeInTheDocument();
   });
 
+  it("adds the delivery fee back when a coupon brings the goods under the free-delivery limit", async () => {
+    mockCartState.items = [{ ...mockCartState.items[0], price: 104702 }];
+    const user = userEvent.setup();
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ code: "WINTER10", type: "fixed", value: "10000" }),
+    });
+    renderCheckout();
+    expect(screen.getByText("مجاني")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /عندك كود خصم؟/ }));
+    await user.type(screen.getByPlaceholderText("أدخل الكود..."), "WINTER10");
+    await user.click(screen.getByRole("button", { name: "تطبيق" }));
+
+    expect(await screen.findByText("5,000 د.ع")).toBeInTheDocument();
+    expect(screen.queryByText("مجاني")).not.toBeInTheDocument();
+    expect(screen.queryByText("94,702 د.ع")).not.toBeInTheDocument();
+  });
+
   it("surfaces the server's rejection message for an invalid coupon instead of silently applying a discount", async () => {
     const user = userEvent.setup();
     mockFetch.mockResolvedValueOnce({

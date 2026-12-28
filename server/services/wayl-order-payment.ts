@@ -430,7 +430,8 @@ export async function prepareOnlineOrder(input: OnlineCheckoutInput): Promise<Pr
         }
 
         const shippingRows = await tx.select().from(settings).where(eq(settings.key, "shipping_fee")).limit(1);
-        let shippingCost = deliveryFeeForOrder(subtotal, customerShippingFee(shippingRows[0]?.value));
+        const baseShippingCost = customerShippingFee(shippingRows[0]?.value);
+        let shippingCost = deliveryFeeForOrder(subtotal, baseShippingCost);
         let discount = 0;
         let couponId: string | null = null;
         let normalizedCouponCode: string | undefined;
@@ -439,7 +440,7 @@ export async function prepareOnlineOrder(input: OnlineCheckoutInput): Promise<Pr
           normalizedCouponCode=input.couponCode.trim().toUpperCase();
           const coupon=await eligibleCoupon(tx,normalizedCouponCode,{userId:input.userId,subtotal});
           couponId=coupon.id;
-          const benefit=couponBenefit(coupon,subtotal,shippingCost);
+          const benefit=couponBenefit(coupon,subtotal,baseShippingCost);
           discount=benefit.discount; shippingCost=benefit.shipping;
         }
 
