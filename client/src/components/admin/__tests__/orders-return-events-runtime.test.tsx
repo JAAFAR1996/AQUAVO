@@ -194,6 +194,27 @@ describe("OrdersManagement operational return events runtime", () => {
     expect(screen.queryByText("preserved as disputed legacy record")).not.toBeInTheDocument();
   });
 
+  it("shows a real profit per order and none for a cancelled one", async () => {
+    const row = (id: string, status: string, listProfit: unknown) =>
+      ({ ...order, id, orderNumber: id, status, listProfit });
+    const orders = [
+      row("A", "delivered", { kind: "recorded", amount: 7000.6, packagingIncluded: true }),
+      row("B", "pending", { kind: "expected", amount: 12000, packagingIncluded: false }),
+      row("C", "cancelled", { kind: "none", amount: null, packagingIncluded: false }),
+      row("D", "delivered", { kind: "unknown", amount: null, packagingIncluded: false }),
+    ];
+    vi.stubGlobal("fetch", vi.fn(async () =>
+      new Response(JSON.stringify(orders), { status: 200, headers: { "Content-Type": "application/json" } })));
+
+    render(<OrdersManagement />);
+
+    const profitCell = async (id: string) => (await screen.findByText(id)).closest("tr")!.querySelectorAll("td")[3];
+    expect((await profitCell("A")).textContent).toBe("+7,001 د.ع");
+    expect((await profitCell("B")).textContent).toBe("+12,000 د.عمتوقع، بدون التغليف");
+    expect((await profitCell("C")).textContent).toBe("—");
+    expect((await profitCell("D")).textContent).toBe("كلفة المنتج ناقصة");
+  });
+
   it("opens an active invoice product by verified slug without linking removed catalog items", async () => {
     const invoiceOrder = {
       ...order,

@@ -20,7 +20,7 @@ vi.mock("../middleware/auth.js", () => ({
 vi.mock("../services/accounting-engine.js", () => ({
   buildCostResolver: async () => ({ getEffective: () => undefined }),
   buildFulfillmentResolver: async () => new Map(),
-  calcOrderProfit: () => ({}),
+  calcOrderProfit: () => ({ cogs: 1000, missingProductLines: 0, fulfillmentCost: null, items: [{ unitCostPrice: 1000 }] }),
   collectProductIds: () => new Set(),
 }));
 
@@ -72,6 +72,20 @@ describe("admin order payment presentation projection", () => {
     expect(response.status).toBe(200);
     expect(response.body).toEqual([]);
     expect(mocks.select).not.toHaveBeenCalled();
+  });
+
+  it("sends the ledger profit, and still opens the list when the ledger cannot be read", async () => {
+    mocks.getOrders.mockResolvedValue([{ id: "o1", status: "delivered", total: "20000", shippingCost: "5000", items: [] }]);
+    mocks.execute.mockResolvedValue({ rows: [{ id: "o1", archived_at: null, carrier_fee: "5000", contribution_profit: "9000" }] });
+    const ok = await request(app()).get("/api/admin/orders").set("x-test-admin", "1");
+    expect(ok.body[0].listProfit).toEqual({ kind: "recorded", amount: 9000, packagingIncluded: true });
+
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    mocks.execute.mockReset();
+    mocks.execute.mockResolvedValueOnce({ rows: [{ id: "o1", archived_at: null }] }).mockRejectedValueOnce(new Error("ledger down"));
+    const degraded = await request(app()).get("/api/admin/orders").set("x-test-admin", "1");
+    expect(degraded.status).toBe(200);
+    expect(degraded.body[0].listProfit).toEqual({ kind: "estimated", amount: 14000, packagingIncluded: false });
   });
 
   it("keeps payment metadata behind the existing admin authorization", async () => {

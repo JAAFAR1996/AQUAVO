@@ -1450,13 +1450,13 @@
   "houyi-moss-glue-20g": {
     "entityId": "houyi-moss-glue-20g",
     "slug": "houyi-moss-glue-20g",
-    "sourceHash": "e42947890df8fff3",
+    "sourceHash": "68c94ab82d0349e0",
     "translatedBy": "Claude / dictionary-checked machine translation",
-    "translatedAt": "2026-12-27T14:00:00.000Z",
+    "translatedAt": "2026-12-28T22:07:57.000Z",
     "data": {
-      "name": "Guoelephant GEL-606 Gel Glue | 20 g",
+      "name": "Guoelephant GEL-606 Gel Glue | 20 ml",
       "seoTitle": "Guoelephant GEL-606 Gel Glue | AQUAVO",
-      "description": "Liquid glue runs. You put a drop on top of the wood and find it below, with a white patch on the moss.\n\nGel stays. Even on a sloping or upside-down surface the drop holds its place while you adjust the plant. A drop the size of a lentil is enough for an anubias stem. Wear gloves, and keep it away from eyes.",
+      "description": "Liquid glue runs. You put a drop on top of the wood and find it below, with a white patch on the moss.\n\nGel stays. Even on a sloping or upside-down surface the drop holds its place while you adjust the plant. A drop the size of a lentil is enough for an anubias stem. Wear gloves, and keep it away from eyes.\n\nThe box is labelled for coral use, with a strong instant bond. 20 ml.",
       "subcategory": "Accessories",
       "variantLabels": {},
       "seoDescription": "Liquid glue runs. You put a drop on top of the wood and find it below, with a white patch on the moss.",
@@ -1469,19 +1469,23 @@
         "labelled": {
           "الحجم": {
             "label": "Size",
-            "value": "20g"
+            "value": "20 ml"
           },
           "النوع": {
             "label": "Type",
             "value": "Gel glue for plants and aquascaping"
           },
+          "الموديل": {
+            "label": "Model",
+            "value": "GEL-606"
+          },
           "العلامة التجارية": {
             "label": "Brand",
             "value": "Guoelephant"
           },
-          "الموديل": {
-            "label": "Model",
-            "value": "GEL-606"
+          "الاستخدام المذكور على العلبة": {
+            "label": "Use stated on the box",
+            "value": "For coral"
           }
         },
         "__cardBenefit": "A gel, so it stays where you put it",
