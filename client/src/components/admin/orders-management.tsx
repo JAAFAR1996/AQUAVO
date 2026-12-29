@@ -43,6 +43,7 @@ import { OrderShipCarrierDialog } from "@/components/admin/order-ship-carrier-di
 import { OrderFulfillmentPanel } from "@/components/admin/fulfillment";
 import { useTranslation } from "react-i18next";
 import { getOrderPaymentPresentation } from "@shared/order-payment-presentation";
+import type { OrderListProfit } from "@shared/order-list-profit";
 
 interface OrderItem {
   productId: string;
@@ -91,7 +92,7 @@ interface Order {
   roundingCashback?: number;
   notes?: string;
   codReceived?: boolean;
-  profit?: number;
+  listProfit?: OrderListProfit;
   archivedAt?: string | null;
   createdAt: string;
   updatedAt: string;
@@ -140,6 +141,32 @@ const parseShippingAddress = (addr: string | ShippingAddress | undefined): strin
   const parts = [addr.addressLine1, addr.city, addr.country].filter(Boolean);
   return parts.length > 0 ? parts.join(" - ") : "";
 };
+
+const PROFIT_CAPTIONS: Partial<Record<OrderListProfit["kind"], string>> = {
+  estimated: "تقديري",
+  expected: "متوقع",
+};
+
+/** Profit after product cost, packaging and any delivery the shop paid for. */
+function OrderListProfitCell({ profit }: { profit?: OrderListProfit }) {
+  if (profit?.kind === "unknown") return <span className="text-xs text-muted-foreground">كلفة المنتج ناقصة</span>;
+  if (!profit || profit.amount == null) return <span className="text-muted-foreground text-sm">—</span>;
+  const amount = Math.round(profit.amount);
+  const caption = PROFIT_CAPTIONS[profit.kind];
+  const color = amount < 0 ? "text-red-500" : profit.kind === "recorded" ? "text-green-500" : "text-foreground";
+  return (
+    <div title="بعد خصم كلفة المنتج والتغليف والتوصيل المجاني. الإعلانات غير مخصومة.">
+      <span className={`${color} font-semibold whitespace-nowrap`}>
+        <bdi dir="ltr">{amount > 0 ? "+" : ""}{amount.toLocaleString("en-US")}</bdi> د.ع
+      </span>
+      {caption && (
+        <p className="text-xs text-muted-foreground">
+          {caption}{profit.packagingIncluded ? "" : "، بدون التغليف"}
+        </p>
+      )}
+    </div>
+  );
+}
 
 const getDisplayTotal = (order: Order) => {
   if (order.roundedTotal !== undefined && order.roundedTotal !== null) {
@@ -560,21 +587,7 @@ export function OrdersManagement() {
                       {getDisplayTotal(order).toLocaleString()} د.ع
                     </TableCell>
                     <TableCell>
-                      {order.profit !== undefined ? (
-                        order.profit > 0 ? (
-                          <span className="text-green-500 font-semibold">
-                            +{Math.round(order.profit).toLocaleString()} د.ع
-                          </span>
-                        ) : order.profit === 0 ? (
-                          <span className="text-gray-400 text-sm">—</span>
-                        ) : (
-                          <span className="text-red-500 font-semibold">
-                            {Math.round(order.profit).toLocaleString()} د.ع
-                          </span>
-                        )
-                      ) : (
-                        <span className="text-gray-400 text-sm">—</span>
-                      )}
+                      <OrderListProfitCell profit={order.listProfit} />
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-1.5 flex-wrap">

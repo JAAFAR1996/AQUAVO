@@ -1,4 +1,5 @@
 import { recordedPaymentMethod } from "../../shared/order-payment-presentation.js";
+import { orderListProfit } from "../../shared/order-list-profit.js";
 import { Router, type NextFunction, type Request, type Response } from "express";
 import { inArray, sql } from "drizzle-orm";
 import { payments } from "../../shared/schema.js";
@@ -45,6 +46,23 @@ function rowsOf<T>(result: unknown): T[] {
   if (Array.isArray(result)) return result as T[];
   const rows = (result as { rows?: T[] } | null)?.rows;
   return Array.isArray(rows) ? rows : [];
+}
+
+type OrderLedgerRow = { id: string; carrier_fee: string | number | null; contribution_profit: string | number | null };
+
+/** Ledger profit per order. The list must still open if the ledger cannot be read. */
+async function readOrderLedger(db: NonNullable<ReturnType<typeof getDb>>): Promise<Map<string, OrderLedgerRow>> {
+  try {
+    const result = await db.execute(sql`
+      SELECT o.id, o.carrier_fee, v.contribution_profit
+      FROM public.orders o
+      LEFT JOIN public.v_order_accounting v ON v.order_id = o.id
+    `);
+    return new Map(rowsOf<OrderLedgerRow>(result).map((row) => [row.id, row] as const));
+  } catch (error) {
+    console.error("[AdminOrderArchive] order ledger profit unavailable", error);
+    return new Map();
+  }
 }
 
 function wantsArchivedOrders(req: Request): boolean {
@@ -119,6 +137,7 @@ export function createAdminOrderArchiveRouter() {
         db,
         new Set(visibleOrders.map((order: any) => order.id)),
       );
+      const ledger = await readOrderLedger(db);
       const resolveDisplay = await buildOrderItemDisplayResolver(db, productIds);
 
       const enrichedOrders = visibleOrders.map((order: any) => {
@@ -153,12 +172,26 @@ export function createAdminOrderArchiveRouter() {
         });
 
         const profit = calcOrderProfit(order, costs, fulfil.get(order.id));
+        const ledgerRow = ledger.get(order.id);
+        const listProfit = orderListProfit({
+          status: order.status,
+          total: order.total,
+          shippingCost: order.shippingCost,
+          carrierFee: ledgerRow?.carrier_fee,
+          cogs: profit.cogs,
+          costMissing: profit.missingProductLines > 0
+            || (profit.items ?? []).some((line) => line.unitCostPrice == null),
+          fulfillmentCost: profit.fulfillmentCost,
+          boxCost: order.boxCost,
+          recordedProfit: ledgerRow?.contribution_profit,
+        });
         return {
           ...order,
           ...paymentDetails,
           items: enrichedItems,
           archivedAt,
           profit: profit.netProfit,
+          listProfit,
           revenue: profit.revenue,
           cogs: profit.cogs,
           fulfillmentCost: profit.fulfillmentCost,
