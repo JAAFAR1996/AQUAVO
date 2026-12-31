@@ -8,14 +8,16 @@ const messageOf = (link: HTMLElement) =>
   decodeURIComponent(new URL((link as HTMLAnchorElement).href).searchParams.get("text") ?? "").replace(/[\u2066-\u2069]/g, "");
 
 describe("isGlassTankProduct", () => {
-  const variants = [{ id: "a", label: "50×27×30 سم — 5 ملم" }] as never;
-  it("accepts a tank sold by size", () => {
-    expect(isGlassTankProduct({ name: "حوض زجاج فائق الصفاء بدون إطار | 6 مقاسات", category: "أحواض", variants })).toBe(true);
-  });
-  it("rejects tank accessories and other categories", () => {
-    expect(isGlassTankProduct({ name: "قاعدة حماية جوة الحوض | سوداء 6 ملم", category: "أحواض", variants })).toBe(false);
-    expect(isGlassTankProduct({ name: "حوض زجاج", category: "الفلترة والتنقية", variants })).toBe(false);
-    expect(isGlassTankProduct({ name: "حوض بانوراما", category: "أحواض", variants: null })).toBe(false);
+  const sized = (label: string) => [{ id: "a", label }] as never;
+  it.each(["50×27×30 سم — 5 ملم — ~40.5 لتر", "50×27×30 cm — 5 mm — ~40.5 L", "50×27×30 سم — 5 ملم — ~40.5 لیتر"])(
+    "accepts a tank sold by size in every language: %s", (label) => {
+      expect(isGlassTankProduct({ category: "أحواض", variants: sized(label) })).toBe(true);
+    });
+  it("rejects tank accessories, tanks without sizes and other categories", () => {
+    expect(isGlassTankProduct({ category: "أحواض", variants: sized("60×30 سم") })).toBe(false);
+    expect(isGlassTankProduct({ category: "أحواض", variants: sized("For 6 mm glass") })).toBe(false);
+    expect(isGlassTankProduct({ category: "أحواض", variants: null })).toBe(false);
+    expect(isGlassTankProduct({ category: "الفلترة والتنقية", variants: sized("50×27×30 سم") })).toBe(false);
   });
 });
 
