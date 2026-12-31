@@ -64,6 +64,8 @@ try {
             // react-query from retrying a 404 that WebKit reports as an access
             // control error when the next navigation cancels it.
             case "/api/admin/products": data = { products: [] }; break;
+            // Same cancellation noise from the birthday check in the app shell.
+            case "/api/birthday/status": data = { isBirthday: false }; break;
             case "/api/admin/invoices/stats": data = { success: true, data: {} }; break;
             case "/api/admin/invoices/product-search": data = { products: [product] }; break;
             case "/api/products":
