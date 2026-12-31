@@ -11765,5 +11765,55 @@
         ]
       }
     }
+  },
+  "cherlam-g50-130g": {
+    "entityId": "cherlam-g50-130g",
+    "slug": "cherlam-g50-130g",
+    "sourceHash": "1a80418891f39f8e",
+    "translatedBy": "Claude",
+    "translatedAt": "2026-12-29T17:33:14.000Z",
+    "data": {
+      "name": "High-Protein Fish Food Cherlam G50 | 130 g",
+      "seoTitle": "High-Protein Fish Food Cherlam G50 | AQUAVO",
+      "description": "Floating food goes to the fastest fish while the shy one watches. This one sinks little by little, so both surface and mid-water fish get to eat.\n\nFrom the high-protein series, in a 130 g container. Feed an amount that is gone within minutes and remove leftovers so they do not foul the water.",
+      "subcategory": "General Feed",
+      "variantLabels": {},
+      "seoDescription": "Floating food goes to the fastest fish while the shy one watches. This one sinks little by little, so both surface and mid-water fish get to eat.",
+      "specifications": {
+        "benefits": [
+          "Sinks slowly, so mid-water fish reach it too",
+          "From the high-protein series",
+          "130 g in a resealable container"
+        ],
+        "labelled": {
+          "الطفو": {
+            "label": "Buoyancy",
+            "value": "Slow sinking"
+          },
+          "النوع": {
+            "label": "Type",
+            "value": "Slow-sinking pellet food"
+          },
+          "الوزن": {
+            "label": "Weight",
+            "value": "130 g"
+          },
+          "السلسلة": {
+            "label": "Series",
+            "value": "High protein"
+          }
+        },
+        "__cardBenefit": "Sinks at its own pace, so every fish gets a share",
+        "safetyWarnings": [
+          "Do not overfeed; leftover food fouls the water",
+          "Store in a cool, dry place and close the container tightly"
+        ],
+        "usageInstructions": [
+          "Feed a small amount that is gone within minutes",
+          "Remove leftovers from the bottom",
+          "Adjust the amount to the number and size of your fish"
+        ]
+      }
+    }
   }
 }
