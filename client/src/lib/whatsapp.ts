@@ -42,6 +42,7 @@ export type WhatsAppSource =
   | "chatbot"
   | "referral"
   | "invoice"
+  | "custom_tank"
   | "other";
 
 export interface WhatsAppHandoffContext {

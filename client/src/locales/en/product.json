@@ -271,5 +271,19 @@
     "title": "Before you choose",
     "dimensions": "Listed product dimensions",
     "scaleNote": "Photos are not to scale. Compare these measurements with the installation space before ordering."
+  },
+  "customTank": {
+    "title": "Need another size? We build it to order",
+    "text": "Enter the size that fits your space and we'll reply with the price on WhatsApp.",
+    "length": "Length",
+    "width": "Width",
+    "height": "Height",
+    "cm": "cm",
+    "sideAria": "{{side}} in centimetres",
+    "liters": "Holds about {{liters}} L",
+    "ask": "Ask about a custom tank",
+    "askSize": "Get the price for this size",
+    "message": "Hello, I'd like the price of a custom tank, {{size}} cm (length×width×height).",
+    "messageNoSize": "Hello, I'd like a custom tank. Size (length×width×height): "
   }
 }
