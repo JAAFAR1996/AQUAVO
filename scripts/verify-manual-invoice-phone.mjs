@@ -51,7 +51,12 @@ try {
         const errors = [];
         let draft;
         page.on("pageerror", error => errors.push(error.message));
-        await page.addInitScript(() => localStorage.setItem("aquavo_first_dive_seen_v2", "1"));
+        // The birthday check fires on a timer and can be cancelled by the next
+        // navigation, which WebKit reports as an access control error.
+        await page.addInitScript(() => {
+          localStorage.setItem("aquavo_first_dive_seen_v2", "1");
+          localStorage.setItem(`aquavo_bday_seen_${new Date().getFullYear()}`, "1");
+        });
         await context.route("**/*", route => {
           const { origin: requestOrigin, pathname } = new URL(route.request().url());
           if (requestOrigin !== origin) return route.abort();
@@ -64,8 +69,6 @@ try {
             // react-query from retrying a 404 that WebKit reports as an access
             // control error when the next navigation cancels it.
             case "/api/admin/products": data = { products: [] }; break;
-            // Same cancellation noise from the birthday check in the app shell.
-            case "/api/birthday/status": data = { isBirthday: false }; break;
             case "/api/admin/invoices/stats": data = { success: true, data: {} }; break;
             case "/api/admin/invoices/product-search": data = { products: [product] }; break;
             case "/api/products":
