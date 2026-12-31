@@ -11,13 +11,13 @@ import { WhatsAppLink } from "@/components/whatsapp-link";
 import type { Product, ProductVariant } from "@/types";
 
 const SIZE = /\d+\s*[×xX]\s*\d+\s*[×xX]\s*\d+/;
-const NOT_A_TANK = /قاعدة|غطا|حامل|خلفية/;
 
-/** حوض حقيقي ببيعه قياسات (طول×عرض×ارتفاع)، مو ملحق داخل قسم الأحواض */
-export function isGlassTankProduct(product: Pick<Product, "name" | "category"> & { variants?: ProductVariant[] | null }): boolean {
+/**
+ * حوض ينباع بقياسات طول×عرض×ارتفاع. ملحقات القسم (القاعدة والحوامل) قياساتها بعدين أو سمك بس.
+ * ما نعتمد على الاسم: يجي مترجم بالكردي والإنكليزي، والقسم يبقى نفسه بكل اللغات.
+ */
+export function isGlassTankProduct(product: Pick<Product, "category"> & { variants?: ProductVariant[] | null }): boolean {
   return product.category === "أحواض"
-    && product.name.trim().startsWith("حوض")
-    && !NOT_A_TANK.test(product.name)
     && (product.variants ?? []).some((variant) => SIZE.test(variant.label ?? ""));
 }
 
