@@ -53,6 +53,7 @@ import { trackViewItem } from "@/lib/analytics";
 import { phTrackViewContent, phTrackWhatsAppClick } from "@/lib/posthog";
 import { DELIVERY_DAYS } from "@/lib/constants/shipping";
 import { WhatsAppLink } from "@/components/whatsapp-link";
+import { CustomTankRequest, isGlassTankProduct } from "@/components/products/custom-tank-request";
 import { FoodProductFacts, foodComparisonCopy } from "@/components/products/food-choice-guide";
 import { areFoodAlternatives, getFoodProfile } from "@shared/food-choice";
 import { useTranslation } from "react-i18next";
@@ -831,6 +832,11 @@ export default function ProductDetails() {
                       {t("whatsapp.askAvailability")}
                     </WhatsAppLink>
                   </div>
+                )}
+
+                {/* حوض بقياس ثاني: يظهر حتى لو القياس المختار خالص، لأن هذا بالضبط وقت ما يحتاجه الزبون */}
+                {isGlassTankProduct(product) && (
+                  <CustomTankRequest productId={product.id} productName={product.name} category={product.category} />
                 )}
 
 
