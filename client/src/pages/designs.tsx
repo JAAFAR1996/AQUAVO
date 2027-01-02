@@ -199,7 +199,8 @@ export default function DesignsPage() {
 
       <main id="main-content" className="mx-auto max-w-5xl px-4 pb-12 pt-5 sm:px-6 sm:pt-9">
         <header className="max-w-2xl">
-          <h1 ref={titleRef} tabIndex={-1} className="text-3xl font-bold leading-tight !outline-none sm:text-4xl">
+          {/* Focused by script only, so the site-wide focus ring would just look like a box around the title. */}
+          <h1 ref={titleRef} tabIndex={-1} style={{ boxShadow: "none" }} className="text-3xl font-bold leading-tight !outline-none sm:text-4xl">
             {shape ? t(`designs.shapes.${shape.key}.name`) : t("designs.title")}
           </h1>
           <p className="mt-2 text-base leading-7 text-muted-foreground sm:text-lg">
