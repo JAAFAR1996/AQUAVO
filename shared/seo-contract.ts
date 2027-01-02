@@ -177,7 +177,7 @@ export const NOINDEX_PUBLIC_PATHS = Object.freeze([
   "/order-tracking",
   "/returns",
   "/fish-patients",
-  // Sent to customers by link. Its photos are other designers' work, used as references.
+  // Sent to customers by link. Its photos are references for the shape.
   "/designs",
 ] as const);
 

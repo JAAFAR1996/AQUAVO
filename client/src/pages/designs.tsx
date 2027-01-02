@@ -1,7 +1,7 @@
 /**
  * /designs — the layout picker AQUAVO sends to customers.
  *
- * There are 500 designs, far more than anyone can compare. So the page asks one easy
+ * There are hundreds of designs, far more than anyone can compare. So the page asks one easy
  * question at a time: which of six shapes, then which of its six hand-picked designs.
  * Whoever wants more opens the rest of that shape twelve at a time. Three picks at most.
  * The choice leaves as a WhatsApp message whose link reopens the same choice, so both

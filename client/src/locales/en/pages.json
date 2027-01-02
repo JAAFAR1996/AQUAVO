@@ -832,7 +832,7 @@
   },
   "designs": {
     "title": "Choose your aquarium's shape",
-    "metaDescription": "500 ways to arrange wood and stone in an aquarium, sorted into 6 shapes. Pick up to 3 and send them to us on WhatsApp.",
+    "metaDescription": "More than 300 ways to arrange wood and stone in an aquarium, sorted into 6 shapes. Pick up to 3 and send them to us on WhatsApp.",
     "intro": "Pick a shape first. You will see 6 selected designs, and you can open all the rest. Send us up to 3 on WhatsApp.",
     "shapes": {
       "lean": {
@@ -872,7 +872,7 @@
       "two": "We tell you what is available, the price and the timing. If your pick is not available, we show you the closest shape.",
       "three": "Nothing counts as an order until you agree to the price."
     },
-    "credit": "The photos are references from Tran Duc Aquascape Design and other designers, not AQUAVO's own work. Plants in the photos are for illustration. The final layout depends on your tank size and the wood and stone available.",
+    "credit": "The photos are references for the shape, not tanks AQUAVO has built. Plants in the photos are for illustration. The final layout depends on your tank size and the wood and stone available.",
     "bonsai": "Bonsai {{number}}",
     "forest": "Forest {{number}}",
     "all": "All shapes",

@@ -8,7 +8,7 @@ import crawlerHandler from "../../api/_ssr-preview-source";
 /**
  * /designs exists to be sent in a chat. WhatsApp builds the card from the crawler
  * response, so the title and picture have to be there, and the page has to stay out
- * of search because its photos are other designers' work.
+ * of search.
  */
 async function preview(path: string) {
   let html = "";
