@@ -43,7 +43,8 @@ vi.mock('@/contexts/auth-context', () => ({
     useAuth: () => ({ user: null, isAuthenticated: false, isLoading: false }),
 }));
 
-import Home from '../home';
+import Home, { HOME_DESIGN_SHAPES } from '../home';
+import { DESIGN_SHAPES } from '@/data/tank-designs';
 
 const createWrapper = () => {
     const queryClient = new QueryClient({
@@ -106,6 +107,17 @@ describe('Home Page', () => {
         expect(screen.getByRole('link', { name: /الفلاتر/i })).toHaveAttribute('href', '/products?category=%D8%A7%D9%84%D9%81%D9%84%D8%AA%D8%B1%D8%A9%20%D9%88%D8%A7%D9%84%D8%AA%D9%86%D9%82%D9%8A%D8%A9');
         expect(screen.getByRole('heading', { name: 'المعلومة قبل القطعة' })).toBeInTheDocument();
         expect(screen.getByRole('link', { name: /شوف أدلة AQUAVO/i })).toHaveAttribute('href', '/guides');
+    });
+
+    it('opens each tank shape on the designs page straight from its photo', () => {
+        render(<Home />, { wrapper: createWrapper() });
+        expect([...HOME_DESIGN_SHAPES]).toEqual(DESIGN_SHAPES.map((shape) => shape.key));
+        const section = screen.getByRole('region', { name: 'شلون تريد يصير حوضك من جوه؟' });
+        const hrefs = Array.from(section.querySelectorAll('li a'), (link) => link.getAttribute('href'));
+        expect(hrefs).toEqual(HOME_DESIGN_SHAPES.map((shape) => `/designs#${shape}`));
+        for (const image of section.querySelectorAll('img')) expect(image).toHaveAttribute('loading', 'lazy');
+        // "More than 300" stays true only while the list is that long.
+        expect(DESIGN_SHAPES.reduce((sum, shape) => sum + shape.designs.length, 0)).toBeGreaterThan(300);
     });
 
     it('should not render a page-level WhatsApp widget', () => {

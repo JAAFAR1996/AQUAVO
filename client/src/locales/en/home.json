@@ -58,6 +58,12 @@
     "viewedEyebrow": "In the last 30 days",
     "viewedTitle": "Most viewed"
   },
+  "designs": {
+    "eyebrow": "More than 300 designs",
+    "title": "How should your aquarium look inside?",
+    "description": "Tap the shape closest to your taste to see its designs. Pick up to 3, send them to us on WhatsApp, and we tell you what is available and the price.",
+    "viewAll": "See all designs"
+  },
   "guides": {
     "eyebrow": "AQUAVO explains why",
     "title": "Information before the part",
