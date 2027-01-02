@@ -308,7 +308,7 @@ export const STATIC_COPY: Record<string, { heading: string; summary: string; par
   },
   "/designs": {
     heading: "اختار شكل حوضك",
-    summary: "6 أشكال لترتيب الخشب والصخر داخل الحوض. اختار لحد 3 تصاميم ودزهم إلنا بالواتساب.",
+    summary: "500 تصميم لترتيب الخشب والصخر داخل الحوض، مقسمة على 6 أشكال. اختار لحد 3 ودزهم إلنا بالواتساب.",
   },
   "/blog": {
     heading: "مدونة AQUAVO لأحواض الزينة",
