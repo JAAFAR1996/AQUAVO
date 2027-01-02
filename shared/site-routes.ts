@@ -88,6 +88,7 @@ const STATIC_SITE_PATHS = new Set([
   "/alexa-privacy",
   "/checkout",
   "/links",
+  "/designs",
   "/temperature-guide",
 ]);
 
