@@ -306,6 +306,10 @@ export const STATIC_COPY: Record<string, { heading: string; summary: string; par
     heading: "عروض AQUAVO",
     summary: "العروض المتوفرة حسب المخزون مع أسعار واضحة وروابط مباشرة للمنتجات.",
   },
+  "/designs": {
+    heading: "اختار شكل حوضك",
+    summary: "أكثر من 300 تصميم لترتيب الخشب والصخر داخل الحوض، مقسمة على 6 أشكال. اختار لحد 3 ودزهم إلنا بالواتساب.",
+  },
   "/blog": {
     heading: "مدونة AQUAVO لأحواض الزينة",
     summary: "مقالات ونصائح عملية عن المعدات والماء والصيانة والعناية بأحواض الزينة.",
@@ -976,6 +980,8 @@ async function resolvePage(pathname: string, rawCategory?: string): Promise<Reso
         title: `${copy.heading} | AQUAVO`,
         description: copy.summary,
         canonicalPath: pathname,
+        // The picture WhatsApp and Instagram show when the link is sent to a customer.
+        image: pathname === "/designs" ? `${AQUAVO_BASE_URL}/images/designs/og.jpg` : undefined,
         jsonLd: webPageSchema(copy.heading, copy.summary, pathname),
       },
       status: 200,

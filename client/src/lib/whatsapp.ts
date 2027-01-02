@@ -43,6 +43,7 @@ export type WhatsAppSource =
   | "referral"
   | "invoice"
   | "custom_tank"
+  | "designs"
   | "other";
 
 export interface WhatsAppHandoffContext {

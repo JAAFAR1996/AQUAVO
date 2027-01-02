@@ -621,7 +621,7 @@ export default function Navbar({ onOpenAssistant }: { onOpenAssistant?: () => vo
       {!(
         location === "/checkout" || location.startsWith("/checkout/") ||
         location === "/admin" || location.startsWith("/admin/") ||
-        location.startsWith("/products/")
+        location.startsWith("/products/") || location === "/designs"
       ) && (
         <nav
           className="aq-mobile-bottom-nav fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_18px_rgba(11,30,40,0.07)] backdrop-blur-md md:hidden"
@@ -664,7 +664,7 @@ export default function Navbar({ onOpenAssistant }: { onOpenAssistant?: () => vo
       )}
 
       {/* The tank planner has its own dock in the same place. */}
-      {!isCartOpen && !isSearchOpen && !/^\/(checkout|admin|journey|order-confirmation)(\/|$)/.test(location) && (
+      {!isCartOpen && !isSearchOpen && !/^\/(checkout|admin|journey|order-confirmation|designs)(\/|$)/.test(location) && (
         <CartBar
           ready={isCartReady}
           totalItems={totalItems}

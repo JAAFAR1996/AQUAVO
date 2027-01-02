@@ -122,6 +122,7 @@ const ForgotPassword = lazy(() => import("@/pages/forgot-password"));
 const FishPatientsPage = lazyWithTranslations(["tools"], () => import("@/pages/fish-patients"));
 const CulturalTwin = lazyWithTranslations(["tools"], () => import("@/pages/cultural-twin"));
 const LinksPage = lazy(() => import("@/pages/links"));
+const DesignsPage = lazy(() => import("@/pages/designs"));
 const TemperatureGuide = lazyWithTranslations(["guides"], () => import("@/pages/temperature-guide"));
 const InvoiceView = lazy(() => import("@/pages/invoice-view"));
 const Contact = lazy(() => import("@/pages/contact"));
@@ -1006,6 +1007,17 @@ function Router() {
         )}
       </Route>
 
+      {/* Layout picker sent to customers by link; kept out of menus and search */}
+      <Route path="/designs">
+        {() => (
+          <ErrorBoundary>
+            <Suspense fallback={<PageLoader />}>
+              <DesignsPage />
+            </Suspense>
+          </ErrorBoundary>
+        )}
+      </Route>
+
       {/* Links Page - QR Code Landing - No navbar/footer */}
       <Route path="/links">
         {() => (
@@ -1061,7 +1073,7 @@ function AppShell() {
   useMetaPageView();
 
   // Standalone pages that should NOT show global UI (chatbot, FAB, scroll progress, etc.)
-  const isStandalonePage = ['/links', '/temperature-guide', '/checkout'].includes(location) || location.startsWith('/invoice/');
+  const isStandalonePage = ['/links', '/temperature-guide', '/checkout', '/designs'].includes(location) || location.startsWith('/invoice/');
   const shouldLoadHostedAnalytics = isHostedAnalyticsOrigin();
 
   useEffect(() => {

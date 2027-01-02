@@ -829,5 +829,93 @@
   },
   "flow-gate": {
     "s1": "Page is loading"
+  },
+  "designs": {
+    "title": "Choose your aquarium's shape",
+    "metaDescription": "More than 300 ways to arrange wood and stone in an aquarium, sorted into 6 shapes. Pick up to 3 and send them to us on WhatsApp.",
+    "intro": "Pick a shape first. You will see 6 selected designs, and you can open all the rest. Send us up to 3 on WhatsApp.",
+    "shapes": {
+      "lean": {
+        "name": "Tree from the rock",
+        "note": "The tree reaches out from one side and leaves the rest open for fish."
+      },
+      "center": {
+        "name": "One tree in the middle",
+        "note": "Balanced on both sides. Suits an office or a clinic."
+      },
+      "pair": {
+        "name": "Two trees or more",
+        "note": "Several trees with open space between them. Suits a long tank."
+      },
+      "path": {
+        "name": "Forest",
+        "note": "Standing trees and exposed roots, most with a path leading inward."
+      },
+      "tunnel": {
+        "name": "Tunnel and opening",
+        "note": "An opening in the roots. Looks best with a light behind the tank."
+      },
+      "arch": {
+        "name": "Arch and crescent",
+        "note": "A curved trunk or rock with open space under it."
+      }
+    },
+    "place": {
+      "title": "Not sure? Start with the place",
+      "home": "A tank at home",
+      "office": "Office or clinic",
+      "cafe": "Café or lounge"
+    },
+    "after": {
+      "title": "After you send your choice",
+      "one": "We look at the designs you picked and your tank size.",
+      "two": "We tell you what is available, the price and the timing. If your pick is not available, we show you the closest shape.",
+      "three": "Nothing counts as an order until you agree to the price."
+    },
+    "credit": "The photos are references for the shape, not tanks AQUAVO has built. Plants in the photos are for illustration. The final layout depends on your tank size and the wood and stone available.",
+    "bonsai": "Bonsai {{number}}",
+    "forest": "Forest {{number}}",
+    "all": "All shapes",
+    "shapesNav": "Aquarium shapes",
+    "choose": "Pick this",
+    "chosen": "Picked",
+    "remove": "Remove {{name}}",
+    "next": "Next shape",
+    "other": "Have a photo of the tank you want? Send it to us",
+    "otherMessage": "Hello, I have a photo of a tank I would like.",
+    "count": "{{picked}} of {{max}} picked",
+    "limit": "{{max}} picked. Remove one first.",
+    "proceed": "Continue",
+    "review": {
+      "title": "Your choice",
+      "note": "You can go back and change it before sending.",
+      "length": "How long is your tank?",
+      "photo": "The photo is a reference for the shape. What you receive is close to it, not an exact copy. If you have a photo of the place, send it with the message.",
+      "send": "Send on WhatsApp"
+    },
+    "lengths": {
+      "60": "60 cm or less",
+      "90": "90 cm",
+      "120": "120 cm",
+      "long": "Longer than 120 cm",
+      "none": "I don't have a tank yet"
+    },
+    "message": {
+      "hello": "Hello, I like these designs:",
+      "length": "My tank length: {{value}}"
+    },
+    "total": "{{total}} designs",
+    "more": {
+      "button": "Show more",
+      "count": "Showing {{shown}} of {{total}}",
+      "rest": "The rest of this shape",
+      "filter": "Design type",
+      "all": "All",
+      "wood": "Wood and stone",
+      "green": "Green",
+      "open": "Enlarge {{name}}",
+      "previous": "Previous",
+      "next": "Next"
+    }
   }
 }
