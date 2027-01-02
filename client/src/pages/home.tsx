@@ -53,6 +53,9 @@ const categories = [
   { title: "categories.tanks", description: "categories.tanksDesc", href: "/products", icon: Boxes },
 ] as const;
 
+/** The six shapes of /designs, in its order. Listed here so the full design list stays out of the home bundle. */
+export const HOME_DESIGN_SHAPES = ["lean", "center", "pair", "path", "tunnel", "arch"] as const;
+
 const valuePoints = [
   { icon: Target, title: "why.focus.title", description: "why.focus.description" },
   { icon: LayoutGrid, title: "why.organized.title", description: "why.organized.description" },
@@ -83,6 +86,7 @@ type HomeBundle = {
 
 export default function Home() {
   const { t } = useTranslation("home");
+  const { t: tPages } = useTranslation("pages");
   const { locale, dir, href } = useLocale();
   const shippingFeeLabel = formatShippingFeeNumber(useShippingFee());
   const bundleGatewayCopy = BUNDLE_GATEWAY_COPY[locale];
@@ -237,6 +241,58 @@ export default function Home() {
                 </Link>
               </div>
             )}
+          </PrecisionReveal>
+        </section>
+
+        {/* Each photo opens its own shape on /designs, which saves the visitor one step. */}
+        <section aria-labelledby="home-designs-title" className="border-b border-border bg-background">
+          <PrecisionReveal stagger className="mx-auto grid max-w-7xl gap-6 px-4 py-12 sm:px-6 sm:py-20 lg:grid-cols-[0.8fr_1.6fr] lg:items-center lg:gap-14 lg:px-8">
+            <div>
+              <p className="text-sm font-bold text-primary">{t("designs.eyebrow")}</p>
+              <h2 id="home-designs-title" className="mt-3 text-balance text-3xl font-bold leading-tight text-foreground sm:text-4xl">{t("designs.title")}</h2>
+              <p className="mt-4 max-w-xl leading-7 text-muted-foreground">{t("designs.description")}</p>
+              <div className="mt-6 hidden lg:block">
+                <Link href="/designs" data-track="home_designs_all" className={`${linkButton} bg-primary text-white hover:bg-primary/90`}>
+                  {t("designs.viewAll")}
+                  <ArrowForward className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
+
+            <div>
+              <ul className="grid !p-0 grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-3 sm:gap-x-4 sm:gap-y-6">
+                {HOME_DESIGN_SHAPES.map((shape) => (
+                  <li key={shape}>
+                    <Link
+                      href={`/designs#${shape}`}
+                      data-track={`home_designs_${shape}`}
+                      className="group block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                    >
+                      <span className="block overflow-hidden rounded-2xl bg-muted">
+                        <img
+                          src={`/images/designs/cover-${shape}.webp`}
+                          alt=""
+                          width={560}
+                          height={420}
+                          loading="lazy"
+                          decoding="async"
+                          className="aspect-[4/3] w-full object-cover transition-transform duration-200 group-hover:scale-[1.025] motion-reduce:transform-none"
+                        />
+                      </span>
+                      <span className="mt-2 block text-[15px] font-bold leading-6 text-foreground group-hover:text-primary sm:text-base">
+                        {tPages(`designs.shapes.${shape}.name`)}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-6 lg:hidden">
+                <Link href="/designs" data-track="home_designs_all" className={`${linkButton} w-full bg-primary text-white hover:bg-primary/90 sm:w-auto`}>
+                  {t("designs.viewAll")}
+                  <ArrowForward className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
           </PrecisionReveal>
         </section>
 
